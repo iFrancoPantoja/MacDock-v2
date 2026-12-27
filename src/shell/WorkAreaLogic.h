@@ -441,9 +441,118 @@ inline bool IsKnownGameExecutable(const wchar_t* exePathOrName) {
         L"wegame_tgp_game.exe",
         L"wuthering waves.exe",
         L"client-win64-shipping.exe",
+        L"fortniteclient-win64-shipping.exe",
+        L"cod.exe",
+        L"blackops6.exe",
+        L"warzone.exe",
+        L"bf2042.exe",
+        L"bf1.exe",
+        L"bfv.exe",
+        L"r5apex_dx12.exe",
+        L"marvel-win64-shipping.exe",
+        L"rocketleague.exe",
+        L"rainbowsix.exe",
+        L"rainbowsix_vulkan.exe",
+        L"minecraft.windows.exe",
+        L"helldivers2.exe",
+        L"deadlock.exe",
+        L"destiny2.exe",
+        L"warframe.x64.exe",
+        L"escapefromtarkov.exe",
+        L"forzahorizon5.exe",
+        L"bg3.exe",
+        L"bg3_dx11.exe",
+        L"rdr2.exe",
+        L"witcher3.exe",
+        L"fc24.exe",
+        L"fc25.exe",
+        L"fifa23.exe",
+        L"rustclient.exe",
+        L"valheim.exe",
+        L"pathofexile.exe",
+        L"pathofexile_x64.exe",
+        L"pathofexile_x64steam.exe",
+        L"pathofexilesteam.exe",
+        L"diablo iv.exe",
+        L"aces.exe",
+        L"starfield.exe",
+        L"monsterhunterwilds.exe",
+        L"hogwartslegacy.exe",
+        L"re4.exe",
+        L"ghostoftsushima.exe",
+        L"godofwar.exe",
+        L"gowr.exe",
+        L"haloinfinite.exe",
+        L"doometernalx64vk.exe",
+        L"dayz_x64.exe",
+        L"arma3_x64.exe",
+        L"squadgame.exe",
+        L"worldoftanks.exe",
+        L"worldofwarships.exe",
+        L"osu!.exe",
     };
     for (const wchar_t* g : kGameExes) {
         if (_wcsicmp(base, g) == 0) return true;
+    }
+    const size_t baseLen = wcslen(base);
+    static constexpr const wchar_t* kUeShippingSuffix = L"-win64-shipping.exe";
+    static constexpr size_t kUeSuffixLen = 19;
+    if (baseLen >= kUeSuffixLen && _wcsicmp(base + (baseLen - kUeSuffixLen), kUeShippingSuffix) == 0) {
+        return true;
+    }
+    return false;
+}
+
+// Detect games by install directory — only call for fullscreen windows so windowed launchers/utilities never trigger Game Mode.
+inline bool IsLikelyGameInstallPath(const wchar_t* fullPath) {
+    if (!fullPath || !fullPath[0]) return false;
+    std::wstring low = fullPath;
+    for (wchar_t& ch : low) {
+        if (ch == L'/') ch = L'\\';
+        else ch = static_cast<wchar_t>(towlower(ch));
+    }
+    const size_t slash = low.find_last_of(L'\\');
+    const std::wstring base = (slash == std::wstring::npos) ? low : low.substr(slash + 1);
+    static constexpr const wchar_t* kNonGameExes[] = {
+        L"wallpaper32.exe",
+        L"wallpaper64.exe",
+        L"ui32.exe",
+        L"losslessscaling.exe",
+        L"soundpad.exe",
+        L"steam.exe",
+        L"steamwebhelper.exe",
+        L"epicgameslauncher.exe",
+        L"riotclientservices.exe",
+        L"riotclientux.exe",
+        L"battlenet.exe",
+        L"ubisoftconnect.exe",
+        L"eadesktop.exe",
+        L"blender.exe",
+        L"aseprite.exe",
+        L"obs64.exe",
+        L"obs32.exe",
+    };
+    for (const wchar_t* ex : kNonGameExes) {
+        if (base == ex) return false;
+    }
+    if (base.find(L"crashreport") != std::wstring::npos ||
+        base.find(L"unins") != std::wstring::npos ||
+        base.find(L"redist") != std::wstring::npos ||
+        base.find(L"vcredist") != std::wstring::npos) {
+        return false;
+    }
+    static constexpr const wchar_t* kGameDirs[] = {
+        L"\\steamapps\\common\\",
+        L"\\epic games\\",
+        L"\\riot games\\",
+        L"\\xboxgames\\",
+        L"\\ea games\\",
+        L"\\ubisoft game launcher\\games\\",
+        L"\\gog galaxy\\games\\",
+        L"\\battle.net\\",
+    };
+    for (const wchar_t* dir : kGameDirs) {
+        if (low.find(dir) != std::wstring::npos) return true;
     }
     return false;
 }

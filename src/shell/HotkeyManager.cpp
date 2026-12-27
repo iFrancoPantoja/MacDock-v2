@@ -293,6 +293,11 @@ void HotkeyManager::SetGameModeSuspended(bool suspended) {
     UpdateLowLevelHooks();
 }
 
+void HotkeyManager::SetFullscreenMouseSuspended(bool suspended) {
+    if (m_fullscreenMouseSuspended.exchange(suspended, std::memory_order_acq_rel) == suspended) return;
+    UpdateLowLevelHooks();
+}
+
 void HotkeyManager::ResetModifierStates() {
     CancelQueuedWinDigitRequests();
     m_altTabSessionActive.store(false, std::memory_order_release);
@@ -361,7 +366,8 @@ void HotkeyManager::UpdateLowLevelHooks() {
                    m_winDigitSwitchEnabled.load(std::memory_order_acquire) ||
                    m_winLaunchpadEnabled.load(std::memory_order_acquire) ||
                    m_winClipboardEnabled.load(std::memory_order_acquire));
-    const bool needMouseHook = active && m_mouseSideSnapEnabled.load(std::memory_order_acquire);
+    const bool needMouseHook = active && !m_fullscreenMouseSuspended.load(std::memory_order_acquire) &&
+                               m_mouseSideSnapEnabled.load(std::memory_order_acquire);
 
     if (!needKbHook && !needMouseHook) {
         UninstallAllHooks();
@@ -601,6 +607,7 @@ LRESULT CALLBACK HotkeyManager::LowLevelMouseProc(int nCode, WPARAM wParam, LPAR
         return CallNextHookEx(nullptr, nCode, wParam, lParam);
     }
     if (s_instance && !s_instance->m_gameModeSuspended.load(std::memory_order_acquire) &&
+        !s_instance->m_fullscreenMouseSuspended.load(std::memory_order_acquire) &&
         s_instance->m_mouseSideSnapEnabled.load(std::memory_order_acquire)) {
         const auto* ms = reinterpret_cast<const MSLLHOOKSTRUCT*>(lParam);
         if ((ms->flags & LLMHF_INJECTED) != 0) {

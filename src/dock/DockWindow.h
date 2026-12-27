@@ -209,6 +209,7 @@ private:
     void WakeDockAtEdge(const POINT* queuedOrigin);
     void SetEdgePolling(bool enabled);
     void RefreshEdgePolling();
+    void SyncPerformanceProfile(bool fullOrGame, bool gameMode);
     struct HotkeyTransitionScope {
         DockWindow& dock;
         explicit HotkeyTransitionScope(DockWindow& owner) : dock(owner) { ++dock.m_hotkeyTransitionDepth; }
@@ -574,6 +575,9 @@ private:
     int m_desktopIconHideRetries = 0;
     bool m_shellCallbacksReady = false;
     bool m_edgePollArmed = false;
+    bool m_perfTimersThrottled = false;
+    bool m_occlusionFastWakePending = false;
+    bool m_ecoQosActive = false;
     bool m_sessionLocked = false;
     bool m_systemSleeping = false;
     bool m_checkingOcclusion = false;

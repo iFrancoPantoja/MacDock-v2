@@ -334,6 +334,7 @@ public:
     void SetWinDigitSwitchEnabled(bool enabled);
     void SetMouseSideButtonSnapEnabled(bool enabled);
     void SetGameModeSuspended(bool suspended);
+    void SetFullscreenMouseSuspended(bool suspended);
     void ResetModifierStates();
     void DisableAll();
 
@@ -424,6 +425,7 @@ private:
     std::atomic<bool> m_consumedWinV{false};
     std::atomic<bool> m_mouseSideSnapEnabled{false};
     std::atomic<bool> m_gameModeSuspended{false};
+    std::atomic<bool> m_fullscreenMouseSuspended{false};
     std::atomic<bool> m_stageSwitchEnabled{false};
     std::atomic<bool> m_stageUseAltTab{true};
     HHOOK m_kbHook = nullptr;

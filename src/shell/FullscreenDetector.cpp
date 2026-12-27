@@ -534,6 +534,12 @@ OcclusionState FullscreenDetector::Detect(HMONITOR monitor, const RECT& dockScre
                         fgOnThisMon) {
                         res.fullscreen = true;
                         res.occluded = true;
+                        if (!res.gameMode) {
+                            const std::wstring fullPath = workarea_logic::QueryProcessImagePathSafe(fgPid);
+                            if (!fullPath.empty() && workarea_logic::IsLikelyGameInstallPath(fullPath.c_str())) {
+                                res.gameMode = true;
+                            }
+                        }
                         res.occludedReason = FormatOcclusionReason(fg, fgExeBase, fgClsCheck, fgRect);
                         if (checkMaximized) {
                             res.hasMaximized = true;

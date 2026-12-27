@@ -787,6 +787,7 @@ void MenuBarWindow::ApplyAdaptiveVisualState(bool wantBlur, RgbaColor wantTint, 
 
 void MenuBarWindow::RefreshAdaptiveColor(bool forceRedraw) {
     if (!m_enabled || !m_hwnd || m_fullscreenHidden) return;
+    if (!forceRedraw && perf_state::IsFullscreenOrGameActive()) return;
     HWND fg = GetForegroundWindow();
     if (fg && workarea_logic::IsLiveScreenshotOverlayWindow(fg)) return;
 

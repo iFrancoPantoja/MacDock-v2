@@ -2200,7 +2200,7 @@ void DockWindow::ApplySuiteModules(uint32_t mask) {
         m_notificationFeed.ConfigureNativeToastSuppression(
             m_config.suppressNativeToast, m_renderHwnd, kToastInterceptedMessage,
             m_gameModeActive ? false : m_config.relocateThirdPartyPopups, menuOccupyingTop,
-            kAttentionPopupMessage, kWindowShakeAlertMessage);
+            kAttentionPopupMessage, 0);
     }
     UpdateClipboardCaptureGate();
     if ((mask & kSuiteWallpaper) != 0) {
@@ -5932,7 +5932,7 @@ void DockWindow::CheckOcclusion() {
             ApplySuiteModules(kSuiteHotkeys);
             m_notificationFeed.ConfigureNativeToastSuppression(
                 m_config.suppressNativeToast, m_renderHwnd, kToastInterceptedMessage, false,
-                menuOccupyingTop, kAttentionPopupMessage, kWindowShakeAlertMessage);
+                menuOccupyingTop, kAttentionPopupMessage, 0);
             m_notificationCenter.ClearPendingBanners();
             m_snapPopup.Hide();
             m_quickSearch.Hide();
@@ -5944,7 +5944,7 @@ void DockWindow::CheckOcclusion() {
             m_notificationFeed.ConfigureNativeToastSuppression(
                 m_config.suppressNativeToast, m_renderHwnd, kToastInterceptedMessage,
                 m_config.relocateThirdPartyPopups, menuOccupyingTop, kAttentionPopupMessage,
-                kWindowShakeAlertMessage);
+                0);
         }
     }
     if (effectiveFullscreen && !m_fullscreenActive) {
@@ -6120,7 +6120,34 @@ void DockWindow::CheckOcclusion() {
             dockRect.left, dockRect.top, dockRect.right, dockRect.bottom);
         Wake();
     }
+    SyncPerformanceProfile(m_gameModeActive || m_fullscreenActive, m_gameModeActive);
     RefreshEdgePolling();
+}
+
+void DockWindow::SyncPerformanceProfile(bool fullOrGame, bool gameMode) {
+    m_hotkeys.SetFullscreenMouseSuspended(fullOrGame);
+    if (m_renderHwnd && IsWindow(m_renderHwnd) && !m_closingDisplays && fullOrGame != m_perfTimersThrottled) {
+        m_perfTimersThrottled = fullOrGame;
+        m_occlusionFastWakePending = false;
+        if (fullOrGame) {
+            KillTimer(m_renderHwnd, kTimerSnapHover);
+            SetTimer(m_renderHwnd, kTimerOcclusion, 750, nullptr);
+        } else {
+            SetTimer(m_renderHwnd, kTimerOcclusion, 220, nullptr);
+            SetTimer(m_renderHwnd, kTimerSnapHover, 220, nullptr);
+        }
+    }
+    if (gameMode != m_ecoQosActive) {
+        m_ecoQosActive = gameMode;
+        SetPriorityClass(GetCurrentProcess(), gameMode ? BELOW_NORMAL_PRIORITY_CLASS : NORMAL_PRIORITY_CLASS);
+#ifdef PROCESS_POWER_THROTTLING_EXECUTION_SPEED
+        PROCESS_POWER_THROTTLING_STATE pts{};
+        pts.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+        pts.ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
+        pts.StateMask = gameMode ? PROCESS_POWER_THROTTLING_EXECUTION_SPEED : 0UL;
+        SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &pts, sizeof(pts));
+#endif
+    }
 }
 
 MenuBarWindow::Callbacks DockWindow::MakeMenuBarCallbacks() {
@@ -11220,6 +11247,10 @@ LRESULT DockWindow::HandleRenderMessage(HWND hwnd, UINT msg, WPARAM wParam, LPAR
                 if (m_config.enableMinimizeAnim && !m_gameModeActive && !m_fullscreenActive) {
                     SetTimer(hwnd, kTimerSnapCache, 350, nullptr);
                 }
+                if (m_perfTimersThrottled && !m_occlusionFastWakePending) {
+                    m_occlusionFastWakePending = true;
+                    SetTimer(hwnd, kTimerOcclusion, 50, nullptr);
+                }
             } else {
                 return 0;
             }
@@ -11689,6 +11720,12 @@ LRESULT DockWindow::HandleRenderMessage(HWND hwnd, UINT msg, WPARAM wParam, LPAR
                 }
                 if (runHeavyBackground) {
                     CheckOcclusion();
+                    if (m_occlusionFastWakePending) {
+                        m_occlusionFastWakePending = false;
+                        if (m_perfTimersThrottled && m_renderHwnd) {
+                            SetTimer(m_renderHwnd, kTimerOcclusion, 750, nullptr);
+                        }
+                    }
                     if (!m_gameModeActive && !m_fullscreenActive) {
                         m_taskbar.EnforceHidden();
                     }
@@ -11747,6 +11784,7 @@ LRESULT DockWindow::HandleRenderMessage(HWND hwnd, UINT msg, WPARAM wParam, LPAR
             m_stageManager.RestoreAllManagedWindows();
             m_taskbar.RestoreAll();
             m_notificationFeed.ConfigureNativeToastSuppression(false, nullptr, 0, false, false, 0);
+            SyncPerformanceProfile(false, false);
             SetEdgePolling(false);
             if (!m_trayIcon.Shutdown()) LOG(L"Tray: cleanup deferred at shutdown");
             ShutdownConfigSaveThread();
@@ -11814,6 +11852,7 @@ LRESULT DockWindow::HandleRenderMessage(HWND hwnd, UINT msg, WPARAM wParam, LPAR
             m_islandProcess.Stop();
             m_iphoneMirror.StopEngine();
             m_notificationFeed.ConfigureNativeToastSuppression(false, nullptr, 0, false, false, 0);
+            SyncPerformanceProfile(false, false);
             m_hotkeys.DisableAll();
             m_windowTracker.Stop();
             m_recycleBin.Unregister();
