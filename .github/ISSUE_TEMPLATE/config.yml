@@ -1,5 +1,5 @@
-blank_issues_enabled: false
+blank_issues_enabled: true
 contact_links:
-  - name: 🌐 MacDock 官方网站与更新日志
-    url: https://macdock-win.pages.dev
-    about: 访问官网获取最新安装包与完整功能演示
+  - name: Releases y descargas (Windows x64)
+    url: https://github.com/iFrancoPantoja/MacDock-v2/releases
+    about: Descarga la última versión compilada de MacDock v2.

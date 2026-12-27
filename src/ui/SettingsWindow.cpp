@@ -2182,189 +2182,29 @@ void SettingsWindow::BuildLayout() {
         addActionPair(kCtrlCheckUpdates, st.checking ? L"Buscando…" : L"Buscar actualizaciones", !st.checking,
                       kCtrlOpenGitHubRelease, L"Abrir repositorio en GitHub", true);
     } else {
-        // ---- Tab 9: 问题反馈（公开版仅提供用户匿名反馈与 GitHub Issues，开发者后台经 MACDOCK_DEV_ADMIN 宏隔离）----
+        // ---- Tab 9: Comentarios y reporte de errores vía GitHub Issues ----
         m_bugThumbYDip = -1.0f;
-        addSection(L"Enviar comentario o fallo");
+        addSection(L"Reportar error o sugerencia");
         beginGroup();
         addSubLabel(L"Categoría");
         addSegments(kCtrlBugCategory, {L"Error", L"Interfaz", L"Rendimiento", L"Sugerencia"});
         addTextInput(kCtrlInputBugTitle, L"Título breve", L"Resumen en una frase (obligatorio)");
-        addTextInput(kCtrlInputBugDesc, L"Pasos para reproducir",
-                     L"Describe qué ocurrió. Puedes pegar capturas con Ctrl+V…", false, true);
-        addTextInput(kCtrlInputBugContact, L"Contacto (opcional)", L"Correo o usuario para seguimiento");
-        y += 4.0f;
-        if (!m_bugAttachments.empty()) {
-            m_infoLines.push_back(
-                {L"📎 Capturas adjuntas (" + std::to_wstring(m_bugAttachments.size()) + L"/3):",
-                 y, false, true});
-            y += 20.0f;
-            m_bugThumbYDip = y;
-            y += 88.0f;
-        } else {
-            m_infoLines.push_back({L"Tip: haz clic en «Adjuntar captura» o pega una imagen con Ctrl+V (máx. 3)",
-                                   y, true, true});
-            y += 22.0f;
-        }
-        const std::wstring statusTxt = !m_bugLocalHint.empty()
-                                           ? m_bugLocalHint
-                                           : (!bugSnap.statusMessage.empty()
-                                                  ? bugSnap.statusMessage
-                                                  : L"Puedes reportar problemas o sugerencias directamente en tu GitHub Issues.");
+        addTextInput(kCtrlInputBugDesc, L"Descripción",
+                     L"Describe qué ocurrió o qué mejora sugieres…", false, true);
+        y += 6.0f;
+        const std::wstring statusTxt =
+            !m_bugLocalHint.empty()
+                ? m_bugLocalHint
+                : L"Los reportes se envían a GitHub Issues de iFrancoPantoja/MacDock-v2.";
         m_infoLines.push_back({L"• " + statusTxt, y, false, true});
         y += 22.0f;
-        if (!bugSnap.reporterTag.empty()) {
-            m_infoLines.push_back(
-                {L"• Código de reporte local: " + bugSnap.reporterTag,
-                 y, true, true});
-            y += 22.0f;
-        }
+        m_infoLines.push_back(
+            {L"• En la página de GitHub también puedes pegar capturas con Ctrl+V.", y, true, true});
+        y += 22.0f;
         endGroup();
 
-        addActionPair(kCtrlAddBugImage,
-                      L"+ Adjuntar captura (" + std::to_wstring(m_bugAttachments.size()) + L"/3)", false,
-                      kCtrlClearBugImages, L"Limpiar capturas", false);
-
-#ifdef MACDOCK_DEV_ADMIN
-        addActionPair(kCtrlSubmitBug, bugSnap.busy ? L"Enviando…" : L"Enviar reporte", true,
-                      kCtrlToggleAdminLogin,
-                      bugSnap.isAdmin ? L"Panel admin activo" : L"Acceso admin", false);
-#else
-        addActionPair(kCtrlSubmitBug, bugSnap.busy ? L"Enviando…" : L"Enviar reporte anónimo", true,
-                      kCtrlOpenGitHubIssues, L"Abrir GitHub Issues", false);
-#endif
-
-        if (!bugSnap.myItems.empty() || !bugSnap.isAdmin) {
-            const std::wstring myHdr =
-                L"📋 Mis reportes" +
-                (bugSnap.reporterTag.empty() ? L"" : (L" · " + bugSnap.reporterTag)) +
-                L" (" + std::to_wstring(bugSnap.myItems.size()) + L")";
-            addSection(myHdr.c_str());
-            addSingleAction(kCtrlRefreshMyBugs, L"↻ Actualizar estado", false);
-            if (bugSnap.myItems.empty()) {
-                beginGroup();
-                y += 8.0f;
-                m_infoLines.push_back(
-                    {L"Aún no has enviado reportes desde este equipo.", y, true,
-                     true});
-                y += 24.0f;
-                endGroup();
-            } else {
-                const size_t maxMy = std::min<size_t>(bugSnap.myItems.size(), 20);
-                for (size_t mi = 0; mi < maxMy; ++mi) {
-                    const auto& mb = bugSnap.myItems[mi];
-                    const bool resolved = (mb.status == L"resolved");
-                    beginGroup();
-                    y += 6.0f;
-                    const std::wstring l1 =
-                        L"#" + std::to_wstring(mb.seq) + L" [" + mb.category + L"] " +
-                        (resolved ? L"✅ 已处理 · " : L"● 待处理 · ") + mb.title;
-                    m_infoLines.push_back({l1, y, false, true});
-                    y += 21.0f;
-                    if (!mb.adminReply.empty()) {
-                        const std::wstring repLine =
-                            L"💬 开发者回复：" + mb.adminReply +
-                            (mb.fixedVersion.empty() ? L"" : (L"（修复版本 v" + mb.fixedVersion + L"）")) +
-                            (mb.repliedAt.empty() ? L"" : (L" · " + mb.repliedAt));
-                        m_infoLines.push_back({repLine, y, false, true});
-                        y += 21.0f;
-                    } else {
-                        m_infoLines.push_back({L"进度：已送达开发者看板，正在排查处理中 · 提交于 " + mb.createdAt,
-                                               y, true, true});
-                        y += 21.0f;
-                    }
-                    endGroup();
-                }
-            }
-        }
-
-#ifdef MACDOCK_DEV_ADMIN
-        if (!bugSnap.isAdmin) {
-            if (m_showAdminLoginBox) {
-                addSection(L"Panel de administrador");
-                beginGroup();
-                addTextInput(kCtrlInputAdminKey, L"Clave de administrador", L"Ingresa clave de administrador", true);
-                y += 4.0f;
-                m_infoLines.push_back(
-                    {L"• 安全说明：客户端不内置任何密钥；验证通过后使用 Windows DPAPI 绑定当前系统账户加密保存。",
-                     y, true, true});
-                y += 22.0f;
-                endGroup();
-                addSingleAction(kCtrlVerifyAdminKey, L"✓ 云端验证并激活本机管理员推送与完整清单", true);
-            }
-        } else {
-            const std::wstring hdr =
-                L"🛡 管理员专属 · 全量用户反馈清单（共 " + std::to_wstring(bugSnap.totalCount) +
-                L" 条 · 待处理 " + std::to_wstring(bugSnap.openCount) + L" 条 · 后台实时推送已开启）";
-            addSection(hdr.c_str());
-            addActionPair(kCtrlRefreshBugs, L"↻ Actualizar lista", true,
-                          kCtrlOpenBugWebAdmin, L"🌐 打开云端网页管理控制台", false);
-
-            if (bugSnap.items.empty()) {
-                beginGroup();
-                y += 8.0f;
-                m_infoLines.push_back({L"当前暂无用户提交的 Bug 反馈记录。新反馈到达时将自动向您弹出桌面横幅与灵动岛推送！",
-                                       y, true, true});
-                y += 24.0f;
-                endGroup();
-            } else {
-                const size_t maxShow = std::min<size_t>(bugSnap.items.size(), 40);
-                for (size_t bi = 0; bi < maxShow; ++bi) {
-                    const auto& b = bugSnap.items[bi];
-                    const bool resolved = (b.status == L"resolved");
-                    beginGroup();
-                    y += 6.0f;
-                    const std::wstring line1 =
-                        L"#" + std::to_wstring(b.seq) + L" [" + b.category + L"] " +
-                        (resolved ? L"✓ 已解决 · " : L"● 待处理 · ") + b.title;
-                    m_infoLines.push_back({line1, y, resolved, true});
-                    y += 21.0f;
-
-                    if (!b.description.empty() && b.description != b.title) {
-                        std::wstring desc = b.description;
-                        for (wchar_t& ch : desc) {
-                            if (ch == L'\r' || ch == L'\n') ch = L' ';
-                        }
-                        if (desc.size() > 66) desc = desc.substr(0, 64) + L"…";
-                        m_infoLines.push_back({L"详情：" + desc, y, true, true});
-                        y += 20.0f;
-                    }
-
-                    const std::wstring meta =
-                        (b.reporterTag.empty() ? L"" : (L"反馈人 " + b.reporterTag + L" · ")) +
-                        L"v" + b.version + L" · " + b.osInfo +
-                        (b.contact.empty() ? L"" : (L" · 联系：" + b.contact)) +
-                        (b.images.empty() ? L"" : (L" · 📎 附 " + std::to_wstring(b.images.size()) + L" 张截图")) +
-                        L" · " + b.createdAt;
-                    m_infoLines.push_back({meta, y, true, true});
-                    y += 21.0f;
-
-                    if (!b.adminReply.empty()) {
-                        const std::wstring repMeta =
-                            L"💬 已回复反馈人：" + b.adminReply +
-                            (b.fixedVersion.empty() ? L"" : (L" (v" + b.fixedVersion + L")")) +
-                            (b.repliedAt.empty() ? L"" : (L" · " + b.repliedAt));
-                        m_infoLines.push_back({repMeta, y, false, true});
-                        y += 21.0f;
-                    }
-                    endGroup();
-
-                    if (!b.images.empty()) {
-                        addSingleAction(kCtrlBugViewImgBase + static_cast<int>(bi),
-                                        L"🖼 查看用户提交的反馈截图 (" + std::to_wstring(b.images.size()) + L" 张)",
-                                        false, b.id);
-                    }
-                    addSingleAction(kCtrlBugReplyFixedBase + static_cast<int>(bi),
-                                    b.adminReply.empty() ? L"✅ 回复反馈人「BUG已修复」并标记已解决"
-                                                         : L"✅ 重新发送「BUG已修复」回复给反馈人",
-                                    !resolved, b.id);
-                    addActionPair(kCtrlBugResolveBase + static_cast<int>(bi),
-                                  resolved ? L"↺ 重新标记为待处理" : L"✓ 仅标记已解决", false,
-                                  kCtrlBugDeleteBase + static_cast<int>(bi), L"🗑 删除此条反馈", false, b.id, b.id);
-                }
-            }
-            addSingleAction(kCtrlLogoutAdmin, L"退出本机管理员身份（关闭实时推送与清单展示）", false);
-        }
-#endif
+        addActionPair(kCtrlSubmitBug, L"Crear reporte en GitHub Issues", true,
+                      kCtrlOpenGitHubIssues, L"Ver todos los Issues", false);
     }
 
     m_maxScrollDip = std::max(0.0f, (y + 24.0f) - m_panelH);
@@ -6037,51 +5877,54 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                         break;
                     }
                     case kCtrlSubmitBug: {
-                        if (!m_bugService) break;
                         const std::wstring t = Str::Trim(m_bugTitleDraft);
                         const std::wstring d = Str::Trim(m_bugDescDraft);
-                        if (t.empty() && d.empty() && m_bugAttachments.empty()) {
-                            MessageBoxW(hwnd, L"请先填写「问题简述标题」、「详细复现步骤」或添加问题截图后再提交！",
-                                        L"问题反馈提示", MB_OK | MB_ICONINFORMATION);
+                        if (t.empty() && d.empty()) {
+                            MessageBoxW(hwnd,
+                                        L"Escribe un título breve o una descripción antes de abrir GitHub Issues.",
+                                        L"Reportar en GitHub Issues", MB_OK | MB_ICONINFORMATION);
                             break;
                         }
-                        static const wchar_t* kCatNames[] = {L"功能异常", L"Interfaz", L"Rendimiento", L"新功能建议"};
-                        const std::wstring cat = kCatNames[std::clamp(m_bugCategoryIdx, 0, 3)];
-                        const std::wstring finalTitle = t.empty()
-                                                            ? (d.empty() ? L"截图问题反馈" : d.substr(0, std::min<size_t>(d.size(), 36)))
-                                                            : t;
-                        const std::wstring finalDesc = d.empty() ? finalTitle : d;
-                        auto attachCopy = m_bugAttachments;
-                        m_bugLocalHint = attachCopy.empty()
-                                             ? L"正在加密提交至开发者云端看板…"
-                                             : (L"正在上传 " + std::to_wstring(attachCopy.size()) + L" 张截图并提交反馈…");
+                        static const wchar_t* kCatNames[] = {L"Error", L"Interfaz", L"Rendimiento", L"Sugerencia"};
+                        static const wchar_t* kCatLabels[] = {L"bug", L"ui", L"performance", L"enhancement"};
+                        const int catIdx = std::clamp(m_bugCategoryIdx, 0, 3);
+                        const std::wstring cat = kCatNames[catIdx];
+                        const std::wstring label = kCatLabels[catIdx];
+                        const std::wstring finalTitle =
+                            t.empty() ? d.substr(0, std::min<size_t>(d.size(), 60)) : t;
+                        const std::wstring body =
+                            L"**Categoría:** " + cat +
+                            L"\n**Versión:** MacDock v2 (" + std::wstring(kMacDockVersionStr) + L")" +
+                            L"\n\n**Descripción:**\n" + (d.empty() ? finalTitle : d) +
+                            L"\n\n*(Puedes pegar capturas de pantalla aquí con Ctrl+V)*";
+                        auto urlEncodeUtf8 = [](const std::wstring& ws) -> std::wstring {
+                            const std::string u8 = Str::ToUtf8(ws);
+                            static constexpr wchar_t kHex[] = L"0123456789ABCDEF";
+                            std::wstring out;
+                            out.reserve(u8.size() * 2);
+                            for (unsigned char c : u8) {
+                                if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                                    (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '~') {
+                                    out.push_back(static_cast<wchar_t>(c));
+                                } else if (c == ' ') {
+                                    out.push_back(L'+');
+                                } else {
+                                    out.push_back(L'%');
+                                    out.push_back(kHex[(c >> 4) & 0xF]);
+                                    out.push_back(kHex[c & 0xF]);
+                                }
+                            }
+                            return out;
+                        };
+                        const std::wstring issueUrl =
+                            personal_repo::IssuesPageUrl() +
+                            L"/new?title=" + urlEncodeUtf8(L"[" + cat + L"] " + finalTitle) +
+                            L"&body=" + urlEncodeUtf8(body) +
+                            L"&labels=" + label;
+                        ShellExecuteW(nullptr, L"open", issueUrl.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+                        m_bugLocalHint = L"Se abrió el formulario en GitHub Issues con tu reporte prellenado.";
                         BuildLayout();
                         RedrawContent();
-                        auto bridge = m_asyncBridge;
-                        SettingsWindow* self = this;
-                        m_bugService->SubmitBugAsync(
-                            cat, finalTitle, finalDesc, Str::Trim(m_bugContactDraft),
-                            [bridge, self](bool ok, const std::wstring& msg) {
-                                PostUiTaskToBridge(bridge, [bridge, self, ok, msg]() {
-                                    if (!bridge->alive.load(std::memory_order_acquire)) return;
-                                    self->m_bugLocalHint = msg;
-                                    if (ok) {
-                                        self->m_bugTitleDraft.clear();
-                                        self->m_bugDescDraft.clear();
-                                        self->m_bugAttachments.clear();
-                                        self->m_bugAttachGpus.clear();
-                                        if (self->m_focusedInputId == kCtrlInputBugTitle ||
-                                            self->m_focusedInputId == kCtrlInputBugDesc) {
-                                            self->m_editState.ResetToEnd(0);
-                                        }
-                                    }
-                                    if (self->m_visible && self->m_hwnd && !IsIconic(self->m_hwnd)) {
-                                        self->BuildLayout();
-                                        self->RedrawContent();
-                                    }
-                                });
-                            },
-                            std::move(attachCopy));
                         break;
                     }
 #ifdef MACDOCK_DEV_ADMIN

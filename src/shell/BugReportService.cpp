@@ -746,16 +746,16 @@ void BugReportService::Start(NotifyCallback onStateChanged, NewBugPushCallback o
         newState->reporterId = LoadOrCreateReporterId();
         newState->reporterTag = ComputeReporterTagFromId(newState->reporterId);
         newState->lastNotifiedSeq = LoadPersistedSeenSeq();
-        newState->snap.isAdmin = !newState->adminKey.empty();
+        newState->snap.isAdmin = false;
         newState->snap.reporterTag = newState->reporterTag;
-        newState->snap.statusMessage = newState->snap.isAdmin ? L"管理员推送已就绪（实时监听全网用户反馈）"
-                                                              : L"填写下方描述即可一键直达作者（爱运动的Cc）后台";
+        newState->snap.statusMessage =
+            L"Los reportes se envían directamente a GitHub Issues de iFrancoPantoja/MacDock-v2.";
     }
     {
         std::lock_guard<std::mutex> lk(m_statePtrMutex);
         m_state = newState;
     }
-    m_pollThread = std::thread([state = std::move(newState)]() { PollWorkerLoop(std::move(state)); });
+    // Backend externo chino (macdock-bugs.macdock-cc.workers.dev) deshabilitado en edición personal.
 }
 
 void BugReportService::Shutdown() {
@@ -801,193 +801,24 @@ std::wstring BugReportService::ReporterTag() const {
     return state->reporterTag;
 }
 
-void BugReportService::SubmitBugAsync(const std::wstring& category, const std::wstring& title,
-                                      const std::wstring& description, const std::wstring& contact,
+void BugReportService::SubmitBugAsync(const std::wstring&, const std::wstring&,
+                                      const std::wstring&, const std::wstring&,
                                       std::function<void(bool, const std::wstring&)> onDone,
-                                      std::vector<BugImageAttachment> attachments) {
-    const std::wstring cleanTitle = Str::Trim(title);
-    const std::wstring cleanDesc = Str::Trim(description);
-    const std::wstring cleanCat = Str::Trim(category).empty() ? L"Bug 缺陷" : Str::Trim(category);
-    const std::wstring cleanContact = Str::Trim(contact);
-
-    if (cleanTitle.empty() && cleanDesc.empty() && attachments.empty()) {
-        if (onDone) onDone(false, L"请先输入问题描述或添加截图后再提交");
-        return;
+                                      std::vector<BugImageAttachment>) {
+    if (onDone) {
+        onDone(false, L"Los reportes se envían mediante GitHub Issues de iFrancoPantoja/MacDock-v2.");
     }
-
-    auto state = GetState();
-    std::wstring repId;
-    std::wstring repTag;
-    NotifyCallback notifyStart;
-    {
-        std::lock_guard<std::mutex> lk(state->mutex);
-        if (!state->alive.load()) return;
-        if (state->reporterId.empty()) {
-            state->reporterId = LoadOrCreateReporterId();
-            state->reporterTag = ComputeReporterTagFromId(state->reporterId);
-            state->snap.reporterTag = state->reporterTag;
-        }
-        repId = state->reporterId;
-        repTag = state->reporterTag;
-        notifyStart = state->onChanged;
-        state->snap.busy = true;
-        state->snap.statusMessage = attachments.empty()
-                                        ? L"正在加密提交反馈至开发者云端…"
-                                        : (L"正在上传 " + std::to_wstring(attachments.size()) + L" 张截图并提交反馈…");
-    }
-    if (notifyStart) notifyStart();
-
-    std::thread([state, repId, repTag, cleanCat, cleanTitle, cleanDesc, cleanContact,
-                 imgs = std::move(attachments), cb = std::move(onDone)]() {
-        bool ok = false;
-        std::wstring msg = L"网络连接失败，请检查网络或代理设置后重试";
-        try {
-            WinRtApartmentGuard rtGuard;
-
-            JsonObject payload;
-            payload.Insert(L"reporterId", JsonValue::CreateStringValue(repId));
-            payload.Insert(L"reporterTag", JsonValue::CreateStringValue(repTag));
-            payload.Insert(L"category", JsonValue::CreateStringValue(cleanCat));
-            payload.Insert(L"title", JsonValue::CreateStringValue(cleanTitle));
-            payload.Insert(L"description", JsonValue::CreateStringValue(cleanDesc));
-            payload.Insert(L"contact", JsonValue::CreateStringValue(cleanContact));
-            payload.Insert(L"version", JsonValue::CreateStringValue(kMacDockVersionStr));
-            payload.Insert(L"osInfo", JsonValue::CreateStringValue(CollectWindowsOsSummary()));
-            if (!imgs.empty()) {
-                JsonArray imgArr;
-                const size_t limit = std::min<size_t>(3, imgs.size());
-                for (size_t i = 0; i < limit; ++i) {
-                    if (imgs[i].dataBase64.empty()) continue;
-                    JsonObject io;
-                    io.Insert(L"name", JsonValue::CreateStringValue(imgs[i].name));
-                    io.Insert(L"mime", JsonValue::CreateStringValue(Str::FromUtf8(imgs[i].mime)));
-                    io.Insert(L"dataBase64", JsonValue::CreateStringValue(Str::FromUtf8(imgs[i].dataBase64)));
-                    imgArr.Append(io);
-                }
-                payload.Insert(L"images", imgArr);
-            }
-
-            DWORD status = 0;
-            std::string resp;
-            const bool netOk = HttpRequestJsonWithFallback(L"POST", L"/api/bugs",
-                                                           Str::ToUtf8(payload.Stringify()), L"", status, resp, repId);
-
-            if (netOk) {
-                JsonObject root{nullptr};
-                if (JsonObject::TryParse(Str::FromUtf8(resp), root)) {
-                    if (status == 200 && ReadJsonBool(root, L"ok", false)) {
-                        ok = true;
-                        const int64_t seq = ReadJsonInt64(root, L"seq", 0);
-                        const int64_t ic = ReadJsonInt64(root, L"imageCount", 0);
-                        MarkMyBugLedgerSubmitted();
-                        msg = L"✅ 提交成功（工单 #" + std::to_wstring(seq) + L" · 反馈人 " + repTag +
-                              (ic > 0 ? (L"，含 " + std::to_wstring(ic) + L" 张截图") : L"") +
-                              L"）！修复后将一对一通知您";
-                    } else {
-                        const std::wstring err = ReadJsonStr(root, L"error");
-                        if (!err.empty()) msg = L"❌ " + err;
-                    }
-                }
-            }
-        } catch (...) {
-            ok = false;
-            msg = L"❌ 提交反馈时发生异常，请稍后重试";
-        }
-
-        NotifyCallback notify;
-        bool aliveNow = false;
-        bool isAdminNow = false;
-        {
-            std::lock_guard<std::mutex> lk(state->mutex);
-            aliveNow = state->alive.load();
-            if (aliveNow) {
-                state->snap.busy = false;
-                state->snap.statusMessage = msg;
-                notify = state->onChanged;
-                isAdminNow = state->snap.isAdmin;
-            }
-        }
-        if (!aliveNow) return;
-        if (ok) {
-            state->wakeMyFlag.store(true);
-            if (isAdminNow) state->wakeFlag.store(true);
-        }
-        if (notify) notify();
-        if (cb) cb(ok, msg);
-    }).detach();
 }
 
 void BugReportService::RefreshMyBugsAsync() {
-    auto state = GetState();
-    if (state) state->wakeMyFlag.store(true);
+    // Deshabilitado: los reportes se gestionan en GitHub Issues.
 }
 
-void BugReportService::VerifyAndUnlockAdminAsync(const std::wstring& secretKey,
+void BugReportService::VerifyAndUnlockAdminAsync(const std::wstring&,
                                                  std::function<void(bool, const std::wstring&)> onDone) {
-    const std::wstring trimmed = Str::Trim(secretKey);
-    if (trimmed.empty()) {
-        if (onDone) onDone(false, L"请输入管理员密钥");
-        return;
+    if (onDone) {
+        onDone(false, L"El panel remoto fue reemplazado por GitHub Issues.");
     }
-    auto state = GetState();
-    {
-        std::lock_guard<std::mutex> lk(state->mutex);
-        if (!state->alive.load()) return;
-    }
-
-    std::thread([state, trimmed, cb = std::move(onDone)]() {
-        bool ok = false;
-        std::wstring msg = L"无法连接验证服务器";
-        int64_t latestSeq = 0;
-        try {
-            WinRtApartmentGuard rtGuard;
-
-            DWORD status = 0;
-            std::string resp;
-            const bool netOk = HttpRequestJsonWithFallback(L"GET", L"/api/bugs/verify", "", trimmed, status, resp);
-
-            if (netOk) {
-                JsonObject root{nullptr};
-                if (status == 200 && JsonObject::TryParse(Str::FromUtf8(resp), root) &&
-                    ReadJsonBool(root, L"ok", false)) {
-                    ok = true;
-                    latestSeq = ReadJsonInt64(root, L"latestSeq", 0);
-                    SaveAdminKeyDpapi(trimmed);
-                    msg = L"🔓 管理员身份验证通过！已开启实时新 Bug 弹窗推送与完整清单权限";
-                } else if (status == 429) {
-                    msg = L"❌ 验证尝试过于频繁，请稍后再试";
-                } else {
-                    msg = L"❌ 管理员密钥无效，仅软件作者可开启管理权限";
-                }
-            }
-        } catch (...) {
-            ok = false;
-            msg = L"❌ 验证管理员密钥时发生异常，请重试";
-        }
-
-        NotifyCallback notify;
-        bool aliveNow = false;
-        {
-            std::lock_guard<std::mutex> lk(state->mutex);
-            aliveNow = state->alive.load();
-            if (aliveNow) {
-                if (ok) {
-                    state->adminKey = trimmed;
-                    state->snap.isAdmin = true;
-                    if (state->lastNotifiedSeq < 0) {
-                        state->lastNotifiedSeq = latestSeq;
-                        SavePersistedSeenSeq(latestSeq);
-                    }
-                }
-                state->snap.statusMessage = msg;
-                notify = state->onChanged;
-            }
-        }
-        if (!aliveNow) return;
-        if (ok) state->wakeFlag.store(true);
-        if (notify) notify();
-        if (cb) cb(ok, msg);
-    }).detach();
 }
 
 void BugReportService::LogoutAdminState(const std::shared_ptr<SharedState>& state) {
@@ -1014,8 +845,7 @@ void BugReportService::LogoutAdmin() {
 }
 
 void BugReportService::RefreshAdminListAsync() {
-    auto state = GetState();
-    if (state) state->wakeFlag.store(true);
+    // Deshabilitado: los reportes se gestionan en GitHub Issues.
 }
 
 void BugReportService::PerformAdminActionAsync(const std::wstring& action, const std::wstring& bugId,

@@ -1,19 +1,12 @@
-name: Feature Request / 功能建议
-description: 提出新功能想法、交互优化或视觉体验建议
-title: "[Feature]: "
+name: Sugerencia de mejora
+description: Propón una nueva función o mejora para MacDock v2.
+title: "[Sugerencia] "
 labels: ["enhancement"]
 body:
   - type: textarea
-    id: motivation
-    attributes:
-      label: 使用场景与痛点
-      placeholder: "请描述你希望解决的实际桌面使用痛点"
-    validations:
-      required: true
-  - type: textarea
     id: proposal
     attributes:
-      label: 期望的实现方案
-      placeholder: "请描述你期望的交互方式、外观表现或配置选项"
+      label: ¿Qué te gustaría mejorar o agregar?
+      description: Describe tu idea con el mayor detalle posible.
     validations:
       required: true
