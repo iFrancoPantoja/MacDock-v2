@@ -27,6 +27,7 @@ No necesitas descargar el código fuente ni ejecutar scripts:
 
 ## Características principales
 
+- **Botones de ventana estilo macOS:** overlay nativo en Direct2D con los 3 círculos (`🔴 🟡 🟢`) sobre las ventanas de Windows (muestreo de color de barra de título, oclusión Z, pausa en juegos/fullscreen y toggle en *Preferencias → Comportamiento*).
 - **Dock Liquid Glass nativo:** aceleración por GPU (Direct2D / DirectComposition), magnificación suave, reflejos, separador redimensionable (32–76 DIP) y ocultado inteligente al maximizar ventanas.
 - **Barra de menú superior:**
   - Iconos del sistema, bandeja colapsable de apps en segundo plano, Spotlight y Centro de Control.

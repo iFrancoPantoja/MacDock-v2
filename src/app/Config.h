@@ -266,6 +266,7 @@ struct DockConfig {
     bool enableWinDigitHotkeys = false;     // 默认关闭：不挂接底层键盘钩子拦截 Win+1..9（避免与锁屏/输入法产生任何干扰）
     bool enableMouseSideSnap = false;       // 默认关闭：不挂接底层鼠标钩子拦截鼠标前进/后退侧键
     bool enableSnapHotkeys = false;         // 默认关闭：不占用 Ctrl+Alt+方向键 / Enter 分屏快捷键
+    bool enableMacWindowButtons = true;     // Botones de ventana estilo macOS (rojo/amarillo/verde)
     bool enableDoubleCtrlSearch = false;    // 默认关闭（零钩子零热键占用）：按需开启后支持零钩子 Raw Input 双击 Ctrl 唤出全盘搜索 / 智能剪贴板（游戏模式自动静默）
     std::wstring quickSearchHotkey = L"double_ctrl";  // 全局索引唤起方式："double_ctrl"（默认）| "off" | 任意合法快捷键（如 "alt+space"）
     std::wstring launchpadHotkey = L"ctrl+alt+l";

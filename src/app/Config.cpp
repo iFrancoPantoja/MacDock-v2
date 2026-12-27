@@ -1432,6 +1432,7 @@ DockConfig DockConfig::LoadOrCreateDefault() {
         cfg.enableMouseSideSnap = ReadBoolOr(root, L"enableMouseSideSnap", false);
         cfg.enableSnapHotkeys = ReadBoolOr(root, L"enableSnapHotkeys", false);
     }
+    cfg.enableMacWindowButtons = ReadBoolOr(root, L"enableMacWindowButtons", true);
     cfg.enableDoubleCtrlSearch = ReadBoolOr(root, L"enableDoubleCtrlSearch", cfg.enableDoubleCtrlSearch);
     {
         const std::wstring rawQsHk = ReadStringOr(root, L"quickSearchHotkey", L"double_ctrl");
@@ -1892,6 +1893,7 @@ bool DockConfig::SaveWithStatus(unsigned long& error) const try {
     root.Insert(L"enableWinDigitHotkeys", JsonValue::CreateBooleanValue(enableWinDigitHotkeys));
     root.Insert(L"enableMouseSideSnap", JsonValue::CreateBooleanValue(enableMouseSideSnap));
     root.Insert(L"enableSnapHotkeys", JsonValue::CreateBooleanValue(enableSnapHotkeys));
+    root.Insert(L"enableMacWindowButtons", JsonValue::CreateBooleanValue(enableMacWindowButtons));
     root.Insert(L"enableDoubleCtrlSearch", JsonValue::CreateBooleanValue(enableDoubleCtrlSearch));
     root.Insert(L"quickSearchHotkey", JsonValue::CreateStringValue(quickSearchHotkey));
     root.Insert(L"launchpadHotkey", JsonValue::CreateStringValue(launchpadHotkey));

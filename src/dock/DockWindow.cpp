@@ -1017,6 +1017,9 @@ void DockWindow::Create(HINSTANCE hInst, const DockConfig& config, WakeCallback 
 
     m_taskbar.Initialize(hInst, m_inputHwnd);
     m_stageManager.Initialize(hInst, m_comp, m_gfx, [this]() { Wake(); });
+    m_macWindowButtons.Initialize(hInst, m_gfx);
+    m_macWindowButtons.SetTheme(m_theme);
+    m_macWindowButtons.SetEnabled(m_config.enableMacWindowButtons);
     m_snapPopup.Initialize(hInst, m_comp, m_gfx, [this](HWND target, int tileMode) {
         const auto proof = Launcher::CurrentWindowKey(target);
         if (!proof || InputSuppressed() || !m_config.enableSnapHotkeys ||
@@ -2377,6 +2380,9 @@ bool DockWindow::ApplyLiveConfig(const DockConfig& updated, bool persist, bool i
     }
     const bool fontChanged = (updated.useAppleFont != m_config.useAppleFont) ||
                              (updated.syncSystemAppleFont != m_config.syncSystemAppleFont);
+    if (updated.enableMacWindowButtons != m_config.enableMacWindowButtons) {
+        m_macWindowButtons.SetEnabled(updated.enableMacWindowButtons);
+    }
     if ((updated.desktopBoxesEnabled != m_config.desktopBoxesEnabled) ||
         DesktopBoxesChanged(updated.desktopBoxes, m_config.desktopBoxes)) {
         suiteMask |= kSuiteBoxes;
@@ -10705,6 +10711,7 @@ void DockWindow::SyncInputWindowBounds(const DockLayoutResult& layout) {
 
 void DockWindow::ApplyTheme(const Theme& theme) {
     m_theme = theme;
+    m_macWindowButtons.SetTheme(m_theme);
     const Theme effDockTheme =
         m_theme.ResolveDockStyle(m_config.dockTheme, m_config.dockTintStyle, m_config.glassOpacity);
     m_plate.ApplyTheme(m_theme.WithGlassOpacity(m_config.glassOpacity));
@@ -11506,6 +11513,7 @@ LRESULT DockWindow::HandleRenderMessage(HWND hwnd, UINT msg, WPARAM wParam, LPAR
                                            m_contextMenu.IsVisible() || m_dragPhase == DragPhase::Active;
                 // Item 17：严格尊重 m_config.enableSnapHotkeys 开关（默认 false，零后台误弹窗），不再硬编码传入 true！
                 m_snapPopup.PollHover(m_config.enableSnapHotkeys, snapSuspended, m_dpiScale, m_theme);
+                m_macWindowButtons.SetPaused(m_gameModeActive || m_fullscreenActive);
             } else if (wParam == kTimerEdgeReveal) {
                 RefreshEdgePolling();  // KillTimer does not drain a previously queued WM_TIMER.
                 if (!m_edgePollArmed) return 0;
@@ -11805,6 +11813,7 @@ LRESULT DockWindow::HandleRenderMessage(HWND hwnd, UINT msg, WPARAM wParam, LPAR
             KillTimer(hwnd, kTimerBootShellReady);
             m_onboarding.Hide(false, false);
             m_snapPopup.Hide();
+            m_macWindowButtons.Shutdown();
             m_floatingTip.Shutdown();
             if (m_shellHookRegistered) {
                 DeregisterShellHookWindow(hwnd);

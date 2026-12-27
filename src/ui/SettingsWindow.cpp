@@ -192,6 +192,7 @@ constexpr int kCtrlMinimizeToAppIcon = 386;
 constexpr int kCtrlWinDigitHotkeys = 387;
 constexpr int kCtrlMouseSideSnap = 388;
 constexpr int kCtrlSnapHotkeys = 389;
+constexpr int kCtrlMacWindowButtons = 476;
 constexpr int kCtrlNotifDnd = 390;
 constexpr int kCtrlNotifQuietEnabled = 391;
 constexpr int kCtrlDoubleCtrlSearch = 392;
@@ -2037,6 +2038,8 @@ void SettingsWindow::BuildLayout() {
                   L"Si se desactiva, los botones laterales funcionan normal (Atrás/Adelante)");
         addToggle(kCtrlSnapHotkeys, L"Atajos de división de ventanas",
                   L"Requiere activar atajos globales (Ctrl+Alt + flechas / Enter)");
+        addToggle(kCtrlMacWindowButtons, L"Botones estilo Mac en ventanas",
+                  L"Muestra los botones rojo, amarillo y verde sobre las ventanas de Windows");
         addToggle(kCtrlHotCorners, L"Activar esquinas activas", L"Esquina sup-izq: Mission Control · sup-der: Launchpad");
         endGroup();
 
@@ -2947,6 +2950,7 @@ bool SettingsWindow::GetToggleValue(int id) const {
         case kCtrlWinDigitHotkeys: return m_config.enableWinDigitHotkeys;
         case kCtrlMouseSideSnap: return m_config.enableMouseSideSnap;
         case kCtrlSnapHotkeys: return m_config.enableSnapHotkeys;
+        case kCtrlMacWindowButtons: return m_config.enableMacWindowButtons;
         case kCtrlHotCorners: return m_config.enableHotCorners;
         case kCtrlAutoStart: return m_autoStart;
         default:
@@ -3116,6 +3120,7 @@ void SettingsWindow::ToggleItem(int id) {
             return;
         }
         case kCtrlHotCorners: m_config.enableHotCorners = !m_config.enableHotCorners; break;
+        case kCtrlMacWindowButtons: m_config.enableMacWindowButtons = !m_config.enableMacWindowButtons; break;
         default:
             if (const wchar_t* mbKey = MenuBarItemKeyForCtrl(id)) {
                 ToggleMenuBarItemVisible(m_config, mbKey);

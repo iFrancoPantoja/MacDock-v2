@@ -32,6 +32,7 @@
 #include "dock/SecondaryDockWindow.h"
 #include "dock/StackPopupWindow.h"
 #include "ui/DockFloatingTipWindow.h"
+#include "ui/MacWindowButtons.h"
 #include "render/CompositionHost.h"
 #include "render/GlassPlate.h"
 #include "render/GraphicsDevice.h"
@@ -441,6 +442,7 @@ private:
     DesktopWidgetsWindow m_desktopWidgets;
     DesktopBoxesWindow m_desktopBoxes;
     SnapPopupWindow m_snapPopup;
+    MacWindowButtons m_macWindowButtons;
     DockFloatingTipWindow m_floatingTip;
     HotkeyManager m_hotkeys;
     std::array<uint64_t, 9> m_winDigitTargetIds{};
