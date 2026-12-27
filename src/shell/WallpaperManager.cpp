@@ -355,7 +355,7 @@ bool WallpaperManager::RefreshCatalog(const std::wstring& customDir) {
     if (rows.empty()) {
         m_failedDir = customDir;
         std::lock_guard<std::mutex> lock(m_state->mutex);
-        m_state->statusText = L"未能重新读取壁纸目录，已保留原列表。";
+        m_state->statusText = L"No se pudo releer la carpeta de fondos; se conserva la lista anterior.";
         return false;
     }
     CommitCatalog(customDir, std::move(rows));
@@ -387,7 +387,7 @@ bool WallpaperManager::RequestCatalog(const std::wstring& customDir, bool retry)
     }
     {
         std::lock_guard<std::mutex> lock(m_state->mutex);
-        m_state->statusText = L"正在读取壁纸列表…";
+        m_state->statusText = L"Cargando lista de fondos locales…";
     }
     try {
         auto scan = std::make_shared<CatalogScan>();
@@ -405,7 +405,7 @@ bool WallpaperManager::RequestCatalog(const std::wstring& customDir, bool retry)
         m_requestedDir.reset();
         m_failedDir = customDir;
         std::lock_guard<std::mutex> lock(m_state->mutex);
-        m_state->statusText = L"壁纸目录暂时无法加载，请重新打开此页重试。";
+        m_state->statusText = L"No se pudo cargar la carpeta de fondos. Vuelve a abrir esta pestaña.";
     }
     return false;
 }
@@ -423,7 +423,7 @@ bool WallpaperManager::DrainCatalog() {
     if (scan->rows.empty()) {
         m_failedDir = next;
         std::lock_guard<std::mutex> lock(m_state->mutex);
-        m_state->statusText = L"读取壁纸列表失败，未自动切换。请检查目录并重新打开此页。";
+        m_state->statusText = L"No hay fondos locales aún. Usa «Importar fondo local» para agregar imágenes.";
         return true;
     }
     CommitCatalog(next, std::move(scan->rows));
@@ -486,48 +486,8 @@ std::vector<WallpaperEntry> WallpaperManager::DiscoverCatalog(
 #endif
     const std::wstring bundledThumbsDir = BuiltInThumbsDir();
 
-    // 1. 50 款官方云端真 4K 静态壁纸（新增壁纸自动置顶并标注「新」，零安装包膨胀）
-    for (const auto& def : kOfficialCloudCatalog) {
-        if (cancelled()) return {};
-        WallpaperEntry we;
-        we.id = def.id;
-        we.displayName = def.title;
-        we.builtIn = true;
-        we.isCloud = true;
-        we.isDynamic = false;
-        we.isNew = def.isNew;
-        we.path = cacheDir + L"\\" + def.id + L".jpg";
-        we.cloudUrl = std::wstring(kCloudBaseUrl) + def.id + L".jpg";
-        we.thumbUrl = std::wstring(kCloudBaseUrl) + L"thumbs/" + def.id + L".jpg";
-        const std::wstring bundledThumb = bundledThumbsDir + L"\\" + def.id + L".jpg";
-        const std::wstring cachedThumb = cacheThumbsDir + L"\\" + def.id + L".jpg";
-        if (IsValidImageFile(bundledThumb, 512)) {
-            we.thumbPath = bundledThumb;
-        } else {
-            we.thumbPath = cachedThumb;
-        }
-        if (!IsValidCached4KFile(we.path)) {
-            const std::wstring localBuiltIn4k = BuiltInWallpaperDir() + L"\\" + def.id + L".jpg";
-            const std::wstring localRepo4k = Str::ResolveBundledPath(std::wstring(L"website\\wallpapers\\") + def.id + L".jpg");
-            if (IsValidCached4KFile(localBuiltIn4k)) {
-                CopyFileW(localBuiltIn4k.c_str(), we.path.c_str(), TRUE);
-            } else if (!localRepo4k.empty() && IsValidCached4KFile(localRepo4k)) {
-                CopyFileW(localRepo4k.c_str(), we.path.c_str(), TRUE);
-            }
-        }
-        we.isDownloaded = IsValidCached4KFile(we.path);
-
-        std::wstring key = we.path;
-        CharLowerBuffW(key.data(), static_cast<DWORD>(key.size()));
-        seenLower.insert(key);
-        std::wstring idLow = we.id;
-        CharLowerBuffW(idLow.data(), static_cast<DWORD>(idLow.size()));
-        seenIdsLower.insert(idLow);
-        discovered.push_back(std::move(we));
-    }
-
-    // 2. 用户导入的本地自定义壁纸（%APPDATA%\MacDock\wallpapers 与自定义目录）
-    auto scanUserFolder = [&](const std::wstring& dir) {
+    // Solo fondos locales (sin descargas desde servidores externos en chino).
+    auto scanUserFolder = [&](const std::wstring& dir, bool isBuiltIn) {
         if (dir.empty()) return true;
         std::error_code ec;
         if (!std::filesystem::exists(dir, ec)) return !ec;
@@ -560,8 +520,8 @@ std::vector<WallpaperEntry> WallpaperManager::DiscoverCatalog(
                 we.id = std::move(candId);
                 we.path = full;
                 we.thumbPath = full;
-                we.displayName = FriendlyWallpaperTitle(f, false);
-                we.builtIn = false;
+                we.displayName = FriendlyWallpaperTitle(f, isBuiltIn);
+                we.builtIn = isBuiltIn;
                 we.isCloud = false;
                 we.isDynamic = false;
                 we.isNew = false;
@@ -572,8 +532,9 @@ std::vector<WallpaperEntry> WallpaperManager::DiscoverCatalog(
         return true;
     };
 
-    if (!scanUserFolder(UserWallpaperDir()) ||
-        (!customDir.empty() && !scanUserFolder(Str::ExpandEnv(customDir))) || cancelled()) return {};
+    if (!scanUserFolder(UserWallpaperDir(), false) ||
+        !scanUserFolder(BuiltInWallpaperDir(), true) ||
+        (!customDir.empty() && !scanUserFolder(Str::ExpandEnv(customDir), false)) || cancelled()) return {};
     return discovered;
 #endif
 }
@@ -1110,7 +1071,7 @@ void WallpaperManager::EnsureEntryAvailableAndApply(size_t index, bool) {
             e.isDownloaded = true;
             m_state->applying = true;
             pathToApply = e.path;
-            m_state->statusText = L"正在请求切换壁纸…";
+            m_state->statusText = L"Cambiando fondo de pantalla…";
         } else if (e.isCloud) {
             e.isDownloaded = false;
             needCloudDownload = true;
@@ -1118,7 +1079,7 @@ void WallpaperManager::EnsureEntryAvailableAndApply(size_t index, bool) {
             dstPath = e.path;
         } else {
             e.isDownloaded = false;
-            m_state->statusText = L"⚠ 本地壁纸文件不存在或已损坏：「" + e.displayName + L"」";
+            m_state->statusText = L"⚠ El archivo de fondo local no existe o está dañado: «" + e.displayName + L"»";
         }
     }
 
@@ -1317,7 +1278,7 @@ int WallpaperManager::NextWallpaper() {
         m_catalogIntent.reset();
         const int candidate = PickNextRotationIndexLocked(m_state->currentIndex);
         if (candidate < 0) {
-            m_state->statusText = L"没有可用的已勾选壁纸，未切换。";
+            m_state->statusText = L"No hay fondos seleccionados disponibles para rotación.";
             return -1;
         }
         m_state->currentIndex = candidate;

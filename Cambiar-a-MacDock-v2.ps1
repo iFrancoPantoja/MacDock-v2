@@ -1,6 +1,6 @@
 # Cambia limpiamente a MacDock v2 (C++20 + Direct2D + DirectComposition GPU Liquid Glass)
 $ErrorActionPreference = "SilentlyContinue"
-Get-Process MacDock | Stop-Process -Force
+Get-Process MacDock, MacDockIsland -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 600
 
 $dstDir = Join-Path $env:LOCALAPPDATA "MacDockV2"
@@ -19,6 +19,18 @@ if (-not $srcExe) {
 
 New-Item -ItemType Directory -Force $dstDir | Out-Null
 Copy-Item $srcExe $dstExe -Force
+
+$islandCandidates = @(
+    (Join-Path $PSScriptRoot "dist\tools\DynamicIsland\MacDockIsland.exe"),
+    (Join-Path $PSScriptRoot "dist\MacDockIsland.exe"),
+    (Join-Path $PSScriptRoot "build\Release\MacDockIsland.exe"),
+    (Join-Path $PSScriptRoot "build\MacDockIsland.exe")
+) | Where-Object { Test-Path $_ }
+$srcIsland = $islandCandidates | Sort-Object { (Get-Item $_).LastWriteTimeUtc } -Descending | Select-Object -First 1
+if ($srcIsland) {
+    Copy-Item $srcIsland (Join-Path $dstDir "MacDockIsland.exe") -Force
+    Write-Host "MacDockIsland.exe copiado: $srcIsland" -ForegroundColor DarkCyan
+}
 
 $srcChangelog = Join-Path $PSScriptRoot "CHANGELOG.md"
 if (Test-Path $srcChangelog) {

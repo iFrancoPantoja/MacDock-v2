@@ -68,6 +68,7 @@ public:
         std::function<bool()> isNotificationCenterOpen;
         std::function<bool()> isTrayDrawerOpen;
         std::function<void()> onQuit;
+        std::function<void(const PeripheralBatteryInfo&)> onPeripheralAlert;
     };
 
     MenuBarWindow() = default;
@@ -327,6 +328,8 @@ private:
     std::wstring m_netSpeedDownText = L"0 K/s";
     std::vector<ExternalDriveInfo> m_externalDrives;
     std::vector<PeripheralBatteryInfo> m_peripherals;
+    std::mutex m_peripheralAlertMtx;
+    std::vector<PeripheralBatteryInfo> m_pendingPeripheralAlerts;
     DeviceRefreshQueue<std::vector<ExternalDriveInfo>> m_asyncDrives;
     float m_volumeLevel = 0.6f;
     bool m_volumeMuted = false;

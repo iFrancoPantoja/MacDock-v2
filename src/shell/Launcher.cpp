@@ -2759,3 +2759,38 @@ bool Launcher::MoveFilesToRecycleBin(const std::vector<std::wstring>& paths, HWN
     if (result != S_OK || state != S_OK || aborted) return incomplete();
     return true;
 }
+
+bool Launcher::LaunchAsAdmin(const std::wstring& target, const std::wstring& args) {
+    if (target.empty()) return false;
+    std::wstring resolvedTarget = Str::ExpandEnv(target);
+    std::wstring resolvedArgs = args;
+    const std::wstring appsPrefix = L"shell:AppsFolder\\";
+    if (_wcsnicmp(resolvedTarget.c_str(), appsPrefix.c_str(), appsPrefix.size()) == 0) {
+        const std::wstring aumid = resolvedTarget.substr(appsPrefix.size());
+        std::wstring afExe, afArgs;
+        if (AppResolver::ResolveAppsFolderLaunchInfo(aumid, afExe, afArgs) && !afExe.empty()) {
+            resolvedTarget = afExe;
+            if (!afArgs.empty()) {
+                resolvedArgs = resolvedArgs.empty() ? afArgs : (afArgs + L" " + resolvedArgs);
+            }
+        }
+    }
+
+    auto tryRunas = [](const std::wstring& file, const std::wstring& params) -> bool {
+        SHELLEXECUTEINFOW sei{};
+        sei.cbSize = sizeof(sei);
+        sei.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+        sei.lpVerb = L"runas";
+        sei.lpFile = file.c_str();
+        sei.lpParameters = params.empty() ? nullptr : params.c_str();
+        sei.nShow = SW_SHOWNORMAL;
+        return ShellExecuteExW(&sei) != FALSE;
+    };
+
+    if (tryRunas(resolvedTarget, resolvedArgs)) return true;
+    const std::wstring expandedOrig = Str::ExpandEnv(target);
+    if (_wcsicmp(resolvedTarget.c_str(), expandedOrig.c_str()) != 0) {
+        return tryRunas(expandedOrig, args);
+    }
+    return false;
+}

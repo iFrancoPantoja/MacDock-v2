@@ -29,6 +29,7 @@ std::atomic<bool> g_polling{false};
 
 bool g_firstPollDone = false;
 std::unordered_map<int, int> g_lastSeenPct;
+std::unordered_map<int, bool> g_lastSeenCharging;
 std::unordered_map<int, std::wstring> g_lastSeenConn;
 std::unordered_map<int, bool> g_lastSeenPresent;
 std::unordered_map<int, int> g_missedPollCount;
@@ -395,23 +396,28 @@ void CheckAlertsLocked(std::vector<PeripheralBatteryInfo>& list, std::vector<Per
         g_missedPollCount[k] = 0;
         g_lastValid[k] = p;
 
-        if (p.kind != PeripheralKind::Headset) continue;
         const bool hadPrev = g_lastSeenPct.count(k) > 0;
         const int prevPct = hadPrev ? g_lastSeenPct[k] : p.percent;
+        const bool hadPrevCharging = g_lastSeenCharging.count(k) > 0;
+        const bool prevCharging = hadPrevCharging ? g_lastSeenCharging[k] : false;
         const std::wstring prevConn = g_lastSeenConn.count(k) ? g_lastSeenConn[k] : L"";
+        const bool isPluggedOrCharging = p.charging || p.connection == L"USB";
         g_lastSeenPct[k] = p.percent;
+        g_lastSeenCharging[k] = p.charging;
         g_lastSeenConn[k] = p.connection;
         g_lastSeenPresent[k] = true;
 
-        if (g_firstPollDone && p.connection == L"USB" && prevConn != L"USB") {
+        if (g_firstPollDone &&
+            ((p.charging && !prevCharging) || (p.connection == L"USB" && prevConn != L"USB"))) {
             g_notifiedLow[k] = false;
             if (p.percent >= 100) {
                 g_notifiedFull[k] = true; g_armedForFull[k] = false;
                 p.isFullAlert = true; alerts.push_back(p);
             } else {
                 g_notifiedFull[k] = false; g_armedForFull[k] = true;
+                p.isChargingAlert = true; alerts.push_back(p);
             }
-        } else if (p.charging || p.connection == L"USB") {
+        } else if (isPluggedOrCharging) {
             g_notifiedLow[k] = false;
             if (p.percent < 100) {
                 g_notifiedFull[k] = false; g_armedForFull[k] = true;
@@ -437,6 +443,7 @@ void CheckAlertsLocked(std::vector<PeripheralBatteryInfo>& list, std::vector<Per
             list.push_back(g_lastValid[k]);
         } else if (misses >= 2) {
             g_lastSeenPresent[k] = false;
+            g_lastSeenCharging.erase(k);
             g_lastSeenConn[k].clear();
             g_lastValid.erase(k);
         }
@@ -458,7 +465,7 @@ void PeripheralBatteryMonitor::RequestRefreshAsync(bool force, std::function<voi
     const ULONGLONG now = GetTickCount64();
     {
         std::lock_guard<std::mutex> lk(g_mutex);
-        if (!force && g_lastPollMs != 0 && (now - g_lastPollMs) < 15000ULL) return;
+        if (!force && g_lastPollMs != 0 && (now - g_lastPollMs) < 4000ULL) return;
     }
     if (g_polling.exchange(true)) return;
     std::thread([force, onChanged = std::move(onChanged), onAlert = std::move(onAlert)]() {

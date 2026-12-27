@@ -1,36 +1,76 @@
-# MacDock 4.3.1｜Windows x64 内部测试候选
+# MacDock v2 · Edición personal en español
 
-**焕新版**  ·  文件版本 4.3.1.0  ·  未签名
+**Autor:** Franco Pantoja ([@iFrancoPantoja](https://github.com/iFrancoPantoja))  
+**Plataforma:** Windows 10 / 11 x64  
+**Tecnología:** C++20 nativo · Direct2D · DirectComposition (Liquid Glass) · MSVC 2022 + CMake + Ninja  
+**Licencia:** MIT
 
-安装包为 MacDock-Setup-4.3.1-x64.exe，解压版为 MacDock-4.3.1-Windows-x64.zip。解压版请完整解压到单独目录，打开 MacDock.exe。两种方式沿用同一份 MacDock 用户配置，请勿同时运行。建议在隔离环境试用，先退出其他桌面美化工具。
+> Edición personal completamente en español de **MacDock v2**, adaptada para Windows x64 con desconexión de servidores externos chinos, integración de festivos de Colombia, monitor de batería para periféricos con pop-ups estilo macOS, Launchpad con elevación de administrador y actualización exclusiva desde este repositorio de GitHub.
 
-## 从这里开始
+---
 
-- 右键程序坞打开偏好设置。按 Ctrl+F 搜索“任务栏”“音乐”或“快捷键”，用上下键选择，按回车跳转。按 Alt+左、右方向键返回或前进。
-- 聚焦和启动台可区分同名启动项。文件快搜提供八个可点击的搜索和换算示例。快捷键请在“启动台与快捷键”里按需开启。
-- 如果 Windows 保留了原窗口的输入焦点，快搜会提示“点此输入”。点击搜索框即可输入，此前会隐藏剪贴板记录。点击外部或按 Esc 即可关闭窗口，等待 8 秒也会自动收起。需要直接用键盘输入时，可以在“启动台与快捷键”里把“打开快搜的快捷键”改成一组可用的组合键。
-- 自动粘贴时，如果窗口、输入框或剪贴板内容变了，或修饰键一直被按住，程序会放弃自动输入。需要时请在目标窗口手动粘贴。
-- 退出程序可恢复 Windows 任务栏。两个程序目录可能使用同一份设置，切换版本前建议先备份。
+## Captura de la barra de menú
 
-## 程序坞
+![Barra de menú de MacDock v2 con batería de auriculares cargando y mouse](docs/screenshots/menu-bar.png)
 
-- 偏好设置 → 程序坞外观 → 程序坞方案。晨曦强调清透玻璃，夜航使用深色底托，专注缩小图标并减弱放大。当前设置窗口内可以撤销上一次方案切换。方案保留固定项、位置、壁纸与任务栏策略。
-- 在主程序坞拖动分隔线，向桌面内侧拖动放大，松手应用。支持 32 到 76 个逻辑像素，双击分隔线恢复 48。按压时图标轻微收缩，跟随系统的减少动态效果设置。
-- 移出固定项后，6 秒内右键主程序坞分隔线或空白处，选择撤销。恢复最近一项的原顺序、启动参数和自定义图标。
+---
 
-## 聚焦与快搜
+## Características principales
 
-- 通过程序坞右键菜单的「桌面套件与快捷入口」打开聚焦。也可以使用已启用的聚焦快捷键。试试「36 km/h to m/s」「3 公斤转斤」「32℉ 转 ℃」「1 GiB = MB」。回车复制带单位的结果。快搜也支持换算，Ctrl+回车复制完整换算。
-- 聚焦输入「音量 30%」后按回车，提交主音量调整。输入「专注 15 分钟」可在已启动的灵动岛开始计时。输入文字时只显示候选，选择执行后才生效。
-- 聚焦和启动台可用全角英文字母、数字搜索应用。
+- **Dock Liquid Glass nativo:** renderizado acelerado por GPU con Direct2D y DirectComposition, magnificación suave, reflejos, separador redimensionable (32–76 DIP) y ocultado inteligente al maximizar ventanas.
+- **Barra de menú superior:**
+  - Iconos del sistema, bandeja de aplicaciones en segundo plano colapsable, Spotlight y Centro de Control.
+  - **Monitor de batería de periféricos:** muestra en vivo la batería de auriculares **Corsair HS80 MAX** y mouse **Glorious** (por 2.4 GHz, USB o Bluetooth).
+  - **Pop-ups estilo macOS:** aviso flotante superior al conectar a cargar (`Cargando XX%`), al completar la carga (`100%`) y ante batería baja (`≤ 15%`).
+  - **Festivos de Colombia:** integrados en el calendario de la barra superior (Ley 51 de 1983 / Ley Emiliani) con meses en español y resumen mensual / próximo festivo.
+- **Iconos reales para apps WPF / WinForms en PowerShell:** las herramientas gráficas hospedadas en `powershell.exe` (por ejemplo, *Panel de Proyectos*) conservan su propio icono en lugar de mostrarse como terminal.
+- **Launchpad (tecla Windows):**
+  - Búsqueda instantánea, categorías y fijado en el Dock.
+  - **Ejecutar como administrador:** disponible desde el clic derecho en cualquier app o con `Ctrl + Shift + Enter`.
+- **Dynamic Island (`MacDockIsland.exe`):** cápsula flotante en la parte superior para temporizador de enfoque, controles multimedia, alertas y bandeja rápida de archivos.
+- **Fondos de pantalla 100% locales:** sin descargas desde servidores externos; permite importar imágenes (`.jpg`, `.png`, `.webp`) o archivos `.zip` y configurar rotación automática.
+- **Actualizador conectado a GitHub personal:** consulta únicamente los Releases de `iFrancoPantoja/MacDock-v2` (sin servidores externos ni códigos QR).
 
-## 灵动岛
+---
 
-- 自定义专注时长为 1 至 180 分钟。支持暂停、继续、加一分钟和重置。已有任务会保留，重置返回 25 分钟。退出灵动岛会结束本次计时。
-- 暂存架最多保留 16 项。放满后保留旧记录并提示。左键复制，右键可在资源管理器定位或单独移出，不删除原文件。拖入新文件后仍按 MacDock 习惯复制暂存列表到剪贴板。
+## Compilación e instalación rápida
 
-## 使用范围
+Requisitos:
+- Visual Studio 2022 Build Tools (C++20 / Desktop development with C++)
+- CMake y Ninja
 
-保留 MacDock 自身的启动台、快搜、文件堆栈、镜像、桌面收纳、音乐和通知。程序运行在 Windows 上，玻璃外观与动效会随显卡、系统透明度和辅助功能设置调整。无需另装 Veyrell，建议先退出其他桌面美化工具，避免重叠和热键冲突。
+```powershell
+# 1. Compilar MacDock.exe y MacDockIsland.exe
+.\build.ps1 -SkipTests
 
-项目署名为爱运动的Cc。许可和组件来源见 LICENSE 与 THIRD_PARTY_NOTICES.md。
+# 2. Instalar en %LOCALAPPDATA%\MacDockV2\ y relanzar
+.\Cambiar-a-MacDock-v2.ps1
+```
+
+---
+
+## Estructura rápida
+
+| Ruta | Descripción |
+| :--- | :--- |
+| `src/app/PersonalRepoConfig.h` | Configuración del repositorio personal de GitHub (`iFrancoPantoja/MacDock-v2`) |
+| `src/shell/PeripheralBattery.*` | Monitoreo HID/Bluetooth y alertas de carga/completo/batería baja |
+| `src/shell/UpdateChecker.*` | Comprobador de actualizaciones vía GitHub Releases API |
+| `src/shell/WallpaperManager.*` | Gestor de fondos de pantalla locales y rotación |
+| `src/ui/ColombiaHolidays.h` | Cálculo de festivos de Colombia (Ley Emiliani) |
+| `src/ui/LaunchpadWindow.cpp` | Launchpad con menú contextual y `Ejecutar como administrador` |
+| `src/ui/MenuBarWindow.*` | Barra superior Liquid Glass y eventos `WM_DEVICECHANGE` |
+| `src/ui/SettingsWindow.cpp` | Preferencias, Centro de Control, fondos locales y ficha *Acerca de* |
+| `Cambiar-a-MacDock-v2.ps1` | Script de instalación rápida de `MacDock.exe` y `MacDockIsland.exe` |
+
+---
+
+## Historial de cambios
+
+Consulta [CHANGELOG.md](CHANGELOG.md) para ver el detalle de cada actualización.
+
+## Créditos y licencia
+
+Basado en el proyecto de código abierto **MacDock** bajo licencia [MIT](LICENSE).  
+Edición personal y mantenimiento en español por **Franco Pantoja** (`@iFrancoPantoja`).  
+Avisos de componentes de terceros en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

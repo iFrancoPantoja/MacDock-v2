@@ -332,7 +332,9 @@ int ComparePrereleaseId(const std::wstring& a, const std::wstring& b) {
 }
 
 std::string WinHttpGetUtf8(const wchar_t* host, const wchar_t* path,
-                           const wchar_t* acceptHeader = L"application/json") {
+                           const wchar_t* acceptHeader = L"application/json",
+                           DWORD* outStatusCode = nullptr) {
+    if (outStatusCode) *outStatusCode = 0;
 #ifdef MACDOCK_TEST_SOURCE_ROOT
     (void)fixture_boundary::BlockExternal();
     return {};
@@ -341,7 +343,7 @@ std::string WinHttpGetUtf8(const wchar_t* host, const wchar_t* path,
     return {};
 #else
     auto fetchWithAccess = [&](DWORD accessType, const wchar_t* proxyName,
-                               const wchar_t* proxyBypass) -> std::string {
+                               const wchar_t* proxyBypass, DWORD* pStatus) -> std::string {
         std::string body;
         const std::wstring uaStr =
             std::wstring(L"MacDock-Updater/") + kMacDockVersionStr;
@@ -375,6 +377,7 @@ std::string WinHttpGetUtf8(const wchar_t* host, const wchar_t* path,
                     WinHttpQueryHeaders(hReq, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
                                         WINHTTP_HEADER_NAME_BY_INDEX, &statusCode, &scSize,
                                         WINHTTP_NO_HEADER_INDEX);
+                    if (pStatus) *pStatus = statusCode;
                     if (statusCode == 200) {
                         constexpr size_t kMaxJsonBytes = 512 * 1024;
                         constexpr DWORD kMaxChunk = 65536;
@@ -412,21 +415,28 @@ std::string WinHttpGetUtf8(const wchar_t* host, const wchar_t* path,
         return body;
     };
 
-    std::string out = fetchWithAccess(WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, nullptr, nullptr);
-    if (!out.empty()) return out;
+    DWORD status = 0;
+    std::string out = fetchWithAccess(WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, nullptr, nullptr, &status);
+    if (outStatusCode && status != 0) *outStatusCode = status;
+    if (!out.empty() || status == 404) return out;
 
     WINHTTP_CURRENT_USER_IE_PROXY_CONFIG ieCfg{};
     if (WinHttpGetIEProxyConfigForCurrentUser(&ieCfg)) {
         if (ieCfg.lpszAutoConfigUrl) GlobalFree(ieCfg.lpszAutoConfigUrl);
         if (ieCfg.lpszProxy && ieCfg.lpszProxy[0] != L'\0') {
-            out = fetchWithAccess(WINHTTP_ACCESS_TYPE_NAMED_PROXY, ieCfg.lpszProxy, ieCfg.lpszProxyBypass);
+            status = 0;
+            out = fetchWithAccess(WINHTTP_ACCESS_TYPE_NAMED_PROXY, ieCfg.lpszProxy, ieCfg.lpszProxyBypass, &status);
+            if (outStatusCode && status != 0) *outStatusCode = status;
         }
         if (ieCfg.lpszProxy) GlobalFree(ieCfg.lpszProxy);
         if (ieCfg.lpszProxyBypass) GlobalFree(ieCfg.lpszProxyBypass);
-        if (!out.empty()) return out;
+        if (!out.empty() || status == 404) return out;
     }
 
-    return fetchWithAccess(WINHTTP_ACCESS_TYPE_NO_PROXY, nullptr, nullptr);
+    status = 0;
+    out = fetchWithAccess(WINHTTP_ACCESS_TYPE_NO_PROXY, nullptr, nullptr, &status);
+    if (outStatusCode && status != 0) *outStatusCode = status;
+    return out;
 #endif
 }
 
@@ -1326,10 +1336,12 @@ void UpdateChecker::CheckAsync(HWND notifyHwnd, UINT notifyMsg, bool manualTrigg
         try {
             WinRtApartmentGuard rtGuard;
             const std::wstring apiPath = personal_repo::LatestReleaseApiPath();
+            DWORD httpStatus = 0;
             const std::string ghBody = WinHttpGetUtf8(
                 L"api.github.com",
                 apiPath.c_str(),
-                L"application/vnd.github+json");
+                L"application/vnd.github+json",
+                &httpStatus);
             ParsedReleaseManifest manifest{};
             const bool parsedOk = ParseReleaseManifestJson(ghBody, manifest);
 
@@ -1354,6 +1366,13 @@ void UpdateChecker::CheckAsync(HWND notifyHwnd, UINT notifyMsg, bool manualTrigg
                         state->status.statusText =
                             L"Ya tienes la última versión v" + std::wstring(kMacDockVersionStr) + L" (GitHub personal)";
                     }
+                } else if (httpStatus == 404) {
+                    std::lock_guard<std::mutex> lk(state->mutex);
+                    state->status.checking = false;
+                    state->status.hasUpdate = false;
+                    state->status.statusText =
+                        L"Conectado a GitHub (" + personal_repo::RepoSlug() +
+                        L"). Aún no hay releases publicados · v" + std::wstring(kMacDockVersionStr);
                 } else {
                     std::lock_guard<std::mutex> lk(state->mutex);
                     state->status.checking = false;

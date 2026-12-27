@@ -104,6 +104,9 @@ bool MoveWindowToMonitorWorkArea(HWND hwnd, HMONITOR targetMonitor);
 bool Launch(const std::wstring& target, const std::wstring& args = L"", HMONITOR targetMonitor = nullptr,
             const std::wstring& appNameHint = L"");
 
+// Inicia una aplicación solicitando elevación de administrador (verbo UAC "runas").
+bool LaunchAsAdmin(const std::wstring& target, const std::wstring& args = L"");
+
 // 使用指定目标应用（.exe / .lnk / UWP shell:AppsFolder\...）打开一组拖入的文件或文件夹。
 // true means the request was queued. The target can still decline it;
 // never convert a rejected application drop into a pin or a source delete.

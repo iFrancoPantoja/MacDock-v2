@@ -4285,8 +4285,16 @@ void DockWindow::SyncRunningApps() {
             }
         }
 
+        auto isHostScriptGuiWindow = [](HWND w) -> bool {
+            if (!w || !IsWindow(w)) return false;
+            wchar_t cls[128]{};
+            const int n = GetClassNameW(w, cls, ARRAYSIZE(cls));
+            if (n <= 0) return false;
+            return wcsncmp(cls, L"HwndWrapper[", 12) == 0 ||
+                   wcsncmp(cls, L"WindowsForms", 12) == 0;
+        };
         IconBitmap bmp;
-        if (m_config.useMacSystemIcons && !app->isBrowserPwa) {
+        if (m_config.useMacSystemIcons && !app->isBrowserPwa && !isHostScriptGuiWindow(app->PrimaryHwnd())) {
             bmp = MacAppIcons::TryRenderForTarget(cfg.target, cfg.name, extractPx);
         }
         if (bmp.Empty() && !app->relaunchIconResource.empty()) {
@@ -4372,8 +4380,16 @@ void DockWindow::SyncRunningApps() {
         const bool preferPath = !app->isBrowserPwa &&
             AppResolver::UseDesktopPath(app->exePathLower, app->aumidLower);
         cfg.target = !preferPath && !app->aumid.empty() ? (L"shell:AppsFolder\\" + app->aumid) : app->exePath;
+        auto isHostScriptGuiWindow = [](HWND w) -> bool {
+            if (!w || !IsWindow(w)) return false;
+            wchar_t cls[128]{};
+            const int n = GetClassNameW(w, cls, ARRAYSIZE(cls));
+            if (n <= 0) return false;
+            return wcsncmp(cls, L"HwndWrapper[", 12) == 0 ||
+                   wcsncmp(cls, L"WindowsForms", 12) == 0;
+        };
         IconBitmap bmp;
-        if (m_config.useMacSystemIcons && !app->isBrowserPwa) {
+        if (m_config.useMacSystemIcons && !app->isBrowserPwa && !isHostScriptGuiWindow(h)) {
             bmp = MacAppIcons::TryRenderForTarget(cfg.target, app->displayName, extractPx);
         }
         if (bmp.Empty() && !app->relaunchIconResource.empty()) {
@@ -4429,8 +4445,16 @@ void DockWindow::SyncRunningApps() {
                 DockItemConfig cfg;
                 cfg.name = rec.app.displayName;
                 cfg.target = !rec.app.aumid.empty() ? (L"shell:AppsFolder\\" + rec.app.aumid) : rec.app.exePath;
+                auto isHostScriptGuiWindow = [](HWND w) -> bool {
+                    if (!w || !IsWindow(w)) return false;
+                    wchar_t cls[128]{};
+                    const int n = GetClassNameW(w, cls, ARRAYSIZE(cls));
+                    if (n <= 0) return false;
+                    return wcsncmp(cls, L"HwndWrapper[", 12) == 0 ||
+                           wcsncmp(cls, L"WindowsForms", 12) == 0;
+                };
                 IconBitmap bmp;
-                if (m_config.useMacSystemIcons && !rec.app.isBrowserPwa) {
+                if (m_config.useMacSystemIcons && !rec.app.isBrowserPwa && !isHostScriptGuiWindow(rec.app.PrimaryHwnd())) {
                     bmp = MacAppIcons::TryRenderForTarget(cfg.target, cfg.name, extractPx);
                 }
                 if (bmp.Empty() && !rec.app.relaunchIconResource.empty()) {
@@ -4462,8 +4486,16 @@ void DockWindow::SyncRunningApps() {
                 DockItemConfig cfg;
                 cfg.name = L"Minimizada: " + rec.win->title;
                 cfg.target = !rec.app->aumid.empty() ? (L"shell:AppsFolder\\" + rec.app->aumid) : rec.app->exePath;
+                auto isHostScriptGuiWindow = [](HWND w) -> bool {
+                    if (!w || !IsWindow(w)) return false;
+                    wchar_t cls[128]{};
+                    const int n = GetClassNameW(w, cls, ARRAYSIZE(cls));
+                    if (n <= 0) return false;
+                    return wcsncmp(cls, L"HwndWrapper[", 12) == 0 ||
+                           wcsncmp(cls, L"WindowsForms", 12) == 0;
+                };
                 IconBitmap bmp;
-                if (m_config.useMacSystemIcons && !rec.app->isBrowserPwa) {
+                if (m_config.useMacSystemIcons && !rec.app->isBrowserPwa && !isHostScriptGuiWindow(rec.win->hwnd)) {
                     bmp = MacAppIcons::TryRenderForTarget(cfg.target, rec.app->displayName, extractPx);
                 }
                 if (bmp.Empty() && !rec.app->relaunchIconResource.empty()) {
@@ -6228,6 +6260,21 @@ MenuBarWindow::Callbacks DockWindow::MakeMenuBarCallbacks() {
             ShutdownSecondaryDisplays();
             m_taskbar.RestoreAll();
             PostQuitMessage(0);
+        },
+        [this](const PeripheralBatteryInfo& info) {
+            if (info.isChargingAlert) {
+                m_floatingTip.ShowTopAlert(
+                    L"⚡ " + info.name + L" · Cargando (" + std::to_wstring(info.percent) + L"%)",
+                    m_monitor, m_theme, m_config.useAppleFont, 0x30D158);
+            } else if (info.isFullAlert) {
+                m_floatingTip.ShowTopAlert(
+                    L"✓ " + info.name + L" · Carga completada (100%)",
+                    m_monitor, m_theme, m_config.useAppleFont, 0x30D158);
+            } else if (info.isLowAlert) {
+                m_floatingTip.ShowTopAlert(
+                    L"⚠ " + info.name + L" · Batería baja (" + std::to_wstring(info.percent) + L"%)",
+                    m_monitor, m_theme, m_config.useAppleFont, 0xFF9F0A);
+            }
         },
     };
 }

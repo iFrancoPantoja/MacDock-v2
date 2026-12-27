@@ -1057,10 +1057,41 @@ IconBitmap IconExtractor::ExtractFromIconResource(const std::wstring& iconSpec, 
     return bmp;
 }
 
+namespace {
+
+bool IsManagedGuiWindowClass(HWND hwnd) {
+    if (!hwnd || !IsWindow(hwnd)) return false;
+    wchar_t cls[128]{};
+    const int n = GetClassNameW(hwnd, cls, ARRAYSIZE(cls));
+    if (n <= 0) return false;
+    return wcsncmp(cls, L"HwndWrapper[", 12) == 0 ||
+           wcsncmp(cls, L"WindowsForms", 12) == 0;
+}
+
+}  // namespace
+
 IconBitmap IconExtractor::ExtractForWindow(HWND hwnd, const std::wstring& exePath,
                                            const std::wstring& aumid, int desiredSizePx,
                                            bool allowStockFallback) {
     bool isBrowserPwaWin = AppResolver::IsBrowserPwaAumid(aumid, exePath) || AppResolver::IsBrowserProxyExe(exePath);
+    if (hwnd && IsWindow(hwnd) && IsManagedGuiWindowClass(hwnd)) {
+        // Las apps GUI hospedadas en powershell.exe / dotnet (WPF HwndWrapper / WinForms)
+        // publican su icono propio vía WM_GETICON en vez de GCLP_HICON.
+        static constexpr WPARAM kIconKinds[] = {ICON_BIG, ICON_SMALL2, ICON_SMALL};
+        for (WPARAM kind : kIconKinds) {
+            DWORD_PTR res = 0;
+            if (SendMessageTimeoutW(hwnd, WM_GETICON, kind, 0,
+                                    SMTO_ABORTIFHUNG | SMTO_BLOCK, 80, &res) &&
+                res != 0) {
+                if (IconBitmap bmp = ExtractHIcon(reinterpret_cast<HICON>(res), desiredSizePx); !bmp.Empty()) {
+                    IconExtractor::NormalizeOpticalSize(bmp, desiredSizePx);
+                    if (allowStockFallback || !IsDefaultStockApplicationIcon(bmp)) {
+                        return bmp;
+                    }
+                }
+            }
+        }
+    }
     if (hwnd && IsWindow(hwnd)) {
         // 对 Edge/Chrome 独立网页应用（PWA），优先直读窗口 PKEY_AppUserModel_RelaunchIconResource
         // 直接解码 ...\Web Applications\_crx_...\Site.ico 的 256px 原生站点图标！

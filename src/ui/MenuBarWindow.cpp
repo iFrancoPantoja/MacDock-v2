@@ -3232,6 +3232,20 @@ LRESULT MenuBarWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             if (m_enabled && !m_fullscreenHidden) Redraw();
             return 0;
 
+        case WM_APP + 220: {
+            std::vector<PeripheralBatteryInfo> alerts;
+            {
+                std::lock_guard<std::mutex> lk(m_peripheralAlertMtx);
+                alerts.swap(m_pendingPeripheralAlerts);
+            }
+            if (m_callbacks.onPeripheralAlert) {
+                for (const auto& alert : alerts) {
+                    m_callbacks.onPeripheralAlert(alert);
+                }
+            }
+            return 0;
+        }
+
         case WM_TIMER:
             if (wParam == kTimerImeRefresh) {
                 // KillTimer does not retract a message already queued.
@@ -3286,7 +3300,15 @@ LRESULT MenuBarWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                                 PostMessageW(targetHwnd, WM_APP + 219, 0, 0);
                             }
                         },
-                        nullptr);
+                        [this, targetHwnd](const PeripheralBatteryInfo& alert) {
+                            {
+                                std::lock_guard<std::mutex> lk(m_peripheralAlertMtx);
+                                m_pendingPeripheralAlerts.push_back(alert);
+                            }
+                            if (targetHwnd && IsWindow(targetHwnd)) {
+                                PostMessageW(targetHwnd, WM_APP + 220, 0, 0);
+                            }
+                        });
                 }
             } else if (wParam == kTimerClockSeconds) {
                 if (!perf_state::ShouldSkipBackgroundTick()) {
@@ -3667,6 +3689,23 @@ LRESULT MenuBarWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             if (m_enabled && (wParam == DBT_DEVICEARRIVAL || wParam == DBT_DEVICEREMOVECOMPLETE ||
                               wParam == DBT_DEVNODES_CHANGED)) {
                 RefreshExternalDrivesAsync();
+                HWND targetHwnd = m_hwnd;
+                PeripheralBatteryMonitor::RequestRefreshAsync(
+                    true,
+                    [this, targetHwnd]() {
+                        if (targetHwnd && IsWindow(targetHwnd)) {
+                            PostMessageW(targetHwnd, WM_APP + 219, 0, 0);
+                        }
+                    },
+                    [this, targetHwnd](const PeripheralBatteryInfo& alert) {
+                        {
+                            std::lock_guard<std::mutex> lk(m_peripheralAlertMtx);
+                            m_pendingPeripheralAlerts.push_back(alert);
+                        }
+                        if (targetHwnd && IsWindow(targetHwnd)) {
+                            PostMessageW(targetHwnd, WM_APP + 220, 0, 0);
+                        }
+                    });
             }
             return TRUE;
 

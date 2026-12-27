@@ -18,6 +18,7 @@ struct PeripheralBatteryInfo {
     std::wstring connection; // L"2.4 GHz", L"USB", L"Bluetooth"
     bool isLowAlert = false;
     bool isFullAlert = false;
+    bool isChargingAlert = false;
 };
 
 class PeripheralBatteryMonitor {

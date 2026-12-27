@@ -158,6 +158,46 @@ public:
         SetTimer(m_hwnd, kTimerTick, 30, nullptr);
     }
 
+    void ShowTopAlert(const std::wstring& text, HMONITOR targetMonitor, const Theme& theme,
+                      bool useAppleFont, uint32_t accentRgb = 0x30D158) {
+        if (!m_hInst || !m_gfx || text.empty()) return;
+        EnsureHwnd();
+        if (!m_hwnd) return;
+
+        HMONITOR mon = targetMonitor ? targetMonitor : MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY);
+        MONITORINFO mi{sizeof(mi)};
+        if (!GetMonitorInfoW(mon, &mi)) {
+            mi.rcMonitor = {0, 0, 1920, 1080};
+            mi.rcWork = mi.rcMonitor;
+        }
+        UINT dpiX = 96, dpiY = 96;
+        if (FAILED(GetDpiForMonitor(mon, MDT_EFFECTIVE_DPI, &dpiX, &dpiY)) || dpiX == 0) {
+            dpiX = 96;
+        }
+        const float s = static_cast<float>(dpiX) / 96.0f;
+
+        m_text = text;
+        if (!RenderPillBitmap(text, s, theme, useAppleFont, true, accentRgb)) return;
+
+        const int monW = mi.rcMonitor.right - mi.rcMonitor.left;
+        int winX = mi.rcMonitor.left + (monW - m_bmpW) / 2;
+        int winY = mi.rcMonitor.top + static_cast<int>(std::lround(42.0f * s));
+        winX = std::clamp<int>(winX, mi.rcMonitor.left + 8,
+                               std::max<int>(mi.rcMonitor.left + 8, mi.rcMonitor.right - m_bmpW - 8));
+        winY = std::clamp<int>(winY, mi.rcMonitor.top + 8,
+                               std::max<int>(mi.rcMonitor.top + 8, mi.rcMonitor.bottom - m_bmpH - 12));
+
+        m_winPt = {winX, winY};
+        m_startTickMs = GetTickCount64();
+        m_visible = true;
+        ++m_showCount;
+
+        CommitLayeredAlpha(245);
+        SetWindowPos(m_hwnd, HWND_TOPMOST, winX, winY, m_bmpW, m_bmpH,
+                     SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        SetTimer(m_hwnd, kTimerTick, 30, nullptr);
+    }
+
 private:
     static constexpr wchar_t kClassName[] = L"MacDockFloatingTipWnd";
     static constexpr UINT_PTR kTimerTick = 1;
@@ -188,7 +228,8 @@ private:
         m_bmpH = 0;
     }
 
-    bool RenderPillBitmap(const std::wstring& text, float s, const Theme& theme, bool useAppleFont) {
+    bool RenderPillBitmap(const std::wstring& text, float s, const Theme& theme, bool useAppleFont,
+                          bool useAccentDot = false, uint32_t accentRgb = 0x30D158) {
         IDWriteFactory* dw = m_gfx->DWriteFactory();
         ID2D1Factory1* d2dFac = m_gfx->D2DFactory();
         if (!dw || !d2dFac) return false;
@@ -275,9 +316,13 @@ private:
         }
         LiquidGlass::DrawLumeLiquidGlassFrame(rt.get(), pillRc, rad, dark, s);
 
-        // 左侧 SF Symbols 风格蓝色圆徽标 "i" 提示图标
+        // 左侧 SF Symbols 风格蓝色圆徽标 "i" 提示图标，或状态指示圆点（充电/满电/低电量）
         winrt::com_ptr<ID2D1SolidColorBrush> badgeB, whiteB, textB;
-        rt->CreateSolidColorBrush(D2D1::ColorF(0.10f, 0.54f, 1.0f, 0.98f), badgeB.put());
+        if (useAccentDot) {
+            rt->CreateSolidColorBrush(D2D1::ColorF(accentRgb, 0.98f), badgeB.put());
+        } else {
+            rt->CreateSolidColorBrush(D2D1::ColorF(0.10f, 0.54f, 1.0f, 0.98f), badgeB.put());
+        }
         rt->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.99f), whiteB.put());
         rt->CreateSolidColorBrush(dark ? D2D1::ColorF(0.97f, 0.98f, 1.0f, 0.98f)
                                        : D2D1::ColorF(0.08f, 0.10f, 0.15f, 0.96f),
@@ -285,11 +330,20 @@ private:
         const float icx = pillRc.left + 21.0f * s;
         const float icy = (pillRc.top + pillRc.bottom) * 0.5f;
         const float ir = 8.8f * s;
-        if (badgeB && whiteB) {
-            rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(icx, icy), ir, ir), badgeB.get());
-            rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(icx, icy - 3.6f * s), 1.25f * s, 1.25f * s), whiteB.get());
-            rt->DrawLine(D2D1::Point2F(icx, icy - 0.8f * s), D2D1::Point2F(icx, icy + 4.4f * s),
-                         whiteB.get(), std::max(1.4f, 1.85f * s));
+        if (badgeB) {
+            if (useAccentDot) {
+                winrt::com_ptr<ID2D1SolidColorBrush> haloB;
+                rt->CreateSolidColorBrush(D2D1::ColorF(accentRgb, 0.28f), haloB.put());
+                if (haloB) {
+                    rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(icx, icy), 9.2f * s, 9.2f * s), haloB.get());
+                }
+                rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(icx, icy), 5.2f * s, 5.2f * s), badgeB.get());
+            } else if (whiteB) {
+                rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(icx, icy), ir, ir), badgeB.get());
+                rt->FillEllipse(D2D1::Ellipse(D2D1::Point2F(icx, icy - 3.6f * s), 1.25f * s, 1.25f * s), whiteB.get());
+                rt->DrawLine(D2D1::Point2F(icx, icy - 0.8f * s), D2D1::Point2F(icx, icy + 4.4f * s),
+                             whiteB.get(), std::max(1.4f, 1.85f * s));
+            }
         }
         if (textB) {
             const D2D1_RECT_F txtRc = D2D1::RectF(pillRc.left + 36.0f * s, pillRc.top,

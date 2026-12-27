@@ -3171,7 +3171,8 @@ void LaunchpadWindow::ShowAppContextMenu(size_t appIdx, int screenX, int screenY
 
     const bool pinned = m_callbacks.isPinned && m_callbacks.isPinned(target,args);
     std::vector<ContextMenuItem> menu = {
-        {1, L"Abrir «" + displayLabel + L"”", true, false, false, false},
+        {1, L"Abrir «" + displayLabel + L"»", true, false, false, false},
+        {8, L"Ejecutar como administrador", true, false, false, false},
         {2, L"Abrir ubicación del archivo", true, false, false, false},
         {3, pinned ? L"Quitar del Dock" : L"Fijar en el Dock", true, pinned, false, false},
         ContextMenuItem::Separator(),
@@ -3186,7 +3187,7 @@ void LaunchpadWindow::ShowAppContextMenu(size_t appIdx, int screenX, int screenY
     if (IsCustomAppTarget(targetLower)) {
         menu.push_back({7, L"Quitar app personalizada", true, false, true, false});
     }
-    menu.push_back({4, L"Desinstalar «" + name + L"」…", true, false, true, false});
+    menu.push_back({4, L"Desinstalar «" + name + L"»…", true, false, true, false});
 
     m_suppressDeactivateHide = true;
     m_contextMenu->Show(
@@ -3195,6 +3196,9 @@ void LaunchpadWindow::ShowAppContextMenu(size_t appIdx, int screenX, int screenY
             m_suppressDeactivateHide = false;
             if (id == 1) {
                 LaunchEntry(target, args, targetLower);
+            } else if (id == 8) {
+                Hide();
+                Launcher::LaunchAsAdmin(target, args);
             } else if (id == 2) {
                 Hide();
                 Launcher::OpenFileLocation(target);
@@ -3697,7 +3701,14 @@ LRESULT LaunchpadWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARA
                 const std::wstring target = m_allApps[chosenAppIdx].target;
                 const std::wstring targetLower = m_allApps[chosenAppIdx].stateKey;
                 const std::wstring args = m_allApps[chosenAppIdx].args;
-                LaunchEntry(target, args, targetLower);
+                const bool ctrlShift = (GetKeyState(VK_CONTROL) & 0x8000) != 0 &&
+                                       (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+                if (ctrlShift) {
+                    Hide();
+                    Launcher::LaunchAsAdmin(target, args);
+                } else {
+                    LaunchEntry(target, args, targetLower);
+                }
                 return 0;
             }
             if (wParam == VK_BACK && !m_query.empty()) {

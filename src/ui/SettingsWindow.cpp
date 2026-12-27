@@ -917,8 +917,6 @@ std::vector<SettingsWindow::SettingsSearchHit> SettingsWindow::QuerySettingsSear
          L"免打扰 dnd 静默 黑名单 勿扰 静音 时段 通知", L"No molestar y silencio por app"},
         {2, L"Dynamic Island", L"Elige estilo cápsula o notch y alertas de apps",
          L"灵动岛 刘海 微信 qq 消息 提醒 悬浮 island notch", L"Dynamic Island"},
-        {2, L"Alertas de cuota IA", L"Configura proveedor, saldo y aviso de cuota baja",
-         L"ai 额度 openai deepseek 余额 提醒", L"Cuotas de IA"},
         {3, L"Fondos y rotación", L"Elige fondo de pantalla o rotación automática",
          L"壁纸 4k 新 轮播 换壁纸 导入 海滩 伦敦 风景 wallpaper", L"Modo de fondo"},
         {4, L"Organizador de escritorio", L"Organiza tus archivos del escritorio en cajas translúcidas",
@@ -1723,22 +1721,6 @@ void SettingsWindow::BuildLayout() {
                   L"Pasa el cursor para leer y usa la rueda para cambiar de app");
         endGroup();
 
-        addSection(L"Cuotas de IA");
-        beginGroup();
-        std::vector<std::wstring> aiTabLabels;
-        for (const auto& p : m_config.aiProviders) {
-            aiTabLabels.push_back((p.enabled ? L"● " : L"○ ") + p.name);
-        }
-        addSegmentsMultiRow(kCtrlAiProviderSel, aiTabLabels, 4);
-        addToggle(kCtrlAiProviderEnabled, L"Activar cuota y alertas para el proveedor seleccionado");
-        addSegments(kCtrlAiUnitSel, {L"Yuanes (¥)", L"Dólares ($)", L"M Tokens"});
-        addTextInput(kCtrlInputAiEndpoint, L"URL de API", L"https://api.openai.com (opcional)");
-        addTextInput(kCtrlInputAiApiKey, L"Clave API Key", L"sk-... (opcional)", true);
-        addTextInput(kCtrlInputAiTotal, L"Cuota total", L"Ej. 100.0");
-        addTextInput(kCtrlInputAiUsed, L"Cuota usada", L"Ej. 18.5");
-        addSlider(kCtrlAiWarnPct, L"Alerta de cuota baja (%)", 5.0f, 40.0f, 1.0f);
-        endGroup();
-
         addSection(L"Correo IMAP");
         beginGroup();
         std::vector<std::wstring> mailSlots;
@@ -1786,49 +1768,54 @@ void SettingsWindow::BuildLayout() {
         if (m_wallpaperMgr) {
             const auto entries = m_wallpaperMgr->RequestCatalog(m_config.customWallpaperDir)
                 ? m_wallpaperMgr->EntriesMeta() : std::vector<WallpaperEntry>{};
-            size_t cachedCnt = 0;
-            size_t cloudTotal = 0;
-            for (const auto& e : entries) {
-                if (e.isCloud) {
-                    ++cloudTotal;
-                    if (e.isDownloaded) ++cachedCnt;
-                }
-            }
             const std::wstring wpStatus = m_wallpaperMgr->StatusText();
             if (!wpStatus.empty()) {
                 m_infoLines.push_back({L"• " + wpStatus, y, false, false});
                 y += 22.0f;
             }
             m_infoLines.push_back(
-                {L"• Biblioteca 4K en caché: " + std::to_wstring(cachedCnt) + L" / " +
-                     std::to_wstring(cloudTotal) + L" fotos  |  En rotación: " +
+                {L"• Fondos locales encontrados: " + std::to_wstring(entries.size()) +
+                     L"  |  En rotación: " +
                      (m_config.wallpaperRotateSelectionCustom
                           ? (std::to_wstring(m_config.wallpaperRotateSelectedIds.size()) + L" fotos")
                           : std::wstring(L"Todos los fondos")),
                  y, true, false});
             y += 24.0f;
 
-            addSection(L"Galería de fondos 4K");
-            const int cols = 3;
-            const float gapX = 12.0f;
-            const float gapY = 12.0f;
-            const float tileW = (contentW - gapX * (cols - 1)) / static_cast<float>(cols);
-            const float tileH = 108.0f;
-            for (size_t i = 0; i < entries.size(); ++i) {
-                const int col = static_cast<int>(i % cols);
-                const int row = static_cast<int>(i / cols);
-                const RectF tr{contentX + col * (tileW + gapX), y + row * (tileH + gapY), tileW, tileH};
-                m_controls.push_back({ControlKind::WallpaperTile, kCtrlWallpaperTileBase + static_cast<int>(i),
-                                      entries[i].displayName, entries[i].id, L"", tr, tr, 0, 0, 0,
-                                      static_cast<int>(i)});
+            addSection(L"Galería de fondos locales");
+            if (entries.empty()) {
+                beginGroup();
+                y += 8.0f;
+                m_infoLines.push_back(
+                    {L"No hay fondos locales todavía. Se eliminó el catálogo externo en chino.", y, false, true});
+                y += 22.0f;
+                m_infoLines.push_back(
+                    {L"Usa «+ Importar fondo local» para agregar imágenes (.jpg, .png, .webp) o un .zip.",
+                     y, true, true});
+                y += 22.0f;
+                endGroup();
+            } else {
+                const int cols = 3;
+                const float gapX = 12.0f;
+                const float gapY = 12.0f;
+                const float tileW = (contentW - gapX * (cols - 1)) / static_cast<float>(cols);
+                const float tileH = 108.0f;
+                for (size_t i = 0; i < entries.size(); ++i) {
+                    const int col = static_cast<int>(i % cols);
+                    const int row = static_cast<int>(i / cols);
+                    const RectF tr{contentX + col * (tileW + gapX), y + row * (tileH + gapY), tileW, tileH};
+                    m_controls.push_back({ControlKind::WallpaperTile, kCtrlWallpaperTileBase + static_cast<int>(i),
+                                          entries[i].displayName, entries[i].id, L"", tr, tr, 0, 0, 0,
+                                          static_cast<int>(i)});
+                }
+                const int rows = static_cast<int>((entries.size() + cols - 1) / cols);
+                y += std::max(1, rows) * (tileH + gapY) + 4.0f;
             }
-            const int rows = static_cast<int>((entries.size() + cols - 1) / cols);
-            y += std::max(1, rows) * (tileH + gapY) + 4.0f;
         }
 
-        addSingleAction(kCtrlOpenWallpaperFolder, L"Abrir carpeta de fondos 4K", false);
+        addSingleAction(kCtrlOpenWallpaperFolder, L"Abrir carpeta de fondos locales", false);
         m_infoLines.push_back(
-            {L"Nota: los fondos marcados como «Nuevo» aparecen primero. Haz clic en cualquiera para descargarlo y aplicarlo.",
+            {L"Nota: los fondos funcionan 100% en local, sin descargas desde servidores externos.",
              y, true, false});
         y += 22.0f;
     } else if (m_activeTab == 4) {
@@ -1860,8 +1847,7 @@ void SettingsWindow::BuildLayout() {
         addToggle(kCtrlWidgetBattery, L"6. Batería y energía");
         addToggle(kCtrlWidgetMusic, L"7. Reproductor de música");
         addToggle(kCtrlWidgetPomodoro, L"8. Temporizador Pomodoro (25 min)");
-        addToggle(kCtrlWidgetAi, L"9. Cuotas de IA");
-        addToggle(kCtrlWidgetDocs, L"10. Carpeta rápida en escritorio",
+        addToggle(kCtrlWidgetDocs, L"9. Carpeta rápida en escritorio",
                   L"Explora documentos con la rueda y arrastra archivos para organizarlos");
         addToggle(kCtrlWidgetClipboard, L"11. Historial de portapapeles",
                   L"Guarda texto, enlaces, imágenes y archivos copiados");
@@ -2173,28 +2159,28 @@ void SettingsWindow::BuildLayout() {
         y += 6.0f;
         endGroup();
     } else if (m_activeTab == 8) {
-        // ---- Tab 8: 软件打赏支持页面（微信支付 & 支付宝收款码）----
-        LoadDonationQrBitmaps();
+        // ---- Tab 8: Acerca de MacDock v2 (Edición personal en español) ----
+        UpdateCheckStatus st;
+        if (m_updateChecker) st = m_updateChecker->Status();
         addSection(L"Acerca de MacDock v2");
         beginGroup();
         y += 8.0f;
-        m_infoLines.push_back({L"Gracias por usar MacDock v2 (Edición personal en español).", y, false, true});
-        y += 26.0f;
-        m_donateQrYDip = y;
-        y += 268.0f;
-#ifdef MACDOCK_DEV_ADMIN
         m_infoLines.push_back(
-            {L"Puedes reemplazar los códigos colocando wechat_qr.jpg / alipay_qr.jpg en la carpeta de recursos", y, true, true});
+            {L"MacDock v2 · Edición personal en español (v" + st.currentVersion + L")", y, false, true});
         y += 24.0f;
-#endif
+        m_infoLines.push_back({L"Autor: Franco Pantoja (@iFrancoPantoja)", y, false, true});
+        y += 22.0f;
+        m_infoLines.push_back({L"Repositorio: https://github.com/iFrancoPantoja/MacDock-v2", y, true, true});
+        y += 22.0f;
+        m_infoLines.push_back(
+            {L"Tecnología: C++20 nativo · Direct2D · DirectComposition (Liquid Glass) · Licencia MIT", y, true, true});
+        y += 24.0f;
+        m_infoLines.push_back({L"Actualizaciones: " + st.statusText, y, !st.hasUpdate, true});
+        y += 22.0f;
         endGroup();
 
-#ifdef MACDOCK_DEV_ADMIN
-        addActionPair(kCtrlOpenDonateFolder, L"Abrir carpeta de recursos", false,
+        addActionPair(kCtrlCheckUpdates, st.checking ? L"Buscando…" : L"Buscar actualizaciones", !st.checking,
                       kCtrlOpenGitHubRelease, L"Abrir repositorio en GitHub", true);
-#else
-        addSingleAction(kCtrlOpenGitHubRelease, L"Abrir repositorio en GitHub", true);
-#endif
     } else {
         // ---- Tab 9: 问题反馈（公开版仅提供用户匿名反馈与 GitHub Issues，开发者后台经 MACDOCK_DEV_ADMIN 宏隔离）----
         m_bugThumbYDip = -1.0f;
@@ -4101,52 +4087,6 @@ void SettingsWindow::RedrawContent() {
             D2D1_BITMAP_OPTIONS_NONE,
             D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED));
 
-        // Tab 8: 并排居中高清绘制微信支付与支付宝收款二维码卡片
-        if (!inSearchMode && m_activeTab == 8 && m_donateQrYDip > 0.0f) {
-            if (!m_wechatQrGpu && !m_wechatQrBmp.Empty()) {
-                ctx->CreateBitmap(D2D1::SizeU(static_cast<UINT32>(m_wechatQrBmp.width),
-                                              static_cast<UINT32>(m_wechatQrBmp.height)),
-                                  m_wechatQrBmp.bgra.data(), static_cast<UINT32>(m_wechatQrBmp.width) * 4,
-                                  bmpProps, m_wechatQrGpu.put());
-            }
-            if (!m_alipayQrGpu && !m_alipayQrBmp.Empty()) {
-                ctx->CreateBitmap(D2D1::SizeU(static_cast<UINT32>(m_alipayQrBmp.width),
-                                              static_cast<UINT32>(m_alipayQrBmp.height)),
-                                  m_alipayQrBmp.bgra.data(), static_cast<UINT32>(m_alipayQrBmp.width) * 4,
-                                  bmpProps, m_alipayQrGpu.put());
-            }
-
-            const float cardW = 216.0f;
-            const float cardH = 256.0f;
-            const float gap = 36.0f;
-            const float contentW = m_panelW - (m_sidebarW + 22.0f) - 24.0f;
-            const float baseX = m_sidebarW + 22.0f + std::max(14.0f, (contentW - (cardW * 2.0f + gap)) * 0.5f);
-
-            auto drawQrCard = [&](float xDip, ID2D1Bitmap1* bmp, const wchar_t* title,
-                                  ID2D1SolidColorBrush* headerBrush) {
-                const D2D1_RECT_F rc =
-                    D2D1::RectF(xDip * s, (m_donateQrYDip + yOff) * s, (xDip + cardW) * s,
-                                (m_donateQrYDip + cardH + yOff) * s);
-                ctx->FillRoundedRectangle(D2D1::RoundedRect(rc, 14.0f * s, 14.0f * s), whiteB.get());
-                if (bmp) {
-                    const D2D1_RECT_F imgDst = D2D1::RectF(rc.left + 8.0f * s, rc.top + 8.0f * s,
-                                                           rc.right - 8.0f * s, rc.bottom - 28.0f * s);
-                    ctx->DrawBitmap(bmp, &imgDst, 1.0f, D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
-                }
-                const D2D1_RECT_F badgeRc =
-                    D2D1::RectF(rc.left + 14.0f * s, rc.bottom - 25.0f * s, rc.right - 14.0f * s,
-                                rc.bottom - 5.0f * s);
-                ctx->FillRoundedRectangle(D2D1::RoundedRect(badgeRc, 6.0f * s, 6.0f * s), headerBrush);
-                if (m_smallCenterFmt) {
-                    ctx->DrawTextW(title, static_cast<UINT32>(wcslen(title)), m_smallCenterFmt.get(), badgeRc,
-                                   whiteB.get());
-                }
-            };
-
-            drawQrCard(baseX, m_wechatQrGpu.get(), L"Soporte del autor original (WeChat)", greenB.get());
-            drawQrCard(baseX + cardW + gap, m_alipayQrGpu.get(), L"Soporte del autor original (Alipay)", accentB.get());
-        }
-
         // Tab 9 问题反馈已选截图缩略图实时预览（支持文件选择 & Ctrl+V 粘贴，最多 3 张）
         if (!inSearchMode && m_activeTab == 9 && m_bugThumbYDip >= 0.0f && !m_bugAttachments.empty()) {
             if (m_bugAttachGpus.size() != m_bugAttachments.size()) {
@@ -5706,7 +5646,7 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                         if (m_callbacks.onNextWallpaper) m_callbacks.onNextWallpaper();
                         break;
                     case kCtrlOpenWallpaperFolder:
-                        Launcher::Launch(WallpaperManager::CloudCacheDir());
+                        Launcher::Launch(WallpaperManager::UserWallpaperDir());
                         break;
                     case kCtrlReloadDynWallpaper:
                         if (m_callbacks.onReloadDynamicWallpaper) m_callbacks.onReloadDynamicWallpaper();
