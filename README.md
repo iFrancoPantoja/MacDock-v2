@@ -36,6 +36,9 @@ No necesitas descargar el código fuente ni ejecutar scripts:
 
 <img width="998" height="147" alt="image" src="https://github.com/user-attachments/assets/b2092480-b62d-47d0-9566-29289fde4814" />
 
+<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/e7795660-66ae-4c32-b9c9-a051c7bc1c0f" />
+
+
 ---
 
 ## Características principales
