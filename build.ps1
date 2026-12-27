@@ -103,7 +103,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed.' }
 
     if ($SkipTests) {
-        cmake --build $buildDir --target MacDock
+        cmake --build $buildDir --target MacDock MacDockIsland
         if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
     } else {
         cmake --build $buildDir
