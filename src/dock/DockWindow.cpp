@@ -6270,23 +6270,8 @@ MenuBarWindow::Callbacks DockWindow::MakeMenuBarCallbacks() {
             PostQuitMessage(0);
         },
         [this](const PeripheralBatteryInfo& info) {
-            if (info.isChargingAlert) {
-                m_floatingTip.ShowTopAlert(
-                    L"⚡ " + info.name + L" · Cargando (" + std::to_wstring(info.percent) + L"%)",
-                    m_monitor, m_theme, m_config.useAppleFont, 0x30D158);
-            } else if (info.isFullAlert) {
-                m_floatingTip.ShowTopAlert(
-                    L"✓ " + info.name + L" · Carga completada (100%)",
-                    m_monitor, m_theme, m_config.useAppleFont, 0x30D158);
-            } else if (info.isLowAlert) {
-                m_floatingTip.ShowTopAlert(
-                    L"⚠ " + info.name + L" · Batería baja (" + std::to_wstring(info.percent) + L"%)",
-                    m_monitor, m_theme, m_config.useAppleFont, 0xFF9F0A);
-            } else if (info.isConnectedAlert) {
-                const wchar_t* glyph = (info.kind == PeripheralKind::Headset) ? L"🎧 " : L"🖱 ";
-                m_floatingTip.ShowTopAlert(
-                    std::wstring(glyph) + info.name + L" · Conectado (" + std::to_wstring(info.percent) + L"%)",
-                    m_monitor, m_theme, m_config.useAppleFont, 0x0A84FF);
+            if (info.isChargingAlert || info.isFullAlert || info.isLowAlert || info.isConnectedAlert) {
+                m_floatingTip.ShowPeripheralCard(info, m_monitor, m_theme, m_config.useAppleFont);
             }
         },
     };
