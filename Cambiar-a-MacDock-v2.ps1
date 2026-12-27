@@ -37,6 +37,28 @@ if (Test-Path $srcChangelog) {
     Copy-Item $srcChangelog (Join-Path $dstDir "CHANGELOG.md") -Force
 }
 
-# Lanzar desacoplado via explorer.exe para que Windows no lo cierre al terminar la consola
-Start-Process explorer.exe -ArgumentList "`"$dstExe`""
+# Lanzar desacoplado de la consola/Job Object actual (tarea programada -> WMI -> explorer.exe)
+$launched = $false
+$task = Get-ScheduledTask -TaskName "MacDockAutoStart" -ErrorAction SilentlyContinue
+if ($task -and ($task.Actions | Where-Object { $_.Execute -ieq $dstExe })) {
+    try {
+        Start-ScheduledTask -TaskName "MacDockAutoStart" -ErrorAction Stop
+        $launched = $true
+    } catch {
+        $launched = $false
+    }
+}
+if (-not $launched) {
+    try {
+        $cimRes = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = "`"$dstExe`"" } -ErrorAction Stop
+        if ($cimRes -and $cimRes.ReturnValue -eq 0) {
+            $launched = $true
+        }
+    } catch {
+        $launched = $false
+    }
+}
+if (-not $launched) {
+    Start-Process explorer.exe -ArgumentList "`"$dstExe`""
+}
 Write-Host "MacDock v2 actualizado e iniciado desde: $srcExe -> $dstExe" -ForegroundColor Cyan
