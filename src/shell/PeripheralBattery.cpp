@@ -43,6 +43,37 @@ std::wstring ToLower(std::wstring s) {
     return s;
 }
 
+std::wstring CleanPeripheralName(std::wstring name) {
+    auto trimEnd = [](std::wstring& s) {
+        while (!s.empty() && (s.back() == L' ' || s.back() == L'\t' || s.back() == L'\r' || s.back() == L'\n')) {
+            s.pop_back();
+        }
+    };
+    trimEnd(name);
+    static constexpr const wchar_t* kSuffixes[] = {
+        L" wireless gaming receiver",
+        L" gaming receiver",
+        L" wireless receiver",
+        L" receiver",
+        L" dongle",
+    };
+    bool stripped = true;
+    while (stripped && !name.empty()) {
+        stripped = false;
+        const std::wstring low = ToLower(name);
+        for (const wchar_t* suffix : kSuffixes) {
+            const size_t sLen = wcslen(suffix);
+            if (low.size() >= sLen && low.compare(low.size() - sLen, sLen, suffix) == 0) {
+                name.erase(name.size() - sLen);
+                trimEnd(name);
+                stripped = true;
+                break;
+            }
+        }
+    }
+    return name;
+}
+
 std::wstring SnapshotKey(const std::vector<PeripheralBatteryInfo>& list) {
     std::wstring k;
     for (const auto& p : list) {
@@ -118,7 +149,7 @@ std::vector<BYTE> WriteReadOverlapped(HANDLE h, std::vector<BYTE>& outBuf, DWORD
     return inBuf;
 }
 
-bool TryQueryCorsairBragi(const std::wstring& path, PeripheralBatteryInfo& out) {
+bool TryQueryCorsairBragi(const std::wstring& path, PeripheralBatteryInfo& out, bool& outDongleReportedOffline) {
     HANDLE h = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE,
                            FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
                            FILE_FLAG_OVERLAPPED, nullptr);
@@ -162,6 +193,9 @@ bool TryQueryCorsairBragi(const std::wstring& path, PeripheralBatteryInfo& out) 
         qSub[0] = outRepId; qSub[1] = 0x08; qSub[2] = 0x02; qSub[3] = 0x36;
         auto rSub = WriteReadOverlapped(h, qSub, caps.InputReportByteLength, 140);
         if (rSub.size() < 5 || rSub[3] != 0x00 || rSub[4] == 0) {
+            if (rSub.size() >= 5 && rSub[3] == 0x00 && rSub[4] == 0) {
+                outDongleReportedOffline = true;
+            }
             CloseHandle(h);
             return false;
         }
@@ -201,7 +235,8 @@ bool TryQueryCorsairBragi(const std::wstring& path, PeripheralBatteryInfo& out) 
     CloseHandle(h);
 
     out.kind = PeripheralKind::Headset;
-    out.name = prod.empty() ? L"CORSAIR HS80 MAX" : prod;
+    std::wstring cleanName = CleanPeripheralName(prod);
+    out.name = cleanName.empty() ? L"CORSAIR HS80 MAX" : std::move(cleanName);
     out.percent = pct;
     out.charging = charging;
     out.connection = isWired ? L"USB" : L"2.4 GHz";
@@ -285,7 +320,8 @@ bool TryQueryGloriousMouse(const std::wstring& path, PeripheralBatteryInfo& out)
 }
 
 void QueryHidDevices(bool& hasHeadset, PeripheralBatteryInfo& bestHeadset,
-                     bool& hasMouse, PeripheralBatteryInfo& bestMouse) {
+                     bool& hasMouse, PeripheralBatteryInfo& bestMouse,
+                     bool& headsetDefinitelyOffline) {
     GUID hidGuid{};
     HidD_GetHidGuid(&hidGuid);
     HDEVINFO set = SetupDiGetClassDevsW(&hidGuid, nullptr, nullptr, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
@@ -308,12 +344,15 @@ void QueryHidDevices(bool& hasHeadset, PeripheralBatteryInfo& bestHeadset,
         if (!isCorsair && !isGlorious) continue;
 
         PeripheralBatteryInfo info{};
-        if (isCorsair && TryQueryCorsairBragi(path, info)) {
+        bool dongleOffline = false;
+        if (isCorsair && TryQueryCorsairBragi(path, info, dongleOffline)) {
             if (!hasHeadset || (info.charging && !bestHeadset.charging) ||
                 (info.connection == L"USB" && bestHeadset.connection != L"USB")) {
                 bestHeadset = std::move(info);
                 hasHeadset = true;
             }
+        } else if (isCorsair && dongleOffline) {
+            headsetDefinitelyOffline = true;
         } else if (isGlorious && TryQueryGloriousMouse(path, info)) {
             if (!hasMouse || (info.charging && !bestMouse.charging) ||
                 (info.connection == L"USB" && bestMouse.connection != L"USB")) {
@@ -376,10 +415,11 @@ void QueryBluetoothFallback(bool& hasHeadset, PeripheralBatteryInfo& bestHeadset
     SetupDiDestroyDeviceInfoList(set);
 }
 
-std::vector<PeripheralBatteryInfo> QueryAll() {
+std::vector<PeripheralBatteryInfo> QueryAll(bool& headsetDefinitelyOffline) {
     bool hasHeadset = false, hasMouse = false;
+    headsetDefinitelyOffline = false;
     PeripheralBatteryInfo bestHeadset{}, bestMouse{};
-    QueryHidDevices(hasHeadset, bestHeadset, hasMouse, bestMouse);
+    QueryHidDevices(hasHeadset, bestHeadset, hasMouse, bestMouse, headsetDefinitelyOffline);
     QueryBluetoothFallback(hasHeadset, bestHeadset, hasMouse, bestMouse);
     std::vector<PeripheralBatteryInfo> out;
     if (hasHeadset) out.push_back(std::move(bestHeadset));
@@ -387,7 +427,8 @@ std::vector<PeripheralBatteryInfo> QueryAll() {
     return out;
 }
 
-void CheckAlertsLocked(std::vector<PeripheralBatteryInfo>& list, std::vector<PeripheralBatteryInfo>& alerts) {
+void CheckAlertsLocked(std::vector<PeripheralBatteryInfo>& list, std::vector<PeripheralBatteryInfo>& alerts,
+                       bool headsetDefinitelyOffline) {
     bool seenHeadset = false, seenMouse = false;
     for (auto& p : list) {
         const int k = static_cast<int>(p.kind);
@@ -441,21 +482,21 @@ void CheckAlertsLocked(std::vector<PeripheralBatteryInfo>& list, std::vector<Per
         }
     }
 
-    auto handleMissing = [&](PeripheralKind kind, bool seen) {
+    auto handleMissing = [&](PeripheralKind kind, bool seen, bool definitelyOffline) {
         if (seen) return;
         const int k = static_cast<int>(kind);
-        const int misses = ++g_missedPollCount[k];
-        if (misses == 1 && g_lastValid.count(k)) {
-            list.push_back(g_lastValid[k]);
-        } else if (misses >= 2) {
+        if (definitelyOffline || (++g_missedPollCount[k] >= 2)) {
             g_lastSeenPresent[k] = false;
             g_lastSeenCharging.erase(k);
             g_lastSeenConn[k].clear();
             g_lastValid.erase(k);
+            g_missedPollCount[k] = 0;
+        } else if (g_lastValid.count(k)) {
+            list.push_back(g_lastValid[k]);
         }
     };
-    handleMissing(PeripheralKind::Headset, seenHeadset);
-    handleMissing(PeripheralKind::Mouse, seenMouse);
+    handleMissing(PeripheralKind::Headset, seenHeadset, headsetDefinitelyOffline);
+    handleMissing(PeripheralKind::Mouse, seenMouse, false);
     g_firstPollDone = true;
 }
 
@@ -471,17 +512,18 @@ void PeripheralBatteryMonitor::RequestRefreshAsync(bool force, std::function<voi
     const ULONGLONG now = GetTickCount64();
     {
         std::lock_guard<std::mutex> lk(g_mutex);
-        if (!force && g_lastPollMs != 0 && (now - g_lastPollMs) < 10000ULL) return;
+        if (!force && g_lastPollMs != 0 && (now - g_lastPollMs) < 2500ULL) return;
     }
     if (g_polling.exchange(true)) return;
     std::thread([force, onChanged = std::move(onChanged), onAlert = std::move(onAlert)]() {
         try {
-            auto found = QueryAll();
+            bool headsetDefinitelyOffline = false;
+            auto found = QueryAll(headsetDefinitelyOffline);
             std::vector<PeripheralBatteryInfo> alerts;
             bool changed = false;
             {
                 std::lock_guard<std::mutex> lk(g_mutex);
-                CheckAlertsLocked(found, alerts);
+                CheckAlertsLocked(found, alerts, headsetDefinitelyOffline);
                 const std::wstring key = SnapshotKey(found);
                 g_cached = std::move(found);
                 g_lastPollMs = GetTickCount64();
