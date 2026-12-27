@@ -22,19 +22,27 @@ No necesitas descargar el código fuente ni ejecutar scripts:
 ---
 
 ## Vista previa
+Dock superior:
 
 ![Barra de menú de MacDock v2 con batería de auriculares cargando y mouse](docs/screenshots/menu-bar.png)
 
+Botones en cada una de las ventanas estilo MAC:
 
 <img width="401" height="77" alt="image" src="https://github.com/user-attachments/assets/cbe145b0-3751-4ccc-a96f-19b0afa373ed" />
 
+Panel de control:
 
 <img width="426" height="529" alt="image" src="https://github.com/user-attachments/assets/bf80b79a-b8c1-4279-bb1e-4e0164fdcae5" />
 
-
-![Botones de ventana estilo macOS integrados en Windows](docs/screenshots/mac-buttons.png)
+Dock inferior:
 
 <img width="998" height="147" alt="image" src="https://github.com/user-attachments/assets/b2092480-b62d-47d0-9566-29289fde4814" />
+
+Apps en segundo plano:
+
+<img width="408" height="479" alt="image" src="https://github.com/user-attachments/assets/99e3cbf8-ced7-4e6a-b2ec-b89973d52f06" />
+
+Vista de escritorio completa:
 
 <img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/e7795660-66ae-4c32-b9c9-a051c7bc1c0f" />
 
