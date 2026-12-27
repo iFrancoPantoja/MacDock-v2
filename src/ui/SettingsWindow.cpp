@@ -193,6 +193,7 @@ constexpr int kCtrlWinDigitHotkeys = 387;
 constexpr int kCtrlMouseSideSnap = 388;
 constexpr int kCtrlSnapHotkeys = 389;
 constexpr int kCtrlMacWindowButtons = 476;
+constexpr int kCtrlAutoStartAdmin = 477;
 constexpr int kCtrlNotifDnd = 390;
 constexpr int kCtrlNotifQuietEnabled = 391;
 constexpr int kCtrlDoubleCtrlSearch = 392;
@@ -761,8 +762,6 @@ void SettingsWindow::SyncFocusedImePos() {
 }
 
 void SettingsWindow::ReleaseSurfaces() {
-    m_wechatQrGpu = nullptr;
-    m_alipayQrGpu = nullptr;
     m_wpThumbGpuCache.clear();
     m_bugAttachGpus.clear();
     if (m_wallpaperMgr) {
@@ -829,18 +828,6 @@ void SettingsWindow::LoadEmailDraftFromSelection() {
         m_draftEmailAddr.clear();
         m_draftEmailHost.clear();
         m_draftEmailAuth.clear();
-    }
-}
-
-void SettingsWindow::LoadDonationQrBitmaps() {
-    const std::wstring donateDir = Str::RoamingDataDir() + L"\\donate";
-    if (m_wechatQrBmp.Empty()) {
-        m_wechatQrBmp = LoadResourceOrOverrideImage(m_hInst, IDR_DONATE_WECHAT,
-                                                    donateDir + L"\\wechat_qr.jpg", 380);
-    }
-    if (m_alipayQrBmp.Empty()) {
-        m_alipayQrBmp = LoadResourceOrOverrideImage(m_hInst, IDR_DONATE_ALIPAY,
-                                                    donateDir + L"\\alipay_qr.jpg", 380);
     }
 }
 
@@ -1064,7 +1051,6 @@ void SettingsWindow::BuildLayout() {
     m_sectionHeaders.clear();
     m_infoLines.clear();
     m_searchHits.clear();
-    m_donateQrYDip = -1.0f;
     m_bugThumbYDip = -1.0f;
 
     if (m_config.aiProviders.empty()) {
@@ -1375,6 +1361,8 @@ void SettingsWindow::BuildLayout() {
         addSection(L"Iniciar con Windows");
         beginGroup();
         addToggle(kCtrlAutoStart,L"Abrir MacDock v2 al iniciar Windows",L"Sincronizado con el inicio de sesión de Windows");
+        addToggle(kCtrlAutoStartAdmin, L"Iniciar como Administrador (sin UAC)",
+                  L"Controla ventanas elevadas con botones Mac (desactiva drag & drop OLE desde Explorer)");
         endGroup();
 
         addSection(L"Reproductor de música");
@@ -2345,6 +2333,7 @@ void SettingsWindow::Show(const DockConfig& config, const Theme& theme, float dp
     }
     m_theme = theme;
     m_autoStart = AutoStart::IsEnabled(true);
+    m_autoStartAdmin = AutoStart::IsElevatedEnabled(true);
     if (!alreadyOpen || validTab) {
         if (m_activeTab == 3 && m_wallpaperMgr) {
             m_wallpaperMgr->RequestCatalog(m_config.customWallpaperDir, true);
@@ -2953,6 +2942,7 @@ bool SettingsWindow::GetToggleValue(int id) const {
         case kCtrlMacWindowButtons: return m_config.enableMacWindowButtons;
         case kCtrlHotCorners: return m_config.enableHotCorners;
         case kCtrlAutoStart: return m_autoStart;
+        case kCtrlAutoStartAdmin: return m_autoStartAdmin;
         default:
             if (const wchar_t* mbKey = MenuBarItemKeyForCtrl(id)) {
                 return IsMenuBarItemVisible(m_config, mbKey);
@@ -2966,6 +2956,7 @@ void SettingsWindow::ToggleItem(int id) {
         const bool next = !m_autoStart;
         const bool ok = AutoStart::SetEnabled(next);
         m_autoStart = AutoStart::IsEnabled(true);
+        m_autoStartAdmin = AutoStart::IsElevatedEnabled(true);
         // Item 24：同步写入并持久化 config.json 的 launchAtLogin 字段，确保配置文件与系统自启项严格一致！
         m_config.launchAtLogin = m_autoStart;
         m_config.launchAtLoginConfigured = true;
@@ -2978,6 +2969,28 @@ void SettingsWindow::ToggleItem(int id) {
                 next ? L"No se pudo activar el inicio con Windows. Verifica los permisos o el antivirus."
                      : L"No se pudo desactivar el inicio con Windows. Si se instaló como tarea elevada, acepta el aviso de UAC.",
                 L"MacDock · Inicio con Windows", MB_OK | MB_ICONWARNING);
+        }
+        RedrawContent();
+        return;
+    }
+    if (id == kCtrlAutoStartAdmin) {
+        const bool next = !m_autoStartAdmin;
+        const bool ok = AutoStart::SetElevatedEnabled(next);
+        m_autoStart = AutoStart::IsEnabled(true);
+        m_autoStartAdmin = AutoStart::IsElevatedEnabled(true);
+        if (next && m_autoStart) {
+            m_config.launchAtLogin = true;
+            m_config.launchAtLoginConfigured = true;
+            if (m_callbacks.onConfigChanged) {
+                m_callbacks.onConfigChanged(m_config, true);
+            }
+        }
+        if (!ok || m_autoStartAdmin != next) {
+            MessageBoxW(
+                m_hwnd,
+                next ? L"No se pudo crear la tarea elevada. Acepta el aviso de UAC para activarlo."
+                     : L"No se pudo quitar el inicio como Administrador. Acepta el aviso de UAC para cambiarlo.",
+                L"MacDock · Inicio como Administrador", MB_OK | MB_ICONWARNING);
         }
         RedrawContent();
         return;
@@ -5445,6 +5458,7 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                             m_hotkeyRecordHint.clear();
                             if (m_callbacks.onRestoreDefaults) m_callbacks.onRestoreDefaults();
                             m_autoStart = AutoStart::IsEnabled(true);
+                            m_autoStartAdmin = AutoStart::IsElevatedEnabled(true);
                             m_scrollDip = 0.0f;
                             BuildLayout();
                             RedrawContent();

@@ -1,5 +1,19 @@
 # Historial de cambios · MacDock v2
 
+## v4.3.3 (2026-12-27)
+
+### Novedades, rendimiento y correcciones
+- **Optimizaciones de rendimiento:**
+  - Pausa instantánea (0 ms) de los botones Mac al entrar en juegos o pantalla completa.
+  - Caché de `IWICImagingFactory` e `ID2D1StrokeStyle` en `MacWindowButtons` (cero asignaciones COM por frame).
+  - Timers de respaldo relajados en reposo (`500 ms` en botones Mac y `10 s` en batería de periféricos, manteniendo respuesta instantánea por `SetWinEventHook` y `WM_DEVICECHANGE`).
+  - Eliminados los códigos QR chinos embebidos dentro de `MacDock.exe` (**-172 KB** en el ejecutable final).
+- **Pop-up estilo AirPods al conectar periféricos:** banner azul flotante superior al encender/conectar los auriculares **Corsair HS80 MAX** o mouse (`🎧 ... · Conectado (XX%)`).
+- **Inicio como Administrador (sin UAC):** nuevo interruptor opcional en *Preferencias → Apariencia del Dock → Iniciar con Windows* que registra la tarea programada `\MacDockAutoStart` con privilegios elevados para que los botones Mac controlen también ventanas de Administrador.
+- **Botones de ventana estilo macOS (fix Alt+Tab):** re-muestreo diferido del color de barra de título tras `Alt+Tab`/cambio de foco, filtro de ventanas transitorias del selector y ajuste fino en Explorador de Windows 11.
+
+---
+
 ## v4.3.2 (2026-12-26)
 
 Primer Release público limpio en GitHub (`iFrancoPantoja/MacDock-v2`).

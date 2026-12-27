@@ -5,7 +5,7 @@ cmake_policy(SET CMP0141 NEW)
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
 set(CMAKE_CXX_FLAGS_INIT "/utf-8")
 
-project(MacDock VERSION 4.3.2 LANGUAGES C CXX RC)
+project(MacDock VERSION 4.3.3 LANGUAGES C CXX RC)
 
 if(NOT MSVC)
     message(FATAL_ERROR "MacDock 需要 MSVC 工具链（Visual Studio 2022 Build Tools）")

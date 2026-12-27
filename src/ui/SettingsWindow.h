@@ -178,7 +178,6 @@ private:
     void RebuildPresentation(HMONITOR targetMon);
     void CenterOnCurrentMonitor();
     void RedrawContent();
-    void LoadDonationQrBitmaps();
     static void PostUiTaskToBridge(const std::shared_ptr<AsyncUiBridge>& bridge, std::function<void()> fn);
     void PostUiTask(std::function<void()> fn);
     void DrainUiTasks();
@@ -237,14 +236,11 @@ private:
     winrt::com_ptr<IDWriteTextFormat> m_tabFmt, m_selectedTabFmt;
     winrt::com_ptr<IDWriteTextFormat> m_smallCenterFmt;
 
-    IconBitmap m_wechatQrBmp;
-    IconBitmap m_alipayQrBmp;
-    winrt::com_ptr<ID2D1Bitmap1> m_wechatQrGpu;
-    winrt::com_ptr<ID2D1Bitmap1> m_alipayQrGpu;
     std::unordered_map<std::wstring, winrt::com_ptr<ID2D1Bitmap1>> m_wpThumbGpuCache;
 
     bool m_visible = false;
     bool m_autoStart = false;
+    bool m_autoStartAdmin = false;
     int m_activeTab = 0;  // 0..9 十大分栏
     bool m_awaitingInstallerStatus = false;
     ULONGLONG m_lastInstallerStatusPoll = 0;
@@ -286,7 +282,6 @@ private:
     bool m_selectingText = false;
     bool m_textInputDirty = false;
     wchar_t m_pendingHighSurrogate = 0;
-    float m_donateQrYDip = -1.0f;
 
     std::shared_ptr<AsyncUiBridge> m_asyncBridge = std::make_shared<AsyncUiBridge>();
 

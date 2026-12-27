@@ -5917,6 +5917,7 @@ void DockWindow::CheckOcclusion() {
         PauseAudioPulseIfNeeded();
         ResetInteractionAfterTransition();
         perf_state::SetFullscreenOrGameActive(m_gameModeActive || m_fullscreenActive);
+        m_macWindowButtons.SetPaused(m_gameModeActive || m_fullscreenActive);
         if (m_lastPipeGameMode != m_gameModeActive) {
             m_lastPipeGameMode = m_gameModeActive;
             island_ipc::HostPipeServer::Instance().EnqueueFrame(
@@ -6106,6 +6107,7 @@ void DockWindow::CheckOcclusion() {
         PauseAudioPulseIfNeeded();
         const bool isFullOrGameNow = (m_gameModeActive || m_fullscreenActive);
         perf_state::SetFullscreenOrGameActive(isFullOrGameNow);
+        m_macWindowButtons.SetPaused(isFullOrGameNow);
         // Item 6：向独立灵动岛进程实时推送主进程游戏模式/全屏遮挡判定，确保灵动岛自动避让与恢复 100% 同步！
         if (HWND hIsl = island_ipc::FindManagedIslandWindow()) {
             PostMessageW(hIsl, WM_APP + 215, isFullOrGameNow ? 1 : 0, m_gameModeActive ? 1 : 0);
@@ -6280,6 +6282,11 @@ MenuBarWindow::Callbacks DockWindow::MakeMenuBarCallbacks() {
                 m_floatingTip.ShowTopAlert(
                     L"⚠ " + info.name + L" · Batería baja (" + std::to_wstring(info.percent) + L"%)",
                     m_monitor, m_theme, m_config.useAppleFont, 0xFF9F0A);
+            } else if (info.isConnectedAlert) {
+                const wchar_t* glyph = (info.kind == PeripheralKind::Headset) ? L"🎧 " : L"🖱 ";
+                m_floatingTip.ShowTopAlert(
+                    std::wstring(glyph) + info.name + L" · Conectado (" + std::to_wstring(info.percent) + L"%)",
+                    m_monitor, m_theme, m_config.useAppleFont, 0x0A84FF);
             }
         },
     };

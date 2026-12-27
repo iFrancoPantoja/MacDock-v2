@@ -14,7 +14,7 @@
 No necesitas descargar el código fuente ni ejecutar scripts:
 
 1. Ve a **[GitHub Releases](https://github.com/iFrancoPantoja/MacDock-v2/releases/latest)**.
-2. Descarga **`MacDock-v4.3.2-Windows-x64.zip`**.
+2. Descarga **`MacDock-v4.3.3-Windows-x64.zip`**.
 3. Descomprime la carpeta y ejecuta **`MacDock.exe`**.
 
 ---
@@ -22,6 +22,8 @@ No necesitas descargar el código fuente ni ejecutar scripts:
 ## Vista previa
 
 ![Barra de menú de MacDock v2 con batería de auriculares cargando y mouse](docs/screenshots/menu-bar.png)
+
+![Botones de ventana estilo macOS integrados en Windows](docs/screenshots/mac-buttons.png)
 
 ---
 

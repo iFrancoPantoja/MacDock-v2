@@ -400,6 +400,7 @@ void CheckAlertsLocked(std::vector<PeripheralBatteryInfo>& list, std::vector<Per
         const int prevPct = hadPrev ? g_lastSeenPct[k] : p.percent;
         const bool hadPrevCharging = g_lastSeenCharging.count(k) > 0;
         const bool prevCharging = hadPrevCharging ? g_lastSeenCharging[k] : false;
+        const bool wasPresent = g_lastSeenPresent.count(k) > 0 && g_lastSeenPresent[k];
         const std::wstring prevConn = g_lastSeenConn.count(k) ? g_lastSeenConn[k] : L"";
         const bool isPluggedOrCharging = p.charging || p.connection == L"USB";
         g_lastSeenPct[k] = p.percent;
@@ -407,15 +408,16 @@ void CheckAlertsLocked(std::vector<PeripheralBatteryInfo>& list, std::vector<Per
         g_lastSeenConn[k] = p.connection;
         g_lastSeenPresent[k] = true;
 
+        bool emittedAlert = false;
         if (g_firstPollDone &&
             ((p.charging && !prevCharging) || (p.connection == L"USB" && prevConn != L"USB"))) {
             g_notifiedLow[k] = false;
             if (p.percent >= 100) {
                 g_notifiedFull[k] = true; g_armedForFull[k] = false;
-                p.isFullAlert = true; alerts.push_back(p);
+                p.isFullAlert = true; alerts.push_back(p); emittedAlert = true;
             } else {
                 g_notifiedFull[k] = false; g_armedForFull[k] = true;
-                p.isChargingAlert = true; alerts.push_back(p);
+                p.isChargingAlert = true; alerts.push_back(p); emittedAlert = true;
             }
         } else if (isPluggedOrCharging) {
             g_notifiedLow[k] = false;
@@ -423,15 +425,19 @@ void CheckAlertsLocked(std::vector<PeripheralBatteryInfo>& list, std::vector<Per
                 g_notifiedFull[k] = false; g_armedForFull[k] = true;
             } else if (!g_notifiedFull[k] && (g_armedForFull[k] || (hadPrev && prevPct < 100))) {
                 g_notifiedFull[k] = true; g_armedForFull[k] = false;
-                p.isFullAlert = true; alerts.push_back(p);
+                p.isFullAlert = true; alerts.push_back(p); emittedAlert = true;
             }
         } else {
             if (p.percent < 100) g_notifiedFull[k] = false;
             if (p.percent > 22) g_notifiedLow[k] = false;
             else if (p.percent <= 15 && p.percent > 0 && !g_notifiedLow[k]) {
                 g_notifiedLow[k] = true;
-                p.isLowAlert = true; alerts.push_back(p);
+                p.isLowAlert = true; alerts.push_back(p); emittedAlert = true;
             }
+        }
+        if (g_firstPollDone && !wasPresent && !emittedAlert) {
+            p.isConnectedAlert = true;
+            alerts.push_back(p);
         }
     }
 
@@ -465,7 +471,7 @@ void PeripheralBatteryMonitor::RequestRefreshAsync(bool force, std::function<voi
     const ULONGLONG now = GetTickCount64();
     {
         std::lock_guard<std::mutex> lk(g_mutex);
-        if (!force && g_lastPollMs != 0 && (now - g_lastPollMs) < 4000ULL) return;
+        if (!force && g_lastPollMs != 0 && (now - g_lastPollMs) < 10000ULL) return;
     }
     if (g_polling.exchange(true)) return;
     std::thread([force, onChanged = std::move(onChanged), onAlert = std::move(onAlert)]() {

@@ -49,6 +49,7 @@ namespace {
 constexpr wchar_t kHostClass[] = L"MacDockMacBtnHost";
 constexpr wchar_t kOverlayClass[] = L"MacDockMacBtnOverlay";
 constexpr UINT_PTR kTimerSync = 1;
+constexpr UINT kIdleIntervalMs = 500;
 
 constexpr float kCircleDiam = 12.0f;
 constexpr float kCircleGap = 8.0f;
@@ -345,7 +346,7 @@ struct MacWindowButtons::Impl {
         }
 
         void Render() {
-            if (!owner || !owner->gfx || !hwnd || !IsWindow(hwnd)) return;
+            if (!owner || !owner->gfx || !owner->wicFactory || !hwnd || !IsWindow(hwnd)) return;
             const int w = area.right - area.left;
             const int h = area.bottom - area.top;
             if (w <= 0 || h <= 0) return;
@@ -353,15 +354,10 @@ struct MacWindowButtons::Impl {
             ID2D1Factory1* d2dFac = owner->gfx->D2DFactory();
             if (!d2dFac) return;
 
-            winrt::com_ptr<IWICImagingFactory> wic;
-            if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
-                                        IID_PPV_ARGS(wic.put()))) || !wic) {
-                return;
-            }
             winrt::com_ptr<IWICBitmap> wicBmp;
-            if (FAILED(wic->CreateBitmap(static_cast<UINT>(w), static_cast<UINT>(h),
-                                         GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad,
-                                         wicBmp.put())) || !wicBmp) {
+            if (FAILED(owner->wicFactory->CreateBitmap(static_cast<UINT>(w), static_cast<UINT>(h),
+                                                       GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad,
+                                                       wicBmp.put())) || !wicBmp) {
                 return;
             }
 
@@ -406,11 +402,7 @@ struct MacWindowButtons::Impl {
                 ? D2D1::ColorF(0x000000, 0.14f)
                 : D2D1::ColorF(0xFFFFFF, 0.10f);
 
-            winrt::com_ptr<ID2D1StrokeStyle> roundStyle;
-            d2dFac->CreateStrokeStyle(
-                D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
-                                            D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND),
-                nullptr, 0, roundStyle.put());
+            ID2D1StrokeStyle* roundStyle = owner->roundStroke.get();
 
             for (int i = 0; i < 3; ++i) {
                 const float cx = ox + static_cast<float>(i) * (d + gap) + r;
@@ -434,19 +426,19 @@ struct MacWindowButtons::Impl {
                         if (i == 0) {
                             const float o = 2.6f * scale;
                             rt->DrawLine(D2D1::Point2F(cx - o, cy - o), D2D1::Point2F(cx + o, cy + o),
-                                         symB.get(), sw, roundStyle.get());
+                                         symB.get(), sw, roundStyle);
                             rt->DrawLine(D2D1::Point2F(cx + o, cy - o), D2D1::Point2F(cx - o, cy + o),
-                                         symB.get(), sw, roundStyle.get());
+                                         symB.get(), sw, roundStyle);
                         } else if (i == 1) {
                             const float o = 3.1f * scale;
                             rt->DrawLine(D2D1::Point2F(cx - o, cy), D2D1::Point2F(cx + o, cy),
-                                         symB.get(), sw, roundStyle.get());
+                                         symB.get(), sw, roundStyle);
                         } else {
                             const float o = 3.0f * scale;
                             rt->DrawLine(D2D1::Point2F(cx - o, cy), D2D1::Point2F(cx + o, cy),
-                                         symB.get(), sw, roundStyle.get());
+                                         symB.get(), sw, roundStyle);
                             rt->DrawLine(D2D1::Point2F(cx, cy - o), D2D1::Point2F(cx, cy + o),
-                                         symB.get(), sw, roundStyle.get());
+                                         symB.get(), sw, roundStyle);
                         }
                     }
                 }
@@ -630,6 +622,8 @@ struct MacWindowButtons::Impl {
 
     HINSTANCE hInst = nullptr;
     GraphicsDevice* gfx = nullptr;
+    winrt::com_ptr<IWICImagingFactory> wicFactory;
+    winrt::com_ptr<ID2D1StrokeStyle> roundStroke;
     HWND hostHwnd = nullptr;
     DWORD myPid = GetCurrentProcessId();
     bool enabled = false;
@@ -644,7 +638,7 @@ struct MacWindowButtons::Impl {
     HWINEVENTHOOK hookLoc = nullptr;
     ULONGLONG burstUntilMs = 0;
     ULONGLONG moveStartedMs = 0;
-    UINT currentIntervalMs = 280;
+    UINT currentIntervalMs = kIdleIntervalMs;
     int tickCount = 0;
     std::vector<WinZRect> cachedZ;
     std::unordered_map<HWND, std::unique_ptr<Overlay>> overlays;
@@ -837,7 +831,7 @@ struct MacWindowButtons::Impl {
         for (auto& kv : overlays) {
             if (kv.second) kv.second->Place(kv.first == active, cachedZ);
         }
-        currentIntervalMs = 280;
+        currentIntervalMs = kIdleIntervalMs;
         SetTimer(hostHwnd, kTimerSync, currentIntervalMs, nullptr);
     }
 
@@ -860,8 +854,8 @@ struct MacWindowButtons::Impl {
                 StopMoveHook();
             }
         }
-        if (!movingWindow && currentIntervalMs != 280 && now > burstUntilMs) {
-            SetTimerInterval(280);
+        if (!movingWindow && currentIntervalMs != kIdleIntervalMs && now > burstUntilMs) {
+            SetTimerInterval(kIdleIntervalMs);
         }
 
         bool fgChanged = false;
@@ -873,7 +867,7 @@ struct MacWindowButtons::Impl {
                 fgChanged = true;
             }
         }
-        if (!movingWindow && currentIntervalMs == 280 && (tickCount % 4) == 0) {
+        if (!movingWindow && currentIntervalMs == kIdleIntervalMs && (tickCount % 4) == 0) {
             ScanAllWindows();
         }
         if (!fgChanged && ((tickCount % 2) == 0 || cachedZ.empty())) {
@@ -1029,6 +1023,14 @@ void MacWindowButtons::Initialize(HINSTANCE hInst, GraphicsDevice& gfx) {
     m_impl = std::make_unique<Impl>();
     m_impl->hInst = hInst;
     m_impl->gfx = &gfx;
+    CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
+                     IID_PPV_ARGS(m_impl->wicFactory.put()));
+    if (ID2D1Factory1* d2dFac = gfx.D2DFactory()) {
+        d2dFac->CreateStrokeStyle(
+            D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
+                                        D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND),
+            nullptr, 0, m_impl->roundStroke.put());
+    }
     Impl::s_activeInstance = m_impl.get();
 
     WNDCLASSEXW wcHost{};

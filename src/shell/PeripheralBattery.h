@@ -19,6 +19,7 @@ struct PeripheralBatteryInfo {
     bool isLowAlert = false;
     bool isFullAlert = false;
     bool isChargingAlert = false;
+    bool isConnectedAlert = false;
 };
 
 class PeripheralBatteryMonitor {

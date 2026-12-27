@@ -8,4 +8,10 @@ bool IsEnabled(bool forceRefresh = false);
 // 开启或关闭开机自动启动，返回操作是否成功。
 bool SetEnabled(bool enable);
 
+// Verifica si la tarea programada \MacDockAutoStart está configurada con privilegios elevados (sin UAC).
+bool IsElevatedEnabled(bool forceRefresh = false);
+
+// Activa o desactiva el inicio automático como Administrador (TASK_RUNLEVEL_HIGHEST).
+bool SetElevatedEnabled(bool enable);
+
 }  // namespace AutoStart

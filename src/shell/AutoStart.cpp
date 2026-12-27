@@ -246,8 +246,8 @@ bool UpsertScheduledTask(const std::wstring& rawExePath, bool highestRunLevel) {
     if (FAILED(svc->NewTask(0, task.put())) || !task) return false;
 
     if (winrt::com_ptr<IRegistrationInfo> regInfo; SUCCEEDED(task->get_RegistrationInfo(regInfo.put())) && regInfo) {
-        BstrGuard author(L"爱运动的Cc");
-        BstrGuard desc(L"MacDock 登录零延迟自启动任务");
+        BstrGuard author(L"Franco Pantoja (@iFrancoPantoja)");
+        BstrGuard desc(L"Inicio automático de MacDock v2");
         regInfo->put_Author(author.p);
         regInfo->put_Description(desc.p);
     }
@@ -432,4 +432,106 @@ bool AutoStart::SetEnabled(bool enable) {
     const bool stillOn = AutoStart::IsEnabled(true);
     LOG(L"AutoStart: disabled autostart (taskDeleted=%d, stillOn=%d)", taskOk ? 1 : 0, stillOn ? 1 : 0);
     return taskOk && !stillOn;
+}
+
+static std::atomic<int> g_elevatedAutoStartCache{-1};
+
+static bool QueryScheduledTaskElevated() {
+    const std::wstring curExe = CurrentExePath();
+    if (curExe.empty()) return false;
+    winrt::com_ptr<ITaskService> svc;
+    if (FAILED(CoCreateInstance(CLSID_TaskScheduler, nullptr, CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(svc.put()))) || !svc) {
+        return false;
+    }
+    VARIANT empty{};
+    VariantInit(&empty);
+    if (FAILED(svc->Connect(empty, empty, empty, empty))) return false;
+    winrt::com_ptr<ITaskFolder> root;
+    BstrGuard rootPath(L"\\");
+    if (FAILED(svc->GetFolder(rootPath.p, root.put())) || !root) return false;
+    winrt::com_ptr<IRegisteredTask> regTask;
+    BstrGuard name(kTaskName);
+    if (FAILED(root->GetTask(name.p, regTask.put())) || !regTask) return false;
+    VARIANT_BOOL enabled = VARIANT_TRUE;
+    regTask->get_Enabled(&enabled);
+    if (enabled == VARIANT_FALSE) return false;
+    winrt::com_ptr<ITaskDefinition> def;
+    if (FAILED(regTask->get_Definition(def.put())) || !def) return false;
+    winrt::com_ptr<IPrincipal> principal;
+    if (FAILED(def->get_Principal(principal.put())) || !principal) return false;
+    TASK_RUNLEVEL_TYPE rl = TASK_RUNLEVEL_LUA;
+    if (FAILED(principal->get_RunLevel(&rl)) || rl != TASK_RUNLEVEL_HIGHEST) return false;
+    winrt::com_ptr<IActionCollection> actions;
+    if (FAILED(def->get_Actions(actions.put())) || !actions) return false;
+    LONG count = 0;
+    if (FAILED(actions->get_Count(&count)) || count <= 0) return false;
+    for (LONG i = 1; i <= count; ++i) {
+        winrt::com_ptr<IAction> action;
+        if (FAILED(actions->get_Item(i, action.put())) || !action) continue;
+        if (auto exec = action.try_as<IExecAction>()) {
+            BSTR rawPath = nullptr;
+            if (SUCCEEDED(exec->get_Path(&rawPath)) && rawPath) {
+                std::wstring taskPath = NormalizeExePath(std::wstring(rawPath, SysStringLen(rawPath)));
+                SysFreeString(rawPath);
+                if (_wcsicmp(taskPath.c_str(), curExe.c_str()) == 0) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+bool AutoStart::IsElevatedEnabled(bool forceRefresh) {
+    if (!forceRefresh) {
+        const int cached = g_elevatedAutoStartCache.load(std::memory_order_acquire);
+        if (cached >= 0) return cached != 0;
+    }
+    const bool elev = QueryScheduledTaskElevated();
+    g_elevatedAutoStartCache.store(elev ? 1 : 0, std::memory_order_release);
+    return elev;
+}
+
+bool AutoStart::SetElevatedEnabled(bool enable) {
+    const std::wstring exePath = CurrentExePath();
+    if (exePath.empty()) return false;
+    const std::wstring schtasksExe = Str::ExpandEnv(L"%SystemRoot%\\System32\\schtasks.exe");
+
+    if (enable) {
+        if (UpsertScheduledTask(exePath, true)) {
+            RemoveLegacyRunValue();
+            ClearStartupApprovedDisableFlag();
+            AutoStart::IsEnabled(true);
+            return AutoStart::IsElevatedEnabled(true);
+        }
+        // Si el proceso actual corre con privilegios normales, crear la tarea elevada vía UAC una sola vez.
+        const std::wstring params =
+            L"/Create /TN \"\\MacDockAutoStart\" /SC ONLOGON /RL HIGHEST /DELAY 0000:03 /F /TR \"\\\"" +
+            exePath + L"\\\"\"";
+        SHELLEXECUTEINFOW sei{};
+        sei.cbSize = sizeof(sei);
+        sei.fMask = SEE_MASK_NOCLOSEPROCESS;
+        sei.lpVerb = L"runas";
+        sei.lpFile = schtasksExe.c_str();
+        sei.lpParameters = params.c_str();
+        sei.nShow = SW_HIDE;
+        if (ShellExecuteExW(&sei) && sei.hProcess) {
+            WaitForSingleObject(sei.hProcess, 15000);
+            CloseHandle(sei.hProcess);
+        }
+        RemoveLegacyRunValue();
+        ClearStartupApprovedDisableFlag();
+        AutoStart::IsEnabled(true);
+        return AutoStart::IsElevatedEnabled(true);
+    }
+
+    const bool wasEnabled = AutoStart::IsEnabled(true);
+    const bool taskDeleted = DeleteScheduledTask();
+    AutoStart::IsElevatedEnabled(true);
+    if (wasEnabled && taskDeleted) {
+        AutoStart::SetEnabled(true);
+    }
+    AutoStart::IsEnabled(true);
+    return !AutoStart::IsElevatedEnabled(true);
 }
