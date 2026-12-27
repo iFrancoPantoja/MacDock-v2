@@ -9,7 +9,8 @@ param(
     [ValidateSet('Release', 'Debug')]
     [string]$Config = 'Release',
     [switch]$Clean,
-    [switch]$Run
+    [switch]$Run,
+    [switch]$SkipTests
 )
 
 $ErrorActionPreference = 'Stop'
@@ -101,11 +102,16 @@ try {
     cmake -S $effectiveRoot -B $buildDir -G Ninja "-DCMAKE_BUILD_TYPE=$Config"
     if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed.' }
 
-    cmake --build $buildDir
-    if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
+    if ($SkipTests) {
+        cmake --build $buildDir --target MacDock
+        if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
+    } else {
+        cmake --build $buildDir
+        if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 
-    ctest --test-dir $buildDir --output-on-failure
-    if ($LASTEXITCODE -ne 0) { throw 'Unit tests failed.' }
+        ctest --test-dir $buildDir --output-on-failure
+        if ($LASTEXITCODE -ne 0) { throw 'Unit tests failed.' }
+    }
 } finally {
     Pop-Location
 }

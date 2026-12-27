@@ -41,17 +41,17 @@ El script creará un `.gitignore` (si no existe), iniciará el repositorio local
 
 ---
 
-## Paso 4: Compilar la versión Release
+## Paso 4: Compilar y actualizar el Dock instalado
 
-En PowerShell (con Visual Studio 2022 Build Tools / Developer PowerShell):
+En PowerShell normal dentro de `C:\Users\xfran\Downloads\MacDock-v2` (el script `build.ps1` carga automáticamente `vcvars64.bat`):
 
 ```powershell
 cd C:\Users\xfran\Downloads\MacDock-v2
-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target MacDock
+.\build.ps1 -SkipTests
+.\Cambiar-a-MacDock-v2.ps1
 ```
 
-El ejecutable compilado quedará en `build\MacDock.exe`.
+El ejecutable compilado quedará en `dist\MacDock.exe` y `Cambiar-a-MacDock-v2.ps1` cerrará el Dock anterior, copiará el nuevo `MacDock.exe` + `CHANGELOG.md` a `%LOCALAPPDATA%\MacDockV2\` y lo volverá a abrir.
 
 ---
 

@@ -62,7 +62,7 @@ Write-Host "  kGithubOwner = L`"$owner`";"
 Write-Host "  kGithubRepo  = L`"$repoName`";"
 Write-Host ""
 
-$pushNow = Read-Host "Subir ahora a $remoteUrl? (s/N)"
+$pushNow = Read-Host "Subir ahora a ${remoteUrl}? (s/N)"
 if ($pushNow -match '^[sSyY]') {
     git push -u origin main
     Write-Host "Repositorio conectado y subido correctamente." -ForegroundColor Green
