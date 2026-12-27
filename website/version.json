@@ -1,0 +1,28 @@
+{
+    "version":  "4.3.1",
+    "tag_name":  "v4.3.1",
+    "published_at":  "2026-12-24T14:08:58+08:00",
+    "html_url":  "https://macdock-win.pages.dev/#download",
+    "quark_url":  "https://pan.quark.cn/s/0ad379d5001c",
+    "quark_code":  "",
+    "quark_token":  "",
+    "baidu_url":  "https://pan.baidu.com/s/1L8-0u0ly9YJyd0B-lbi1iA?pwd=6yhe",
+    "baidu_code":  "6yhe",
+    "linux_version":  "4.1.0",
+    "linux_quark_url":  "https://pan.quark.cn/s/3a7f7feee5af",
+    "linux_baidu_url":  "https://pan.baidu.com/s/1mpPsZjQTjxiyIziqaCB8iQ?pwd=sh4q",
+    "linux_baidu_code":  "sh4q",
+    "compat_rules_url":  "https://macdock-win.pages.dev/compat_rules.json",
+    "releases_url":  "https://macdock-win.pages.dev/releases.json",
+    "download_url":  "https://macdock-win.pages.dev/downloads/MacDock-Setup-4.3.1-x64.exe",
+    "setupSizeBytes":  23157760,
+    "sha256_setup":  "A2E9F495F7517371A8CCBD2A3B89CEDA46321E3EA0A6D3370BC5B7AF9940A2FF",
+    "notes":  "MacDock v4.3.1 正式更新：1) 设置搜索可直达任务栏、邮件、镜像和更新日志等选项。修正恢复默认设置的跳转位置；2) 设置页集中显示方案预览、搜索和前进后退按钮。可用 Ctrl+F、方向键、回车、Alt+方向键和 Ctrl+Tab 操作；3) 修复从“仅副屏幕”切回“所有屏幕”时偶发的重复预留问题。混合缩放跨屏时先释放旧位置，再申请新的工作区；4) 低分辨率、负坐标屏幕和工作区变化时重新安排面板。通知中心与横幅独立缩放，减少对程序坞的遮挡。",
+    "assets":  [
+                   {
+                       "name":  "MacDock-Setup-4.3.1-x64.exe",
+                       "size":  23157760,
+                       "browser_download_url":  "https://macdock-win.pages.dev/downloads/MacDock-Setup-4.3.1-x64.exe"
+                   }
+               ]
+}
