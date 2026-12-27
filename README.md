@@ -24,7 +24,11 @@ No necesitas descargar el código fuente ni ejecutar scripts:
 ## Vista previa
 
 ![Barra de menú de MacDock v2 con batería de auriculares cargando y mouse](docs/screenshots/menu-bar.png)
+
+
 <img width="401" height="77" alt="image" src="https://github.com/user-attachments/assets/cbe145b0-3751-4ccc-a96f-19b0afa373ed" />
+
+
 <img width="426" height="529" alt="image" src="https://github.com/user-attachments/assets/bf80b79a-b8c1-4279-bb1e-4e0164fdcae5" />
 
 
