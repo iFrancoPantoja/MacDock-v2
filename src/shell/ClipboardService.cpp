@@ -749,8 +749,17 @@ bool ClipboardService::OpenItem(const std::wstring& itemId) {
 
     if (target.category == clipboard_logic::ClipboardCategory::Link && !target.text.empty()) {
         std::wstring url = clipboard_logic::TrimCopy(target.text);
-        const std::wstring low = clipboard_logic::ToLowerCopy(url);
-        if (low.rfind(L"www.", 0) == 0) url = L"https://" + url;
+        std::wstring low = clipboard_logic::ToLowerCopy(url);
+        if (low.rfind(L"www.", 0) == 0) {
+            url = L"https://" + url;
+            low = clipboard_logic::ToLowerCopy(url);
+        }
+        if (low.rfind(L"https://", 0) != 0 && low.rfind(L"http://", 0) != 0) {
+            return false;
+        }
+        for (wchar_t ch : url) {
+            if (ch <= 0x20 || ch == 0x7F) return false;
+        }
         return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", url.c_str(),
                                                         nullptr, nullptr, SW_SHOWNORMAL)) > 32;
     }

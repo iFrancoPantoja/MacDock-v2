@@ -593,34 +593,34 @@ GeoLoc ResolveAutoLocation() {
 void ClassifyWmoCode(int wmo, int& outIconKind, std::wstring& outCond) {
     if (wmo == 0) {
         outIconKind = 0;
-        outCond = L"晴朗";
+        outCond = L"Despejado";
     } else if (wmo == 1) {
         outIconKind = 0;
-        outCond = L"大部晴朗";
+        outCond = L"Mayormente despejado";
     } else if (wmo == 2) {
         outIconKind = 1;
-        outCond = L"局部多云";
+        outCond = L"Parcialmente nublado";
     } else if (wmo == 3) {
         outIconKind = 1;
-        outCond = L"阴天";
+        outCond = L"Nublado";
     } else if (wmo == 45 || wmo == 48) {
         outIconKind = 1;
-        outCond = L"有雾";
+        outCond = L"Niebla";
     } else if (wmo >= 51 && wmo <= 57) {
         outIconKind = 2;
-        outCond = L"细雨";
+        outCond = L"Llovizna";
     } else if ((wmo >= 61 && wmo <= 67) || (wmo >= 80 && wmo <= 82)) {
         outIconKind = 2;
-        outCond = (wmo >= 65 || wmo == 82) ? L"大雨" : ((wmo == 63 || wmo == 81) ? L"中雨" : L"小雨");
+        outCond = (wmo >= 65 || wmo == 82) ? L"Lluvia fuerte" : ((wmo == 63 || wmo == 81) ? L"Lluvia moderada" : L"Lluvia ligera");
     } else if ((wmo >= 71 && wmo <= 77) || wmo == 85 || wmo == 86) {
         outIconKind = 3;
-        outCond = (wmo >= 75 || wmo == 86) ? L"大雪" : L"降雪";
+        outCond = (wmo >= 75 || wmo == 86) ? L"Nieve fuerte" : L"Nieve";
     } else if (wmo >= 95) {
         outIconKind = 4;
-        outCond = L"雷阵雨";
+        outCond = L"Tormenta eléctrica";
     } else {
         outIconKind = 1;
-        outCond = L"多云";
+        outCond = L"Nublado";
     }
 }
 

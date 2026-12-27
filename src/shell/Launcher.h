@@ -55,44 +55,44 @@ inline const wchar_t* FailureHint(DWORD code) {
     switch (code) {
         case ERROR_FILE_NOT_FOUND:
         case ERROR_PATH_NOT_FOUND:
-            return L"找不到目标。请检查文件位置或磁盘连接，应用已移动时请重新固定。";
+            return L"No se encontró el destino. Verifica la ruta o el disco; si la app se movió, vuelve a fijarla.";
         case ERROR_FILE_INVALID:
-            return L"原目标已变化或失效。请核对快捷方式，必要时重新固定。";
+            return L"El destino original cambió o no es válido. Revisa el acceso directo o vuelve a fijarlo.";
         case ERROR_NO_ASSOCIATION:
-            return L"没有关联的打开方式。请在 Windows 设置中选择默认应用。";
+            return L"No hay una app asociada para abrir esto. Configura una en Ajustes de Windows.";
         case kElevatedActivationDenied:
-            return L"未确认管理员窗口已置前。请用 Alt+Tab 切换到该窗口。";
+            return L"No se pudo traer al frente la ventana de Administrador. Usa Alt+Tab para cambiar a ella.";
         case kTrayMenuUnconfirmed:
-            return L"勿重复操作。已尝试调用应用菜单，尚未确认显示，请先检查应用。";
+            return L"Se intentó abrir el menú de la app, pero no se confirmó. Revisa la ventana de la app.";
         case kTrayRequestUnconfirmed:
-            return L"请先核对，勿重复操作。已尝试通知应用，未确认结果。请查看应用或其托盘菜单。";
+            return L"Se envió la acción a la app sin confirmación. Revisa la app o su icono de bandeja.";
         case kTrayChanged:
-            return L"托盘目标已变化或存在多个实例。请刷新后选择对应图标。";
+            return L"El icono de bandeja cambió o hay varias instancias. Actualiza y vuelve a intentarlo.";
         case kTrayInputExpired:
-            return L"托盘输入等待时间过长，未执行。请重新点击。";
+            return L"La espera de la bandeja expiró y no se ejecutó la acción. Haz clic de nuevo.";
         case kTrayAccessDenied:
-            return L"目标权限较高或系统拒绝访问。请在该应用或 Windows 托盘中完成操作。";
+            return L"La app tiene mayores privilegios o Windows denegó el acceso. Hazlo desde la propia app.";
         case kExitPrompt:
-            return L"请在应用的对话框里选择保存、放弃或取消。MacDock 不会替你选择。";
+            return L"Elige guardar, descartar o cancelar en el diálogo de la app. MacDock no decidirá por ti.";
         case kExitResident:
-            return L"主窗口已关闭或隐藏，但进程还在运行。如需完全退出，请用应用自己的菜单。";
+            return L"La ventana se cerró, pero el proceso sigue abierto. Sal desde el menú de la propia app.";
         case kExitNoWindow:
-            return L"没有可安全关闭的主窗口或可用菜单。请在应用内或 Windows 托盘里退出。";
+            return L"No hay una ventana principal segura para cerrar. Sal desde la app o la bandeja de Windows.";
         case kExitUnverified:
-            return L"未能核实原窗口或退出权限。请重新选择应用，或从应用自己的菜单退出。";
+            return L"No se pudo verificar la ventana o permisos para cerrar. Inténtalo desde la propia app.";
         case kExitPending:
-            return L"应用仍在运行，可能正在处理或已取消退出。如需退出，请在应用内确认。";
+            return L"La app sigue ejecutándose o canceló el cierre. Confirma el cierre dentro de la app.";
         case kFilesPartial:
-            return L"仅将能读取的项目提交给应用。请先核对应用中的内容，再重试未打开的项目。";
+            return L"Solo se enviaron los archivos legibles. Revisa la app y reintenta los que faltaron.";
         case kRecycleIncomplete:
-            return L"未确认全部项目已移入回收站。请先核对原位置和回收站，再决定是否重试。";
+            return L"No se confirmó que todo pasara a la Papelera. Verifica la carpeta original y la Papelera.";
         case kTrayActionDenied:
-            return L"未能确认托盘目标或窗口状态，请从应用本身或 Windows 托盘操作。";
+            return L"No se pudo confirmar el estado de la app en bandeja. Hazlo desde la propia app.";
         case kActivationDenied:
-            return L"未确认目标窗口已置前。请用 Alt+Tab 切换，或稍后重试。";
+            return L"No se pudo traer la ventana al frente. Usa Alt+Tab o inténtalo de nuevo.";
         case ERROR_ACCESS_DENIED:
-            return L"系统拒绝了访问请求。请检查目标权限，或从应用本身操作。";
-        default: return L"请检查目标是否可用，或尝试从开始菜单打开应用。";
+            return L"Windows denegó el acceso. Revisa los permisos o hazlo desde la propia app.";
+        default: return L"Verifica que el destino esté disponible o ábrelo desde el menú Inicio.";
     }
 }
 

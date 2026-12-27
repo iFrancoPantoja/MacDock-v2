@@ -1,0 +1,65 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Build MacDock v2 (Release x64)
+        shell: pwsh
+        run: |
+          .\build.ps1 -SkipTests
+
+      - name: Package ZIP and SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $zipName = "MacDock-$tag-Windows-x64.zip"
+          $pkgDir = "dist\release_pkg"
+          New-Item -ItemType Directory -Force $pkgDir | Out-Null
+          Copy-Item "dist\MacDock.exe" "$pkgDir\MacDock.exe" -Force
+          Copy-Item "dist\tools\DynamicIsland\MacDockIsland.exe" "$pkgDir\MacDockIsland.exe" -Force
+          Copy-Item "CHANGELOG.md" "$pkgDir\CHANGELOG.md" -Force
+          Copy-Item "LICENSE" "$pkgDir\LICENSE" -Force
+          @"
+          MacDock v2 ($tag) - Edicion en espanol para Windows x64
+          =========================================================
+          1. Descomprime esta carpeta donde prefieras (ej. C:\Apps\MacDockV2).
+          2. Ejecuta MacDock.exe.
+          3. Si deseas usar Dynamic Island, manten MacDockIsland.exe en esta misma carpeta.
+
+          Actualizaciones y reportes:
+          https://github.com/iFrancoPantoja/MacDock-v2
+          "@ | Set-Content -Path "$pkgDir\LEEME.txt" -Encoding UTF8
+          Compress-Archive -Path "$pkgDir\*" -DestinationPath "dist\$zipName" -Force
+          Remove-Item -Recurse -Force $pkgDir
+
+          $hZip = (Get-FileHash "dist\$zipName" -Algorithm SHA256).Hash.ToLower()
+          $hExe = (Get-FileHash "dist\MacDock.exe" -Algorithm SHA256).Hash.ToLower()
+          $hIsl = (Get-FileHash "dist\tools\DynamicIsland\MacDockIsland.exe" -Algorithm SHA256).Hash.ToLower()
+          @(
+            "$hZip  $zipName"
+            "$hExe  MacDock.exe"
+            "$hIsl  MacDockIsland.exe"
+          ) | Set-Content -Path "dist\SHA256SUMS.txt" -Encoding ASCII
+
+      - name: Upload Release Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/MacDock-${{ github.ref_name }}-Windows-x64.zip
+            dist/SHA256SUMS.txt
+          generate_release_notes: true

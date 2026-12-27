@@ -535,11 +535,11 @@ struct MacWindowButtons::Impl {
                 w = static_cast<int>(86.0f * dpi);
                 hh = static_cast<int>(28.0f * dpi);
             } else if (isChromeWidget && !isBrowser) {
-                w = static_cast<int>(106.0f * dpi);
-                hh = static_cast<int>(30.0f * dpi);
+                w = static_cast<int>(112.0f * dpi);
+                hh = static_cast<int>(34.0f * dpi);
             } else if (isChromeWidget || isBrowser) {
                 w = static_cast<int>(124.0f * dpi);
-                hh = static_cast<int>(35.0f * dpi);
+                hh = static_cast<int>(36.0f * dpi);
             } else if (isWin11Modern) {
                 w = static_cast<int>(124.0f * dpi);
                 hh = (wcscmp(cls, L"CabinetWClass") == 0)

@@ -158,7 +158,7 @@ bool PathExistsDocAny(const std::wstring& p) {
 }
 
 std::wstring FormatDocShortMeta(bool isDir, uint64_t fileBytes, const FILETIME& ftWrite) {
-    if (isDir) return L"文件夹";
+    if (isDir) return L"Carpeta";
     SYSTEMTIME stUtc{}, stLoc{}, stNow{};
     FileTimeToSystemTime(&ftWrite, &stUtc);
     SystemTimeToTzSpecificLocalTime(nullptr, &stUtc, &stLoc);
@@ -943,7 +943,7 @@ void DesktopWidgetsWindow::SetDocFolderPath(const std::wstring& docFolderPath) {
 void DesktopWidgetsWindow::ChooseDocsMappedFolder(HWND ownerHwnd) {
     BROWSEINFOW bi{};
     bi.hwndOwner = ownerHwnd;
-    bi.lpszTitle = L"选择要映射到 macOS 桌面文档小组件的文件夹：";
+    bi.lpszTitle = L"Elige la carpeta para el widget rápido del escritorio:";
     bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE | BIF_USENEWUI;
     PIDLIST_ABSOLUTE pidl = SHBrowseForFolderW(&bi);
     if (!pidl) return;
@@ -1527,8 +1527,8 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
                 (now.wHour < 6) ? L"Madrugada" : (now.wHour < 12 ? L"AM" : (now.wHour < 18 ? L"PM" : L"Noche"));
             wchar_t timeBuf[16]{}, secBuf[24]{}, dateBuf[48]{};
             swprintf_s(timeBuf, L"%02u:%02u", now.wHour, now.wMinute);
-            swprintf_s(secBuf, L"%s · %02u秒", periodLabel, now.wSecond);
-            swprintf_s(dateBuf, L"%u月%u日 %s", now.wMonth, now.wDay,
+            swprintf_s(secBuf, L"%s · %02us", periodLabel, now.wSecond);
+            swprintf_s(dateBuf, L"%u/%u %s", now.wMonth, now.wDay,
                        kDays[std::clamp<int>(now.wDayOfWeek, 0, 6)]);
 
             if (isSmall) {
@@ -1873,7 +1873,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
             const auto nav = CalendarNavButtonsDip(w.widthDip, w.members.size() > 1, isSmall);
             const float padL = isSmall ? 10.0f : 14.0f;
             wchar_t ymBuf[32]{};
-            swprintf_s(ymBuf, isSmall ? L"%d.%02d" : L"%d年 %d月", w.calYear, w.calMonth);
+            swprintf_s(ymBuf, isSmall ? L"%d.%02d" : L"%d/%02d", w.calYear, w.calMonth);
             if (w.titleFmt) {
                 ctx->DrawTextW(ymBuf, static_cast<UINT32>(wcslen(ymBuf)), w.titleFmt.get(),
                                D2D1::RectF((padL + 4.0f) * s, (isSmall ? 10.0f : 14.0f) * s,
@@ -2016,7 +2016,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
                 if (w.centerFmt) {
                     winrt::com_ptr<ID2D1SolidColorBrush> psDarkTextB;
                     ctx->CreateSolidColorBrush(D2D1::ColorF(0.08f, 0.09f, 0.12f, 0.98f), psDarkTextB.put());
-                    const wchar_t* psTxt = m_battery.powerSaver ? L"Ahorro · ON" : L"开启省电模式";
+                    const wchar_t* psTxt = m_battery.powerSaver ? L"Ahorro · ON" : L"Activar ahorro";
                     ctx->DrawTextW(psTxt, static_cast<UINT32>(wcslen(psTxt)), w.centerFmt.get(), psRc,
                                    m_battery.powerSaver ? psDarkTextB.get() : textB.get());
                 }
@@ -2042,7 +2042,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
                 if (w.centerFmt) {
                     winrt::com_ptr<ID2D1SolidColorBrush> psDarkTextB;
                     ctx->CreateSolidColorBrush(D2D1::ColorF(0.08f, 0.09f, 0.12f, 0.98f), psDarkTextB.put());
-                    const wchar_t* psTxt = m_battery.powerSaver ? L"Ahorro ON" : L"省电模式";
+                    const wchar_t* psTxt = m_battery.powerSaver ? L"Ahorro ON" : L"Ahorro";
                     ctx->DrawTextW(psTxt, static_cast<UINT32>(wcslen(psTxt)), w.centerFmt.get(), psRc,
                                    m_battery.powerSaver ? psDarkTextB.get() : textB.get());
                 }
@@ -2065,12 +2065,12 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
                         if (m_battery.powerWatts > 0.1f) {
                             swprintf_s(sub, L"Ahorro activo · %.1f W", m_battery.powerWatts);
                         } else {
-                            wcscpy_s(sub, L"已同步省电模式 · 点击右上角关闭");
+                            wcscpy_s(sub, L"Modo ahorro activo · clic arriba para apagar");
                         }
                     } else if (m_battery.powerWatts > 0.1f) {
                         swprintf_s(sub, L"%.1f W · %d mWh", m_battery.powerWatts, m_battery.remainingMwh);
                     } else {
-                        wcscpy_s(sub, L"点击右上角可一键开启省电模式");
+                        wcscpy_s(sub, L"Clic arriba para activar modo ahorro");
                     }
                     ctx->DrawTextW(sub, static_cast<UINT32>(wcslen(sub)), w.smallFmt.get(),
                                    D2D1::RectF(txtL * s, 82.0f * s, (w.widthDip - rightSafeDip) * s, 104.0f * s),
@@ -2081,8 +2081,8 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
                         D2D1::RectF(18.0f * s, 140.0f * s, (w.widthDip - rightSafeDip - 2.0f) * s, 178.0f * s);
                     ctx->FillRoundedRectangle(D2D1::RoundedRect(footRc, 10.0f * s, 10.0f * s), pillBg.get());
                     const std::wstring modeTip =
-                        m_battery.charging ? L"⚡ 交流电源已接入 · 省电开关与控制中心及 Windows 设置三端实时同步"
-                                           : L"🔋 电池供电中 · 支持随时一键切换省电模式并无损还原卓越性能计划";
+                        m_battery.charging ? L"⚡ Conectado a corriente · sincronizado con Centro de Control y Windows"
+                                           : L"🔋 Usando batería · cambia el modo ahorro en cualquier momento";
                     ctx->DrawTextW(modeTip.c_str(), static_cast<UINT32>(modeTip.size()), w.smallFmt.get(),
                                    D2D1::RectF(footRc.left + 12.0f * s, footRc.top + 9.0f * s,
                                                footRc.right - 10.0f * s, footRc.bottom - 6.0f * s),
@@ -2179,7 +2179,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
                 if (w.centerFmt) {
                     const wchar_t* st = w.pomoRunning ? L"Pausar" : L"Iniciar";
                     ctx->DrawTextW(st, static_cast<UINT32>(wcslen(st)), w.centerFmt.get(), startBtn, whiteB.get());
-                    ctx->DrawTextW(L"重置", static_cast<UINT32>(wcslen(L"重置")), w.centerFmt.get(), resetBtn, textB.get());
+                    ctx->DrawTextW(L"Reiniciar", static_cast<UINT32>(wcslen(L"Reiniciar")), w.centerFmt.get(), resetBtn, textB.get());
                 }
             } else {
                 const float rCx = (isLarge ? 70.0f : 56.0f) * s;
@@ -2212,7 +2212,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
                 if (w.centerFmt) {
                     const wchar_t* st = w.pomoRunning ? L"Pausar" : (w.pomoBreakMode ? L"Descanso" : L"Iniciar");
                     ctx->DrawTextW(st, static_cast<UINT32>(wcslen(st)), w.centerFmt.get(), startBtn, whiteB.get());
-                    ctx->DrawTextW(L"重置", static_cast<UINT32>(wcslen(L"重置")), w.centerFmt.get(), resetBtn, textB.get());
+                    ctx->DrawTextW(L"Reiniciar", static_cast<UINT32>(wcslen(L"Reiniciar")), w.centerFmt.get(), resetBtn, textB.get());
                 }
                 if (w.smallFmt) {
                     const wchar_t* subPh = w.pomoBreakMode ? L"Descanso de 5 min" : L"Sesión de enfoque de 25 min";
@@ -2223,7 +2223,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
                 if (isLarge && w.smallFmt) {
                     const D2D1_RECT_F tipRc = D2D1::RectF(18.0f * s, 158.0f * s, pomoR * s, 202.0f * s);
                     ctx->FillRoundedRectangle(D2D1::RoundedRect(tipRc, 10.0f * s, 10.0f * s), pillBg.get());
-                    const wchar_t* pomoTip = L"🔔 倒计时归零自动播放风铃提示音并无缝切换 25 分钟专注 / 5 分钟休息";
+                    const wchar_t* pomoTip = L"🔔 Al llegar a 0 suena aviso y cambia entre 25 min enfoque / 5 min descanso";
                     ctx->DrawTextW(pomoTip, static_cast<UINT32>(wcslen(pomoTip)), w.smallFmt.get(),
                                    D2D1::RectF(tipRc.left + 12.0f * s, tipRc.top + 11.0f * s,
                                                tipRc.right - 10.0f * s, tipRc.bottom - 8.0f * s),
@@ -2283,7 +2283,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
                 if (isSmall) {
                     swprintf_s(info, L"%s %.0f%%", shortName.c_str(), ai.remainingPct);
                 } else {
-                    swprintf_s(info, L"%s   剩 %s%.1f (%.0f%%)", shortName.c_str(), ai.unit.c_str(), ai.remaining,
+                    swprintf_s(info, L"%s   %s%.1f (%.0f%%)", shortName.c_str(), ai.unit.c_str(), ai.remaining,
                                ai.remainingPct);
                 }
                 if (w.tinyFmt) {
@@ -2309,7 +2309,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
             const auto btns = DocsHeaderButtonsDip(w.widthDip, w.members.size() > 1, isSmall);
             const std::wstring mappedDir = EffectiveDocFolderPath();
             std::wstring dirLeaf = std::filesystem::path(mappedDir).filename().wstring();
-            if (dirLeaf.empty()) dirLeaf = L"文档";
+            if (dirLeaf.empty()) dirLeaf = L"Documentos";
 
             // 顶部 macOS 海湾蓝液态小文件夹徽标 + 映射目录名 + [切换] [打开]
             ctx->FillRoundedRectangle(
@@ -2337,7 +2337,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
                 w.tinyFmt->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
                 ctx->DrawTextW(L"Carpeta", static_cast<UINT32>(wcslen(L"Carpeta")), w.tinyFmt.get(), chgBtn,
                                (w.docHoverBtn == 1) ? whiteB.get() : textB.get());
-                const wchar_t* opnLbl = isSmall ? L"打开" : L"Abrir ↗";
+                const wchar_t* opnLbl = isSmall ? L"Abrir" : L"Abrir ↗";
                 ctx->DrawTextW(opnLbl, static_cast<UINT32>(wcslen(opnLbl)), w.tinyFmt.get(), opnBtn,
                                (w.docHoverBtn == 2) ? whiteB.get() : textB.get());
                 w.tinyFmt->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
@@ -2356,7 +2356,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
 
             if (w.docEntries.empty()) {
                 if (w.bodyFmt) {
-                    const wchar_t* emptyHint = L"此映射目录暂无文档\n可直接将桌面文件拖入此处归档，或点击右上「映射」切换目录";
+                    const wchar_t* emptyHint = L"Carpeta vacía\nArrastra archivos aquí o cambia la carpeta";
                     ctx->DrawTextW(emptyHint, static_cast<UINT32>(wcslen(emptyHint)), w.bodyFmt.get(),
                                    D2D1::RectF(18.0f * s, 58.0f * s, (w.widthDip - rightSafeDip - 4.0f) * s,
                                                (w.heightDip - 16.0f) * s),
@@ -2433,7 +2433,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
             LiquidGlass::DrawGlassPill(ctx, clrBtn, 11 * s, false, false, blueB->GetColor(), effDarkFg, s);
             if (w.tinyFmt) {
                 w.tinyFmt->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-                ctx->DrawTextW(L"清空", static_cast<UINT32>(wcslen(L"清空")), w.tinyFmt.get(), clrBtn, subB.get());
+                ctx->DrawTextW(L"Limpiar", static_cast<UINT32>(wcslen(L"Limpiar")), w.tinyFmt.get(), clrBtn, subB.get());
                 w.tinyFmt->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
             }
 
@@ -2481,7 +2481,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
             if (filtered.empty()) {
                 if (w.bodyFmt) {
                     const wchar_t* emptyTxt =
-                        L"此分类暂无剪贴板记录\n复制文字、链接、截图、文件或视频，或直接拖入文件即可自动分类收录";
+                        L"Sin elementos en esta categoría\nCopia texto, enlaces, imágenes o archivos para verlos aquí";
                     ctx->DrawTextW(emptyTxt, static_cast<UINT32>(wcslen(emptyTxt)), w.bodyFmt.get(),
                                    D2D1::RectF(18.0f * s, 94.0f * s, (w.widthDip - rightSafeDip - 6.0f) * s,
                                                (w.heightDip - 24.0f) * s),
@@ -3066,9 +3066,9 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
                 LiquidGlass::DrawGlassPill(ctx, clrBtn, 11 * s, false, false, blueB->GetColor(), effDarkFg, s);
                 LiquidGlass::DrawGlassPill(ctx, okBtn, 11 * s, false, true, blueB->GetColor(), effDarkFg, s);
                 if (w.centerFmt) {
-                    const wchar_t* clearLabel = w.noteBeforeClear.empty() ? L"清空" : L"Deshacer";
+                    const wchar_t* clearLabel = w.noteBeforeClear.empty() ? L"Limpiar" : L"Deshacer";
                     ctx->DrawTextW(clearLabel, 2, w.centerFmt.get(), clrBtn, textB.get());
-                    ctx->DrawTextW(L"完成", static_cast<UINT32>(wcslen(L"完成")), w.centerFmt.get(), okBtn, whiteB.get());
+                    ctx->DrawTextW(L"Listo", static_cast<UINT32>(wcslen(L"Listo")), w.centerFmt.get(), okBtn, whiteB.get());
                 }
             } else {
                 const D2D1_RECT_F edBtn = D2D1::RectF(nb.rightBtnL * s, 11.0f * s, nb.rightBtnR * s, 33.0f * s);
@@ -3086,7 +3086,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
                                                        (w.heightDip - 10.0f) * s);
                 w.noteCaretRes = text_edit::DrawEditableText(
                     ctx, m_gfx->DWriteFactory(), editFmt, noteRc, m_quickNote,
-                    L"轻点此处直接输入便签文字（支持中文输入法、方向键光标、滚轮翻页与 Ctrl+V 粘贴）…",
+                    L"Haz clic aquí para escribir una nota rápida (Ctrl+V para pegar)…",
                     w.noteEdit, w.editingNote, w.caretVisible, true, effDarkFg, s, textB.get(), subB.get(),
                     nullptr, w.noteFollowCaret);
                 w.noteMaxScrollPx = w.noteCaretRes.maxScrollY;

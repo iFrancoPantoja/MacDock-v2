@@ -1,5 +1,19 @@
 # Historial de cambios · MacDock v2
 
+## v4.3.4 (2026-12-27)
+
+### Seguridad, traducciones y pulido visual
+- **Endurecimiento de seguridad:**
+  - `AutoStart::SetElevatedEnabled`: valida que `exePath` no contenga comillas ni caracteres de control antes de invocar `schtasks.exe`.
+  - `ClipboardService::OpenItem`: restringe enlaces web a esquemas `http://` y `https://` sin caracteres de control.
+  - Deshabilitadas las consultas residuales a dominios externos chinos (`c.y.qq.com`, `music.163.com`, `macdock-win.pages.dev`, `macdock-bugs.macdock-cc.workers.dev`).
+  - Nueva política [SECURITY.md](SECURITY.md) y archivo **`SHA256SUMS.txt`** publicado junto a cada Release.
+  - Nuevo workflow de GitHub Actions (`.github/workflows/release.yml`) para compilar y publicar Releases automáticamente al subir tags `v*`.
+- **Traducción completa de textos visibles restantes:** traducidos al español los mensajes y menús visibles de *Dynamic Island*, *Widgets de escritorio*, *Cajas de escritorio*, *Clima*, *Launcher* y diálogos de *Preferencias*.
+- **Pulido de botones estilo macOS:** ajustada la altura en apps Electron/IDEs (`34 DIP`) y navegadores (`36 DIP`) para cubrir por completo los botones nativos sin dejar píxeles asomados.
+
+---
+
 ## v4.3.3 (2026-12-27)
 
 ### Novedades, rendimiento y correcciones

@@ -942,7 +942,7 @@ void DockWindow::Create(HINSTANCE hInst, const DockConfig& config, WakeCallback 
                 m_settings.SyncConfig(m_config);
                 const std::wstring msg = L"已成功导入 " + std::to_wstring(imported) +
                                          L" 个字体文件并实时切换为苹果级排版！";
-                MessageBoxW(owner, msg.c_str(), L"苹果字体导入成功", MB_OK | MB_ICONINFORMATION);
+                MessageBoxW(owner, msg.c_str(), L"Fuentes importadas", MB_OK | MB_ICONINFORMATION);
             }
         },
         [this]() {
@@ -1419,7 +1419,7 @@ void DockWindow::Create(HINSTANCE hInst, const DockConfig& config, WakeCallback 
                 wkB = static_cast<float>(mi.rcWork.bottom - mi.rcMonitor.top) / m_dpiScale;
             }
             if (!widget_layout::AutoArrangeWidgets(m_config.widgets, wkL, wkT, wkR, wkB, true, 16.0f, 20.0f)) {
-                MessageBoxW(m_renderHwnd, L"当前工作区放不下所有组件，已保留原布局。请缩小、堆叠或减少组件后重试。",
+                MessageBoxW(m_renderHwnd, L"No caben todos los widgets en el área de trabajo; se conserva el diseño anterior.",
                             L"无法自动整理", MB_OK | MB_ICONINFORMATION);
                 return;
             }
@@ -8405,7 +8405,7 @@ void DockWindow::ShowPowerMenu(int anchorScreenX, int anchorScreenY) {
             const std::wstring msg =
                 std::wstring(L"无法执行「") + actionName + L"」操作。\n\n原因：" +
                 (err.empty() ? L"系统权限不足或策略限制，请尝试以管理员身份运行 MacDock。" : err);
-            MessageBoxW(nullptr, msg.c_str(), L"MacDock 电源控制失败",
+            MessageBoxW(nullptr, msg.c_str(), L"MacDock · Control de energía",
                         MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
         };
         std::wstring err;

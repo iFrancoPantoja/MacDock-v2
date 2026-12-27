@@ -1171,7 +1171,19 @@ inline std::wstring TryFetchKugouLrcRaw(const std::wstring& title, const std::ws
 }
 
 // 引擎 2：QQ 音乐官方公开 LRC 检索（完美覆盖周杰伦及腾讯系独家版权曲目）
-inline std::wstring TryFetchQQMusicLrcRaw(const std::wstring& title, const std::wstring& artist) {
+inline std::wstring TryFetchQQMusicLrcRaw(const std::wstring&, const std::wstring&) {
+    // Deshabilitado: no realiza conexiones a servicios externos chinos (y.qq.com).
+    return {};
+}
+
+// 引擎 3：网易云音乐新版 CloudSearch 接口（严格校验正文字数，跳过 VIP 仅含「作词/作曲」两行的残缺歌词，并同步提取毫秒级总时长 dt 回填 SMTC 缺失进度！）
+inline std::wstring TryFetchNetEaseLrcRaw(const std::wstring&, const std::wstring&,
+                                          double* = nullptr) {
+    // Deshabilitado: no realiza conexiones a servicios externos chinos (music.163.com).
+    return {};
+}
+
+inline std::wstring TryFetchQQMusicLrcRaw_LegacyUnused(const std::wstring& title, const std::wstring& artist) {
     using namespace winrt::Windows::Data::Json;
     const std::wstring query = artist.empty() ? title : (title + L" " + artist);
     const wchar_t* kHeaders = L"Referer: https://y.qq.com/\r\n";
@@ -1223,7 +1235,7 @@ inline std::wstring TryFetchQQMusicLrcRaw(const std::wstring& title, const std::
 }
 
 // 引擎 3：网易云音乐新版 CloudSearch 接口（严格校验正文字数，跳过 VIP 仅含「作词/作曲」两行的残缺歌词，并同步提取毫秒级总时长 dt 回填 SMTC 缺失进度！）
-inline std::wstring TryFetchNetEaseLrcRaw(const std::wstring& title, const std::wstring& artist,
+inline std::wstring TryFetchNetEaseLrcRaw_LegacyUnused(const std::wstring& title, const std::wstring& artist,
                                           double* outMatchedDurSec = nullptr) {
     using namespace winrt::Windows::Data::Json;
     const std::wstring query = artist.empty() ? title : (title + L" " + artist);

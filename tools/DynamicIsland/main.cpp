@@ -2470,7 +2470,7 @@ private:
     bool FinishFocusIfDue(uint64_t now) {
         if (!m_focus.Finish(now)) return false;
         PlayIslandPomodoroChime();
-        TriggerHud(HudKind::PomodoroDone, L"专注已完成，休息一下吧", 100, 4800);
+        TriggerHud(HudKind::PomodoroDone, L"Enfoque completado, tómate un descanso", 100, 4800);
         return true;
     }
 
@@ -2825,7 +2825,7 @@ private:
 
     void ReportConfigWriteFailure() {
         m_lastConfigWriteTime = 0;
-        TriggerHud(HudKind::ShelfAdded, L"设置未保存，请检查配置占用或版本后重试", 0, 3000);
+        TriggerHud(HudKind::ShelfAdded, L"No se guardaron los ajustes. Revisa permisos e inténtalo de nuevo.", 0, 3000);
     }
 
     void PersistConfigString(const wchar_t* key, const std::wstring& value) {
@@ -3329,12 +3329,12 @@ private:
                                 m_lastVolPct = vPct;
                                 wchar_t buf[64]{};
                                 _snwprintf_s(buf, ARRAYSIZE(buf), _TRUNCATE,
-                                             muted ? L"🔇 系统音频已静音" : L"🔊 已取消静音 · %d%%", vPct);
+                                             muted ? L"🔇 Audio silenciado" : L"🔊 Audio activo · %d%%", vPct);
                                 TriggerHud(muted ? HudKind::Mute : HudKind::Volume, buf, vPct, 1850);
                             } else if (std::abs(vPct - m_lastVolPct) >= 2) {
                                 m_lastVolPct = vPct;
                                 wchar_t buf[64]{};
-                                _snwprintf_s(buf, ARRAYSIZE(buf), _TRUNCATE, L"🔊 音量  %d%%", vPct);
+                                _snwprintf_s(buf, ARRAYSIZE(buf), _TRUNCATE, L"🔊 Volumen  %d%%", vPct);
                                 TriggerHud(HudKind::Volume, buf, vPct, 1650);
                             }
                         }
@@ -3934,7 +3934,7 @@ private:
             if (m_hasPrevChargeState && charging != m_batCharging.load()) {
                 wchar_t buf[80]{};
                 _snwprintf_s(buf, ARRAYSIZE(buf), _TRUNCATE,
-                             charging ? L"⚡ 电源已接入 · 正在充电 (%d%%)" : L"🔋 已切换至电池供电 (%d%%)", bPct);
+                             charging ? L"⚡ Cargando batería (%d%%)" : L"🔋 Usando batería (%d%%)", bPct);
                 TriggerHud(HudKind::Charging, buf, bPct, 2400);
             }
             m_hasPrevChargeState = true;
@@ -5192,16 +5192,16 @@ private:
                     aiName = m_activeAiName;
                 }
                 const std::wstring shortAi = FormatCompactAiLabel(aiName);
-                centerLabel = shortAi.empty() ? L"AI 助手待命中" : (shortAi + L" 运行中");
+                centerLabel = shortAi.empty() ? L"En espera" : (shortAi + L" activo");
             } else if (compactMode == CompactMode::SysMetrics) {
-                centerLabel = L"CPU " + std::to_wstring(m_cpuPct.load()) + L"% · 内存 " +
+                centerLabel = L"CPU " + std::to_wstring(m_cpuPct.load()) + L"% · RAM " +
                               std::to_wstring(m_ramPct.load()) + L"% · " +
                               std::to_wstring(m_batPct.load()) + L"%" +
                               (m_batCharging.load() ? L"⚡" : L"");
             } else if (compactMode == CompactMode::MinimalClock) {
                 SYSTEMTIME st{};
                 GetLocalTime(&st);
-                static constexpr const wchar_t* kWeeks[] = {L"周日", L"周一", L"周二", L"周三", L"周四", L"周五", L"周六"};
+                static constexpr const wchar_t* kWeeks[] = {L"Dom", L"Lun", L"Mar", L"Mié", L"Jue", L"Vie", L"Sáb"};
                 wchar_t buf[64]{};
                 _snwprintf_s(buf, ARRAYSIZE(buf), _TRUNCATE, L"%02u:%02u · %s", st.wHour, st.wMinute,
                              kWeeks[st.wDayOfWeek % 7]);
@@ -5217,7 +5217,7 @@ private:
                 if (!shortAi.empty()) {
                     centerLabel = shortAi + L" · CPU " + std::to_wstring(m_cpuPct.load()) + L"%";
                 } else {
-                    centerLabel = L"CPU " + std::to_wstring(m_cpuPct.load()) + L"% · 内存 " +
+                    centerLabel = L"CPU " + std::to_wstring(m_cpuPct.load()) + L"% · RAM " +
                                   std::to_wstring(m_ramPct.load()) + L"%";
                 }
             }
@@ -5277,12 +5277,12 @@ private:
             rt->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.24f), covEdgeB.put());
             rt->DrawRoundedRectangle(covRR, covEdgeB ? covEdgeB.get() : rimB.get(), 0.95f);
 
-            const std::wstring title = !snap.title.empty() ? snap.title : L"暂无正在播放的音乐";
+            const std::wstring title = !snap.title.empty() ? snap.title : L"Sin música en reproducción";
             const bool hasLiveLyric = !snap.inlineLyric.empty();
             const std::wstring subLine =
                 hasLiveLyric
                     ? snap.inlineLyric
-                    : (!snap.artist.empty() ? snap.artist : L"支持网易云 / QQ音乐 / Spotify 实时歌词与声纹律动");
+                    : (!snap.artist.empty() ? snap.artist : L"Compatible con Spotify, Apple Music y reproductores de Windows");
             if (m_fmtTitle) {
                 m_fmtTitle->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
                 rt->DrawTextW(title.c_str(), static_cast<UINT32>(title.size()), m_fmtTitle.get(),
@@ -5375,14 +5375,14 @@ private:
                 m_shelfScrollOffset = 0;
                 if (m_fmtTitle) {
                     m_fmtTitle->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
-                    const wchar_t* t1 = L"📥 文件拖拽中转架";
+                    const wchar_t* t1 = L"📥 Bandeja temporal";
                     rt->DrawTextW(t1, static_cast<UINT32>(wcslen(t1)), m_fmtTitle.get(),
                                   D2D1::RectF(rc.left + 20.0f, rc.top + 18.0f, rc.right - 152.0f, rc.top + 42.0f),
                                   textB.get());
                 }
                 if (m_fmtSub) {
                     m_fmtSub->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
-                    const wchar_t* t2 = L"将任意文件或图片直接拖到灵动岛上暂存，切窗口后一键复制粘贴";
+                    const wchar_t* t2 = L"Arrastra archivos o imágenes aquí para copiarlos luego en cualquier ventana";
                     rt->DrawTextW(t2, static_cast<UINT32>(wcslen(t2)), m_fmtSub.get(),
                                   D2D1::RectF(rc.left + 20.0f, rc.top + 46.0f, rc.right - 20.0f, rc.top + 70.0f),
                                   subB.get());
@@ -5390,18 +5390,18 @@ private:
                 const float btnY = rc.top + 88.0f;
                 const float cx = (rc.left + rc.right) * 0.5f;
                 DrawPillButton(rt, 403, D2D1::RectF(cx - 92.0f, btnY, cx + 92.0f, btnY + 30.0f),
-                               L"📂 打开下载文件夹体验拖入", false, glassBtnB.get(), purpleB.get(), textB.get());
+                               L"📂 Abrir Descargas", false, glassBtnB.get(), purpleB.get(), textB.get());
             } else {
                 // UX-24：暂存超过 2 个文件时支持滚轮翻页浏览全部 16 个文件，并显示页码提示
                 const int maxOff = std::max(0, static_cast<int>(m_shelvedFiles.size()) - 2);
                 const int off = std::clamp(m_shelfScrollOffset, 0, maxOff);
                 const size_t showCnt = std::min<size_t>(2, m_shelvedFiles.size() - static_cast<size_t>(off));
-                std::wstring hdr = L"暂存架  ";
+                std::wstring hdr = L"Bandeja  ";
                 if (m_shelvedFiles.size() > 2) {
                     hdr += std::to_wstring(off + 1) + L"–" + std::to_wstring(off + static_cast<int>(showCnt)) +
-                           L" / " + std::to_wstring(m_shelvedFiles.size()) + L"  ·  滚动翻页，右键管理";
+                           L" / " + std::to_wstring(m_shelvedFiles.size()) + L"  ·  Rueda para desplazar";
                 } else {
-                    hdr += L"·  点击复制，右键管理";
+                    hdr += L"·  Clic para copiar, clic derecho para opciones";
                 }
                 if (m_fmtTitle) {
                     m_fmtTitle->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
@@ -5422,8 +5422,8 @@ private:
                 const float btnY = rc.top + 88.0f;
                 const float cx = (rc.left + rc.right) * 0.5f;
                 DrawPillButton(rt, 401, D2D1::RectF(cx - 134.0f, btnY, cx + 14.0f, btnY + 30.0f),
-                               L"📋 复制全部文件 (Ctrl+V)", true, glassBtnB.get(), purpleB.get(), textB.get());
-                DrawPillButton(rt, 402, D2D1::RectF(cx + 22.0f, btnY, cx + 134.0f, btnY + 30.0f), L"🗑 清空暂存架",
+                               L"📋 Copiar todo (Ctrl+V)", true, glassBtnB.get(), purpleB.get(), textB.get());
+                DrawPillButton(rt, 402, D2D1::RectF(cx + 22.0f, btnY, cx + 134.0f, btnY + 30.0f), L"🗑 Vaciar",
                                false, glassBtnB.get(), orangeB.get(), textB.get());
             }
         } else if (m_activeTab == IslandTab::Pomodoro) {
@@ -5435,8 +5435,8 @@ private:
             }
             if (m_fmtSub) {
                 m_fmtSub->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
-                const wchar_t* hint = m_focus.running ? L"专注中 · 收起灵动岛可继续计时"
-                    : (m_focus.active ? L"计时已暂停 · 点继续恢复" : L"在聚焦中输入「专注 15 分钟」自定时长");
+                const wchar_t* hint = m_focus.running ? L"Enfoque activo · continúa en segundo plano"
+                    : (m_focus.active ? L"En pausa · pulsa Continuar" : L"Temporizador Pomodoro (1–180 min)");
                 rt->DrawTextW(hint, static_cast<UINT32>(wcslen(hint)), m_fmtSub.get(),
                               D2D1::RectF(rc.left + 44.0f, rc.top + 58.0f, rc.right - 24.0f, rc.top + 78.0f),
                               subB.get());
@@ -5445,12 +5445,12 @@ private:
             const float btnH = 30.0f;
             const float cx = (rc.left + rc.right) * 0.5f;
             DrawPillButton(rt, 201, D2D1::RectF(cx-135,btnY,cx-39,btnY+btnH),
-                           m_focus.running ? L"暂停" : (m_focus.active ? L"继续" : L"开始专注"),
+                           m_focus.running ? L"Pausar" : (m_focus.active ? L"Continuar" : L"Iniciar"),
                            true,glassBtnB.get(),orangeB.get(),textB.get());
             DrawPillButton(rt, 203, D2D1::RectF(cx-31,btnY,cx+48,btnY+btnH),
-                           L"＋1 分钟",false,glassBtnB.get(),orangeB.get(),textB.get());
+                           L"+1 min",false,glassBtnB.get(),orangeB.get(),textB.get());
             DrawPillButton(rt, 202, D2D1::RectF(cx+56,btnY,cx+135,btnY+btnH),
-                           L"重置",false,glassBtnB.get(),orangeB.get(),textB.get());
+                           L"Reiniciar",false,glassBtnB.get(),orangeB.get(),textB.get());
         } else {
             // 系统监控 + AI 编程助手状态看板 + 胶囊显示切换
             std::wstring aiName, allAi;
@@ -5461,7 +5461,7 @@ private:
             }
             const std::wstring shortHeaderAi = FormatCompactAiLabel(aiName);
             const std::wstring headerLine =
-                shortHeaderAi.empty() ? L"🤖 AI 编程助手待命中" : (L"🤖 " + shortHeaderAi + L" 活跃运行中");
+                shortHeaderAi.empty() ? L"⚡ Estado del sistema" : (L"⚡ " + shortHeaderAi + L" activo");
             if (m_fmtTitle) {
                 m_fmtTitle->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
                 rt->DrawTextW(headerLine.c_str(), static_cast<UINT32>(headerLine.size()), m_fmtTitle.get(),
@@ -5472,11 +5472,12 @@ private:
             // BUG-P0-06: 改用 std::wstring 拼接，彻底避免长 AI 列表撑爆固定缓冲区触发 __fastfail
             std::wstring detailLine;
             if (!allAi.empty()) {
-                detailLine = L"已识别 AI：" + allAi + L"  ·  CPU " + std::to_wstring(m_cpuPct.load()) +
-                             L"%  ·  内存 " + std::to_wstring(m_ramPct.load()) + L"%  ·  电量 " +
+                detailLine = allAi + L"  ·  CPU " + std::to_wstring(m_cpuPct.load()) +
+                             L"%  ·  RAM " + std::to_wstring(m_ramPct.load()) + L"%  ·  Bat " +
                              std::to_wstring(m_batPct.load()) + L"%" + (m_batCharging.load() ? L"⚡" : L"");
             } else {
-                detailLine = L"监测 Antigravity / Cursor / Claude / CodeX  ·  电量 " +
+                detailLine = L"CPU " + std::to_wstring(m_cpuPct.load()) + L"%  ·  RAM " +
+                             std::to_wstring(m_ramPct.load()) + L"%  ·  Batería " +
                              std::to_wstring(m_batPct.load()) + L"%" + (m_batCharging.load() ? L"⚡" : L"");
             }
             if (m_fmtSub) {
@@ -5498,10 +5499,10 @@ private:
             drawBar(rc.left + 32.0f + barW, rc.top + 69.0f, barW, 6.5f, m_ramPct.load(), greenB.get());
 
             const CompactMode curCompact = GetCompactMode();
-            const wchar_t* modeLbl = L"显示: 时间·CPU";
-            if (curCompact == CompactMode::AiStatus) modeLbl = L"显示: AI 状态";
-            else if (curCompact == CompactMode::SysMetrics) modeLbl = L"显示: 资源电量";
-            else if (curCompact == CompactMode::MinimalClock) modeLbl = L"显示: 极简时钟";
+            const wchar_t* modeLbl = L"Ver: Hora·CPU";
+            if (curCompact == CompactMode::AiStatus) modeLbl = L"Ver: Estado";
+            else if (curCompact == CompactMode::SysMetrics) modeLbl = L"Ver: Recursos";
+            else if (curCompact == CompactMode::MinimalClock) modeLbl = L"Ver: Solo reloj";
 
             const float btnY = rc.top + 90.0f;
             const float btnH = 29.0f;
@@ -5513,10 +5514,10 @@ private:
             DrawPillButton(rt, 303, D2D1::RectF(x0, btnY, x0 + wMode, btnY + btnH), modeLbl, false,
                            glassBtnB.get(), greenB.get(), textB.get());
             DrawPillButton(rt, 301, D2D1::RectF(x0 + wMode + gapB, btnY, x0 + wMode + gapB + wReset, btnY + btnH),
-                           L"↺ 居中复位", false, glassBtnB.get(), accentB.get(), textB.get());
+                           L"↺ Centrar", false, glassBtnB.get(), accentB.get(), textB.get());
             DrawPillButton(rt, 302,
                            D2D1::RectF(x0 + wMode + gapB * 2.0f + wReset, btnY, rc.right - 18.0f, btnY + btnH),
-                           L"关闭灵动岛", false, glassBtnB.get(), orangeB.get(), textB.get());
+                           L"Cerrar isla", false, glassBtnB.get(), orangeB.get(), textB.get());
         }
 
         // 右上角精巧锚点与快捷分屏微胶囊（绘制于内容层之上，彻底消除 Z 序遮挡！）
@@ -5525,7 +5526,7 @@ private:
         DrawPillButton(rt, 92, D2D1::RectF(rc.right - 114.0f, rc.top + 14.0f, rc.right - 87.0f, rc.top + 33.0f),
                        L"◨", false, glassBtnB.get(), accentB.get(), subB.get());
         DrawPillButton(rt, 90, D2D1::RectF(rc.right - 84.0f, rc.top + 14.0f, rc.right - 16.0f, rc.top + 33.0f),
-                       m_anchorDockTop ? L"⚓ Dock" : L"🔝 顶栏", false, glassBtnB.get(), accentB.get(), subB.get());
+                       m_anchorDockTop ? L"⚓ Dock" : L"🔝 Arriba", false, glassBtnB.get(), accentB.get(), subB.get());
 
         // 底部 iOS 26.7 液态玻璃分段胶囊导航轨：[媒体] [暂存架] [番茄钟] [状态]
         const D2D1_RECT_F railRc{rc.left + 16.0f, rc.bottom - 38.0f, rc.right - 16.0f, rc.bottom - 12.0f};
@@ -5544,11 +5545,11 @@ private:
         const float tabW = ((railRc.right - railRc.left) - tabPad * 2.0f - gap * 3.0f) / 4.0f;
         const float tabX0 = railRc.left + tabPad;
         const std::wstring shelfTabLbl =
-            m_shelvedFiles.empty() ? L"暂存架" : (L"暂存(" + std::to_wstring(m_shelvedFiles.size()) + L")");
+            m_shelvedFiles.empty() ? L"Bandeja" : (L"Bandeja(" + std::to_wstring(m_shelvedFiles.size()) + L")");
 
         winrt::com_ptr<ID2D1SolidColorBrush> clearB;
         rt->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.0f), clearB.put());
-        DrawPillButton(rt, 10, D2D1::RectF(tabX0, tabY, tabX0 + tabW, tabY + tabH), L"🎵 媒体",
+        DrawPillButton(rt, 10, D2D1::RectF(tabX0, tabY, tabX0 + tabW, tabY + tabH), L"🎵 Música",
                        m_activeTab == IslandTab::Media, clearB.get(), activeSegB.get(),
                        m_activeTab == IslandTab::Media ? textB.get() : subB.get());
         DrawPillButton(rt, 13,
@@ -5557,11 +5558,11 @@ private:
                        m_activeTab == IslandTab::Shelf ? textB.get() : subB.get());
         DrawPillButton(rt, 11,
                        D2D1::RectF(tabX0 + (tabW + gap) * 2.0f, tabY, tabX0 + tabW * 3.0f + gap * 2.0f, tabY + tabH),
-                       L"⏱ 番茄", m_activeTab == IslandTab::Pomodoro, clearB.get(), activeSegB.get(),
+                       L"⏱ Enfoque", m_activeTab == IslandTab::Pomodoro, clearB.get(), activeSegB.get(),
                        m_activeTab == IslandTab::Pomodoro ? textB.get() : subB.get());
         DrawPillButton(rt, 12,
                        D2D1::RectF(tabX0 + (tabW + gap) * 3.0f, tabY, tabX0 + tabW * 4.0f + gap * 3.0f, tabY + tabH),
-                       L"⚡ 状态", m_activeTab == IslandTab::System, clearB.get(), activeSegB.get(),
+                       L"⚡ Estado", m_activeTab == IslandTab::System, clearB.get(), activeSegB.get(),
                        m_activeTab == IslandTab::System ? textB.get() : subB.get());
 
         if (fit < 1.0f) rt->SetTransform(previous);
@@ -5775,10 +5776,10 @@ private:
     void ShowShelfMenu(std::wstring path,POINT pt) {
         HMENU menu=CreatePopupMenu();
         if (!menu) return;
-        AppendMenuW(menu,MF_STRING,1,L"复制文件");
-        AppendMenuW(menu,MF_STRING,2,L"在资源管理器中显示");
+        AppendMenuW(menu,MF_STRING,1,L"Copiar archivo");
+        AppendMenuW(menu,MF_STRING,2,L"Mostrar en el Explorador");
         AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
-        AppendMenuW(menu,MF_STRING,3,L"移出暂存架（保留原文件）");
+        AppendMenuW(menu,MF_STRING,3,L"Quitar de la bandeja (conserva el archivo)");
         SetForegroundWindow(m_hwnd);
         m_inContextMenu=true;
         const auto action=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON|TPM_NONOTIFY,pt.x,pt.y,0,m_hwnd,nullptr);
@@ -5792,10 +5793,10 @@ private:
             const bool shown=SUCCEEDED(SHParseDisplayName(path.c_str(),nullptr,&item,0,nullptr)) && item &&
                              SUCCEEDED(SHOpenFolderAndSelectItems(item,0,nullptr,0));
             CoTaskMemFree(item);
-            if (!shown) TriggerHud(HudKind::ShelfAdded,L"无法定位，请检查原文件是否已移动",0,2000);
+            if (!shown) TriggerHud(HudKind::ShelfAdded,L"No se encontró el archivo original",0,2000);
         } else if (action == 1) {
             const bool copied=CopyFilesToClipboardHdrop(m_hwnd,{path});
-            TriggerHud(HudKind::ShelfAdded,copied ? L"文件已复制" : L"未能复制文件",100,1500);
+            TriggerHud(HudKind::ShelfAdded,copied ? L"Archivo copiado" : L"No se pudo copiar",100,1500);
         }
         UpdateTargetDimensions();
         RenderAndPresent();
@@ -5804,46 +5805,46 @@ private:
     void ShowNativeRightClickMenu(int screenX, int screenY) {
         HMENU hMenu = CreatePopupMenu();
         if (!hMenu) return;
-        AppendMenuW(hMenu, MF_STRING, 1, m_expanded ? L"收起灵动岛面板" : L"展开灵动岛完整面板");
+        AppendMenuW(hMenu, MF_STRING, 1, m_expanded ? L"Contraer Dynamic Island" : L"Expandir Dynamic Island");
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(hMenu, MF_STRING | (m_anchorDockTop ? MF_CHECKED : 0), 20,
-                    L"⚓ 位置：磁吸固定在 Dock 栏正上方（与 Dock 零代码冲突）");
+                    L"⚓ Posición: sobre el Dock");
         AppendMenuW(hMenu, MF_STRING | (!m_anchorDockTop ? MF_CHECKED : 0), 21,
-                    L"🔝 位置：置于屏幕最顶部（覆盖 Finder 栏）");
-        AppendMenuW(hMenu, MF_STRING, 7, L"↺ 重置回默认居中锚点位置");
+                    L"🔝 Posición: arriba de la pantalla");
+        AppendMenuW(hMenu, MF_STRING, 7, L"↺ Restablecer posición centrada");
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(hMenu, MF_STRING | (m_activeTab == IslandTab::Media ? MF_CHECKED : 0), 2, L"切换至：🎵 媒体律动与歌词");
+        AppendMenuW(hMenu, MF_STRING | (m_activeTab == IslandTab::Media ? MF_CHECKED : 0), 2, L"Ir a: 🎵 Música");
         AppendMenuW(hMenu, MF_STRING | (m_activeTab == IslandTab::Shelf ? MF_CHECKED : 0), 8,
-                    L"切换至：📥 文件拖拽中转架 (File Shelf)");
-        AppendMenuW(hMenu, MF_STRING | (m_activeTab == IslandTab::Pomodoro ? MF_CHECKED : 0), 3, L"切换至：⏱ 番茄专注计时");
+                    L"Ir a: 📥 Bandeja temporal");
+        AppendMenuW(hMenu, MF_STRING | (m_activeTab == IslandTab::Pomodoro ? MF_CHECKED : 0), 3, L"Ir a: ⏱ Enfoque");
         AppendMenuW(hMenu, MF_STRING | (m_activeTab == IslandTab::System ? MF_CHECKED : 0), 4,
-                    L"切换至：⚡ AI 助手与系统状态");
+                    L"Ir a: ⚡ Estado del sistema");
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(hMenu, MF_STRING | (!m_notchStyle ? MF_CHECKED : 0), 5, L"外观形态：iPhone iOS 26.7 液态黑曜石灵动胶囊（推荐）");
-        AppendMenuW(hMenu, MF_STRING | (m_notchStyle ? MF_CHECKED : 0), 6, L"外观形态：MacBook 贴顶刘海岛（贴齐 Finder 栏）");
+        AppendMenuW(hMenu, MF_STRING | (!m_notchStyle ? MF_CHECKED : 0), 5, L"Estilo: Cápsula flotante");
+        AppendMenuW(hMenu, MF_STRING | (m_notchStyle ? MF_CHECKED : 0), 6, L"Estilo: Notch superior");
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
         const CompactMode curCompact = GetCompactMode();
         const bool wechatAlertOn = m_wechatAlertEnabled.load();
         AppendMenuW(hMenu, MF_STRING | (curCompact == CompactMode::TimeCpu ? MF_CHECKED : 0), 30,
-                    L"自定义显示：⏱ 时间与 CPU 占用");
+                    L"Mostrar: ⏱ Hora y CPU");
         AppendMenuW(hMenu, MF_STRING | (curCompact == CompactMode::AiStatus ? MF_CHECKED : 0), 31,
-                    L"自定义显示：🤖 AI 助手实时状态");
+                    L"Mostrar: ⚡ Estado");
         AppendMenuW(hMenu, MF_STRING | (curCompact == CompactMode::SysMetrics ? MF_CHECKED : 0), 32,
-                    L"自定义显示：📊 CPU / 内存 / 电量");
+                    L"Mostrar: 📊 CPU / RAM / Batería");
         AppendMenuW(hMenu, MF_STRING | (curCompact == CompactMode::MinimalClock ? MF_CHECKED : 0), 33,
-                    L"自定义显示：🕒 极简时钟与星期");
+                    L"Mostrar: 🕒 Reloj minimalista");
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(hMenu, MF_STRING, 50, L"◧ 快捷分屏：当前窗口贴靠左半屏");
-        AppendMenuW(hMenu, MF_STRING, 51, L"◨ 快捷分屏：当前窗口贴靠右半屏");
+        AppendMenuW(hMenu, MF_STRING, 50, L"◧ Acoplar ventana a la izquierda");
+        AppendMenuW(hMenu, MF_STRING, 51, L"◨ Acoplar ventana a la derecha");
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(hMenu, MF_STRING | (wechatAlertOn ? MF_CHECKED : 0), 40,
-                    L"💬 消息与邮件提醒（滚轮切换未读应用）");
+                    L"💬 Alertas de mensajes y correo");
         AppendMenuW(hMenu, MF_STRING | (m_autoLineMode ? MF_CHECKED : 0), 41,
-                    L"➖ 窗口全屏 / 最大化时自动缩为顶部闪光条");
+                    L"➖ Contraer en pantalla completa");
         AppendMenuW(hMenu, MF_STRING | (m_clickOnlyExpand ? MF_CHECKED : 0), 42,
-                    L"👆 仅点击展开灵动岛（禁止鼠标悬停自动展开）");
+                    L"👆 Expandir solo al hacer clic");
         AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(hMenu, MF_STRING, 9, L"关闭灵动岛（退出独立小软件）");
+        AppendMenuW(hMenu, MF_STRING, 9, L"Cerrar Dynamic Island");
 
         SetForegroundWindow(m_hwnd);
         m_inContextMenu = true;
@@ -6097,9 +6098,9 @@ private:
                     m_shelfScrollOffset=0;
                     if (added) SaveIslandStateToDisk();
                     const bool copied=added && CopyFilesToClipboardHdrop(m_hwnd,m_shelvedFiles);
-                    const std::wstring tip = overflow ? L"暂存架已满 · 已保留 16 项，其余未加入"
-                        : L"已暂存 " + std::to_wstring(m_shelvedFiles.size()) +
-                          (copied ? L" 个文件 · 可按 Ctrl+V 粘贴" : L" 个文件 · 未能复制");
+                    const std::wstring tip = overflow ? L"Bandeja llena · máx. 16 elementos"
+                        : L"Añadido: " + std::to_wstring(m_shelvedFiles.size()) +
+                          (copied ? L" archivo(s) · Ctrl+V para pegar" : L" archivo(s)");
                     TriggerHud(HudKind::ShelfAdded,tip,100,2600);
                     RenderAndPresent();
                 }
@@ -6470,7 +6471,7 @@ private:
                     curSource = m_lyricBridge->media.sourceApp;
                 }
                 if (curTitle.empty()) {
-                    TriggerHud(HudKind::MusicFavorite, L"🎵 当前暂无正在播放的歌曲", 0, 2000);
+                    TriggerHud(HudKind::MusicFavorite, L"🎵 Sin música en reproducción", 0, 2000);
                     break;
                 }
                 m_heartPulseSpr.target = 1.28f;
@@ -6543,7 +6544,7 @@ private:
             case 203: {
                 const auto now=GetTickCount64();
                 if (!FinishFocusIfDue(now) && !m_focus.AddMinute(now))
-                    TriggerHud(HudKind::ShelfAdded,L"计时最长为 180 分钟",100,1500);
+                    TriggerHud(HudKind::ShelfAdded,L"Máximo 180 minutos",100,1500);
                 break;
             }
             case 301:
@@ -6562,7 +6563,7 @@ private:
                 break;
             case 401:
                 if (CopyFilesToClipboardHdrop(m_hwnd, m_shelvedFiles)) {
-                    TriggerHud(HudKind::ShelfAdded, L"📋 已复制全部暂存文件 · 可在任意窗口 Ctrl+V 粘贴", 100, 2200);
+                    TriggerHud(HudKind::ShelfAdded, L"📋 Todos los archivos copiados (Ctrl+V)", 100, 2200);
                 }
                 break;
             case 402:
@@ -6580,7 +6581,7 @@ private:
                                    static_cast<size_t>(id - 410);
                 if (idx < m_shelvedFiles.size()) {
                     const bool copied=CopyFilesToClipboardHdrop(m_hwnd, {m_shelvedFiles[idx]});
-                    TriggerHud(HudKind::ShelfAdded, copied ? L"文件已复制 · Ctrl+V 粘贴" : L"未能复制文件", 100, 1800);
+                    TriggerHud(HudKind::ShelfAdded, copied ? L"Archivo copiado · Ctrl+V" : L"No se pudo copiar", 100, 1800);
                 }
                 break;
             }
@@ -6643,7 +6644,7 @@ private:
             // A host ticket with no independently verified window must not become a local launch.
             if (!ticket.empty()) {
                 if (!SendHostPipeFrame(island_ipc::BuildConfigSetStrFrame(L"wakeTrayApp", ticket))) {
-                    TriggerHud(HudKind::ShelfAdded, L"通知操作未送达，请从应用打开", 0, 3000);
+                    TriggerHud(HudKind::ShelfAdded, L"No se pudo abrir la notificación", 0, 3000);
                 }
                 return;
             }

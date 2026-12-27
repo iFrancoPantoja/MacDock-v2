@@ -14,8 +14,10 @@
 No necesitas descargar el código fuente ni ejecutar scripts:
 
 1. Ve a **[GitHub Releases](https://github.com/iFrancoPantoja/MacDock-v2/releases/latest)**.
-2. Descarga **`MacDock-v4.3.3-Windows-x64.zip`**.
+2. Descarga **`MacDock-v4.3.4-Windows-x64.zip`**.
 3. Descomprime la carpeta y ejecuta **`MacDock.exe`**.
+
+> Puedes verificar la integridad de tu descarga comparando su hash con `SHA256SUMS.txt` (ver [SECURITY.md](SECURITY.md)).
 
 ---
 
@@ -63,7 +65,7 @@ Requisitos: Visual Studio 2022 Build Tools (C++20), CMake y Ninja.
 .\Cambiar-a-MacDock-v2.ps1
 ```
 
-Consulta [CHANGELOG.md](CHANGELOG.md) para ver el historial completo de versiones.
+Consulta [CHANGELOG.md](CHANGELOG.md) para ver el historial completo de versiones y [SECURITY.md](SECURITY.md) para reportar vulnerabilidades o verificar hashes SHA-256.
 
 ---
 

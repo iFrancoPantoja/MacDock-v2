@@ -1100,8 +1100,8 @@ void SettingsWindow::BuildLayout() {
     std::wstring bugTabTitle = L"Comentarios";
     if (bugSnap.isAdmin) {
         bugTabTitle = (bugSnap.openCount > 0)
-                          ? (L"问题反馈 (" + std::to_wstring(bugSnap.openCount) + L")")
-                          : L"问题反馈 (管理)";
+                          ? (L"Comentarios (" + std::to_wstring(bugSnap.openCount) + L")")
+                          : L"Comentarios";
     }
 
     const std::wstring tabLabels[kTabCount] = {
@@ -4627,7 +4627,7 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                 const bool preferTextPaste = (m_focusedInputId != 0 && hasText);
                 if (!preferTextPaste) {
                     if (m_bugAttachments.size() >= 3) {
-                        m_bugLocalHint = L"最多支持附带 3 张截图（可先清空再添加）";
+                        m_bugLocalHint = L"Máximo 3 capturas adjuntas.";
                         BuildLayout();
                         RedrawContent();
                         return 0;
@@ -4636,7 +4636,7 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                     if (BugReportService::LoadImageAttachmentFromClipboard(att)) {
                         m_bugAttachments.push_back(std::move(att));
                         m_bugAttachGpus.clear();
-                        m_bugLocalHint = L"✅ 已从剪贴板粘贴截图 (" +
+                        m_bugLocalHint = L"✅ Captura pegada desde el portapapeles (" +
                                          std::to_wstring(m_bugAttachments.size()) + L"/3)";
                         BuildLayout();
                         RedrawContent();
@@ -5444,13 +5444,11 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                         // Item 22：明确界定配置重置范围并在确认后立即全界面热刷新 + 持久化配置文件
                         const wchar_t* confirmResetMsg =
                             L"¿Restablecer toda la configuración de MacDock v2?\n\n"
-                            L"【重置范围】：\n"
-                            L"• 外观与材质：程序坞液态玻璃主题、尺寸比例、顶部 Finder 菜单栏字体颜色/模糊度与苹果字体开关；\n"
-                            L"• 布局与组件：程序坞默认固定栏与右侧模块、桌面小组件默认尺寸与位置、壁纸自动轮换开关；\n"
-                            L"• 行为与热键：自动隐藏、台前调度、自定义游戏名单、通知免打扰及全部全局快捷键（恢复默认零占用）。\n\n"
-                            L"• 个人数据也会重置，包括便签、邮箱账户和 AI 服务配置。请先备份需要保留的内容。\n\n"
-                            L"【安全保留】：\n"
-                            L"• 桌面文件收纳筐内已存放的用户文件将 100% 保留在原目录，绝不删除或丢失。";
+                            L"Se restablecerán:\n"
+                            L"• Apariencia: tema Liquid Glass, tamaño, barra superior y tipografía.\n"
+                            L"• Diseño y widgets: elementos fijados, widgets, posición y rotación de fondos.\n"
+                            L"• Comportamiento: autoocultado, Stage Manager, juegos y atajos.\n\n"
+                            L"Los archivos de tus cajas del escritorio NO se eliminarán.";
                         if (MessageBoxW(hwnd, confirmResetMsg, L"Restablecer ajustes predeterminados",
                                         MB_OKCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2) == IDOK) {
                             BlurTextInput();
@@ -6002,10 +6000,11 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                     case kCtrlRefreshBugs:
                         if (m_bugService) m_bugService->RefreshAdminListAsync();
                         break;
-                    case kCtrlOpenBugWebAdmin:
-                        ShellExecuteW(nullptr, L"open", L"https://macdock-bugs.macdock-cc.workers.dev/admin",
-                                      nullptr, nullptr, SW_SHOWNORMAL);
+                    case kCtrlOpenBugWebAdmin: {
+                        const std::wstring url = personal_repo::IssuesPageUrl();
+                        ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
                         break;
+                    }
 #endif
                     case kCtrlImportAppleFont:
                         if (m_callbacks.onImportAppleFonts) m_callbacks.onImportAppleFonts();

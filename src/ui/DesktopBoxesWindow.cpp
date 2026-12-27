@@ -1507,8 +1507,8 @@ void DesktopBoxesWindow::RedrawBox(BoxInstance& box) {
         } else {
             const std::wstring countStr = std::to_wstring(box.items.size());
             const std::wstring headerTitle = m_dissolve.Contains(box.cfg.id)
-                ? L"正在移回桌面…"
-                : (box.folderPath.empty() ? L"请检查收纳目录" : box.cfg.title + L" (" + countStr + L")");
+                ? L"Devolviendo al escritorio…"
+                : (box.folderPath.empty() ? L"Revisa la carpeta de la caja" : box.cfg.title + L" (" + countStr + L")");
             if (box.titleFmt) {
                 const float rightLimitDip = std::max(96.0f, wDip - 64.0f);
                 D2D1_RECT_F tr = D2D1::RectF(39.0f * s, 6.0f * s, rightLimitDip * s, 35.0f * s);
@@ -1558,7 +1558,7 @@ void DesktopBoxesWindow::RedrawBox(BoxInstance& box) {
         ctx->PushAxisAlignedClip(clipRc, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
 
         if (box.items.empty()) {
-            const std::wstring hint = L"拖入桌面文件归档 · 双击标题栏卷起 · 点击「⋯」管理与整理";
+            const std::wstring hint = L"Arrastra archivos aquí · Doble clic para plegar · Clic en «⋯» para organizar";
             if (box.hintFmt) {
                 D2D1_RECT_F hr = D2D1::RectF(18.0f * s, (kHeaderHeightDip + 16.0f) * s, (wDip - 18.0f) * s,
                                              (hDip - 16.0f) * s);
@@ -2048,8 +2048,8 @@ void DesktopBoxesWindow::ShowBoxContextMenu(BoxInstance& box, int itemIdx, int s
              box.cfg.collapsed ? L"▾ Expandir caja" : L"▴ Plegar caja", true,
              box.cfg.collapsed, false, false},
             {kCmdBoxOpenFolder, L"Mostrar en Explorador «" + box.cfg.title + L"」", true, false, false, false},
-            {kCmdBoxAddFiles, L"选择文件放入此收纳筐…", true, false, false, false},
-            {kCmdBoxAutoOrganize, L"✦ 一键归类桌面散落文件", true, false, false, false},
+            {kCmdBoxAddFiles, L"Elegir archivos para esta caja…", true, false, false, false},
+            {kCmdBoxAutoOrganize, L"✦ Organizar archivos del escritorio", true, false, false, false},
             {kCmdBoxNewBox, L"➕ Nueva caja de escritorio", true, false, false, false},
             ContextMenuItem::Separator(),
             {kCmdBoxSortSmart, L"✦ Ordenar: Inteligente", true, box.sortMode == 0, false, false},
@@ -2147,7 +2147,7 @@ void DesktopBoxesWindow::ShowBoxContextMenu(BoxInstance& box, int itemIdx, int s
                                     ofn.lpstrFilter = L"Todos los archivos (*.*)\0*.*\0";
                                     ofn.lpstrFile = buf.data();
                                     ofn.nMaxFile = static_cast<DWORD>(buf.size());
-                                    ofn.lpstrTitle = L"选择要移入此收纳框的文件（可多选）";
+                                    ofn.lpstrTitle = L"Elige los archivos para mover a esta caja";
                                     ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_ALLOWMULTISELECT |
                                                 OFN_EXPLORER | OFN_NOCHANGEDIR;
                                     if (GetOpenFileNameW(&ofn)) {
@@ -2183,7 +2183,7 @@ void DesktopBoxesWindow::ShowBoxContextMenu(BoxInstance& box, int itemIdx, int s
                                     size_t failed = 0;
                                     AutoOrganizeDesktopFiles(dummy, failed);
                                     if (failed) {
-                                        MessageBoxW(nullptr, L"部分项目未能归类，请检查桌面和收纳筐中的文件。",
+                                        MessageBoxW(nullptr, L"Algunos archivos no se pudieron organizar. Revisa el escritorio y la caja.",
                                                     L"Caja de escritorio", MB_OK | MB_ICONWARNING);
                                     }
                                     break;
@@ -2299,8 +2299,8 @@ LRESULT DesktopBoxesWindow::HandleMessage(HWND hwnd, BoxInstance& box, UINT msg,
                 // Modal dispatch may retire/rebind the box. No reference is used after the call.
                 const auto notice = std::make_shared<int>(0);
                 box.returnNotice = notice;
-                MessageBoxW(hwnd, wParam == 2 ? L"正在处理其他文件，请稍后再试。"
-                                              : L"未能完整移回桌面。请核对收纳筐和桌面文件后再试。",
+                MessageBoxW(hwnd, wParam == 2 ? L"Se están procesando otros archivos. Intenta en un momento."
+                                              : L"No se pudo devolver todo al escritorio. Revisa los archivos y reintenta.",
                             L"Caja de escritorio", MB_OK | MB_ICONWARNING);
             }
             return 0;
@@ -2309,14 +2309,14 @@ LRESULT DesktopBoxesWindow::HandleMessage(HWND hwnd, BoxInstance& box, UINT msg,
             RefreshBoxDirectory(box, true);
             RedrawBox(box);
             if (wParam) {
-                MessageBoxW(hwnd, L"部分项目未能完整导入。请检查原目录和收纳筐，确认文件位置后再重试。",
+                MessageBoxW(hwnd, L"Algunos archivos no se pudieron importar. Revisa las carpetas e inténtalo de nuevo.",
                             L"Caja de escritorio", MB_OK | MB_ICONWARNING);
             }
             return 0;
         case kMsgBoxRenameFailed:
             MessageBoxW(hwnd,
-                        wParam ? L"目录已改名，但配置尚未保存，原位置也已被占用。请保留两处目录并检查存储空间和写入权限。"
-                               : L"收纳筐未改名。请检查文件占用、目录归属和配置写入权限，稍后重试。",
+                        wParam ? L"La carpeta se renombró pero no se pudo guardar la configuración. Revisa el espacio y permisos."
+                               : L"No se pudo renombrar la caja. Verifica que ningún archivo esté en uso y revisa los permisos.",
                         L"Caja de escritorio", MB_OK | MB_ICONWARNING);
             return 0;
 

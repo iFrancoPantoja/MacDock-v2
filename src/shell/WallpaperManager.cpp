@@ -19,8 +19,6 @@
 
 namespace {
 
-constexpr wchar_t kCloudBaseUrl[] = L"https://macdock-win.pages.dev/wallpapers/";
-
 struct OfficialCloudDef {
     const wchar_t* id;
     const wchar_t* title;
@@ -747,8 +745,7 @@ bool WallpaperManager::DownloadUrlToFileWinHttp(const std::wstring& url, const s
 
     auto tryDownload = [&](DWORD accessType, LPCWSTR proxyName, LPCWSTR proxyBypass, const wchar_t* tag) -> bool {
         HINTERNET hSession = WinHttpOpen(
-            (std::wstring(L"Mozilla/5.0 (Windows NT 10.0; Win64; x64) MacDock/") +
-             kMacDockVersionStr + L" (+https://macdock-win.pages.dev)").c_str(),
+            (std::wstring(L"MacDock/") + kMacDockVersionStr).c_str(),
             accessType, proxyName, proxyBypass, 0);
         if (!hSession) return false;
         WinHttpSetTimeouts(hSession, 8000, 10000, 20000, 30000);

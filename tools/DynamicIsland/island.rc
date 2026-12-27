@@ -4,8 +4,8 @@
 101 ICON "..\\..\\res\\MacDock.ico"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 4,3,3,0
- PRODUCTVERSION 4,3,3,0
+ FILEVERSION 4,3,4,0
+ PRODUCTVERSION 4,3,4,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS VOS_NT_WINDOWS32
@@ -17,13 +17,13 @@ BEGIN
         BLOCK "080404b0"
         BEGIN
             VALUE "CompanyName", "Franco Pantoja (@iFrancoPantoja)"
-            VALUE "FileDescription", "MacDock v4.3.3 Dynamic Island"
-            VALUE "FileVersion", "4.3.3.0"
+            VALUE "FileDescription", "MacDock v4.3.4 Dynamic Island"
+            VALUE "FileVersion", "4.3.4.0"
             VALUE "InternalName", "MacDockIsland"
             VALUE "LegalCopyright", "Copyright (C) 2026 Franco Pantoja"
             VALUE "OriginalFilename", "MacDockIsland.exe"
             VALUE "ProductName", "MacDock"
-            VALUE "ProductVersion", "4.3.3.0"
+            VALUE "ProductVersion", "4.3.4.0"
         END
     END
     BLOCK "VarFileInfo"

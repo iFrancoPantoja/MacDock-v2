@@ -496,6 +496,9 @@ bool AutoStart::IsElevatedEnabled(bool forceRefresh) {
 bool AutoStart::SetElevatedEnabled(bool enable) {
     const std::wstring exePath = CurrentExePath();
     if (exePath.empty()) return false;
+    for (wchar_t ch : exePath) {
+        if (ch == L'"' || ch < 0x20 || ch == 0x7F) return false;
+    }
     const std::wstring schtasksExe = Str::ExpandEnv(L"%SystemRoot%\\System32\\schtasks.exe");
 
     if (enable) {
