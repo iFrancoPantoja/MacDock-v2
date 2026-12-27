@@ -238,11 +238,21 @@ struct MacWindowButtons::Impl {
         bool visibleNow = false;
         float scale = 1.0f;
         ULONGLONG createdMs = 0;
+        ULONGLONG resampleAtMs = 0;
+        int pendingResamples = 0;
         HDC memDc = nullptr;
         HBITMAP dib = nullptr;
         HGDIOBJ oldBmp = nullptr;
         int bmpW = 0;
         int bmpH = 0;
+
+        void ScheduleResample(ULONGLONG delayMs = 180ULL, int count = 2) {
+            const ULONGLONG targetMs = GetTickCount64() + delayMs;
+            if (pendingResamples <= 0 || targetMs < resampleAtMs) {
+                resampleAtMs = targetMs;
+            }
+            pendingResamples = std::max(pendingResamples, count);
+        }
 
         void ReleaseDib() {
             if (memDc) {
@@ -286,11 +296,11 @@ struct MacWindowButtons::Impl {
                 return;
             }
 
-            const int syTop = a.top + std::max(2, static_cast<int>(3.0f * dpi));
+            const int syTop = a.top + std::max(2, static_cast<int>(4.0f * dpi));
             const int syMid = a.top + (a.bottom - a.top) / 2;
-            const int x1 = a.left - std::max(3, static_cast<int>(4.0f * dpi));
-            const int x2 = a.left - std::max(6, static_cast<int>(9.0f * dpi));
-            const int x3 = a.left - std::max(10, static_cast<int>(14.0f * dpi));
+            const int x1 = a.left - std::max(2, static_cast<int>(2.0f * dpi));
+            const int x2 = a.left - std::max(4, static_cast<int>(5.0f * dpi));
+            const int x3 = a.left - std::max(7, static_cast<int>(9.0f * dpi));
             const int sw = std::max(2, x1 - x3 + 1);
             const int sh = std::max(2, syMid - syTop + 1);
             if (sw > 48 || sh > 48) return;
@@ -540,7 +550,9 @@ struct MacWindowButtons::Impl {
                 hh = static_cast<int>(35.0f * dpi);
             } else if (isWin11Modern) {
                 w = static_cast<int>(124.0f * dpi);
-                hh = static_cast<int>(33.0f * dpi);
+                hh = (wcscmp(cls, L"CabinetWClass") == 0)
+                         ? static_cast<int>(31.0f * dpi)
+                         : static_cast<int>(33.0f * dpi);
             } else {
                 const int dwmW = (cb.right > cb.left) ? (cb.right - cb.left) : 0;
                 const int dwmH = (cb.bottom > cb.top) ? (cb.bottom - cb.top) : 0;
@@ -568,21 +580,38 @@ struct MacWindowButtons::Impl {
                 if (!PtInRect(&a, mp)) hover = false;
             }
 
-            const bool readyToSample = (GetTickCount64() - createdMs) >= 120ULL;
+            const ULONGLONG now = GetTickCount64();
+            const bool readyToSample = (now - createdMs) >= 120ULL;
             const bool sizeChanged = visibleNow &&
                 ((a.right - a.left) != (area.right - area.left) || (a.bottom - a.top) != (area.bottom - area.top));
-            const bool needResample = (!colorSampled && readyToSample) || (activeWin != isActive) || sizeChanged;
+            const bool needResample = (!colorSampled && readyToSample) || sizeChanged;
+            const bool dueDeferredResample = visibleNow && pendingResamples > 0 && now >= resampleAtMs;
             const bool same = visibleNow &&
                 a.left == area.left && a.top == area.top && a.right == area.right && a.bottom == area.bottom &&
-                activeWin == isActive && !needResample;
+                activeWin == isActive && !needResample && !dueDeferredResample;
             if (same) return;
 
-            const bool onlyMoved = visibleNow && !sizeChanged && activeWin == isActive && !needResample;
+            const bool onlyMoved = visibleNow && !sizeChanged && activeWin == isActive && !needResample && !dueDeferredResample;
+            const bool firstSample = (!colorSampled && readyToSample);
             area = a;
             isActive = activeWin;
 
+            bool bgChanged = false;
             if (needResample && readyToSample) {
+                const COLORREF prevBg = bgColor;
                 SampleTitleBarColor(a, dpi);
+                bgChanged = (bgColor != prevBg);
+                if (firstSample) {
+                    ScheduleResample(220ULL, 1);
+                }
+            } else if (dueDeferredResample) {
+                const COLORREF prevBg = bgColor;
+                SampleTitleBarColor(a, dpi);
+                bgChanged = (bgColor != prevBg);
+                --pendingResamples;
+                if (pendingResamples > 0) {
+                    resampleAtMs = now + 260ULL;
+                }
             }
 
             if (!visibleNow) {
@@ -594,7 +623,7 @@ struct MacWindowButtons::Impl {
             } else {
                 SetWindowPos(hwnd, HWND_TOPMOST, a.left, a.top, a.right - a.left, a.bottom - a.top,
                              SWP_NOACTIVATE | SWP_NOOWNERZORDER);
-                if (!onlyMoved) Render();
+                if (!onlyMoved || bgChanged) Render();
             }
         }
     };
@@ -749,6 +778,14 @@ struct MacWindowButtons::Impl {
             DWORD pid = 0;
             GetWindowThreadProcessId(fg, &pid);
             if (pid == myPid) return;
+            wchar_t cls[96]{};
+            if (GetClassNameW(fg, cls, ARRAYSIZE(cls)) > 0) {
+                if (wcscmp(cls, L"MultitaskingViewFrame") == 0 ||
+                    wcscmp(cls, L"TaskSwitcherWnd") == 0 ||
+                    wcscmp(cls, L"XamlExplorerHostIslandWindow") == 0) {
+                    return;
+                }
+            }
         }
         if (fg == active) return;
         HWND old = active;
@@ -756,18 +793,18 @@ struct MacWindowButtons::Impl {
         RefreshZOrder();
         if (old) {
             if (auto it = overlays.find(old); it != overlays.end() && it->second) {
-                it->second->colorSampled = false;
+                it->second->ScheduleResample(180ULL, 2);
                 it->second->Place(false, cachedZ);
             }
         }
         if (fg) {
             if (overlays.count(fg) == 0) EnsureOverlay(fg);
             if (auto it = overlays.find(fg); it != overlays.end() && it->second) {
-                it->second->colorSampled = false;
+                it->second->ScheduleResample(180ULL, 2);
                 it->second->Place(true, cachedZ);
             }
         }
-        Burst();
+        Burst(850ULL);
     }
 
     void SyncRunningState() {
@@ -885,18 +922,18 @@ struct MacWindowButtons::Impl {
                 self->StopMoveHook();
                 self->RefreshZOrder();
                 if (auto it = self->overlays.find(hwnd); it != self->overlays.end() && it->second) {
-                    it->second->colorSampled = false;
+                    it->second->ScheduleResample(180ULL, 2);
                     it->second->Place(hwnd == self->active, self->cachedZ);
                 }
-                self->Burst(400);
+                self->Burst(750ULL);
                 break;
             case EVENT_SYSTEM_MINIMIZESTART:
             case EVENT_SYSTEM_MINIMIZEEND:
                 if (auto it = self->overlays.find(hwnd); it != self->overlays.end() && it->second) {
-                    it->second->colorSampled = false;
+                    it->second->ScheduleResample(180ULL, 2);
                     it->second->Place(hwnd == self->active, self->cachedZ);
                 }
-                self->Burst();
+                self->Burst(750ULL);
                 break;
             case EVENT_OBJECT_CREATE:
             case EVENT_OBJECT_SHOW:
@@ -1033,10 +1070,11 @@ void MacWindowButtons::SetTheme(const Theme& theme) {
     m_impl->defaultDark = theme.dark;
     for (auto& kv : m_impl->overlays) {
         if (kv.second) {
-            kv.second->colorSampled = false;
+            kv.second->ScheduleResample(180ULL, 2);
             if (kv.second->visibleNow) kv.second->Place(kv.first == m_impl->active, m_impl->cachedZ);
         }
     }
+    m_impl->Burst(750ULL);
 }
 
 void MacWindowButtons::Shutdown() {
