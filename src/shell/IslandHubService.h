@@ -42,7 +42,7 @@ struct IslandHubSnapshot {
     int boundEmailCount = 0;
     int unreadEmails = 0;
     std::wstring emailAccount;
-    std::wstring emailStatusText = L"未绑定邮箱";
+    std::wstring emailStatusText = L"Sin correo vinculado";
     std::vector<EmailAccountStatus> emailAccounts;
 
     bool wechatRunning = false;

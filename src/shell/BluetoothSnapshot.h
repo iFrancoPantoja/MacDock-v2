@@ -145,8 +145,8 @@ inline const wchar_t* PanelText(const BluetoothStateSnapshot& snap) {
     if (snap.radioKnown && !snap.hasAdapter) return L"Sin adaptador Bluetooth";
     if (snap.radioKnown && !snap.radioOn) return L"Bluetooth desactivado · Actívalo arriba";
     if (snap.listState == BluetoothListState::Loading) return L"Buscando dispositivos Bluetooth…";
-    if (snap.listState != BluetoothListState::Ready) return L"读取设备失败 · 请刷新重试";
-    return snap.radioOn ? L"No hay dispositivos emparejados" : L"开关状态未知 · 请刷新重试";
+    if (snap.listState != BluetoothListState::Ready) return L"Error al leer dispositivos · Reintenta";
+    return snap.radioOn ? L"No hay dispositivos emparejados" : L"Estado desconocido · Actualiza";
 }
 
 // Serialized by the owner. An explicit refresh should attach its notification even if

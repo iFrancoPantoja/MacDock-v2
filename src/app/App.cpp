@@ -15,8 +15,8 @@ int App::Run(HINSTANCE hInst) {
     m_clock.Initialize();
     DockConfig cfg = DockConfig::LoadOrCreateDefault();
     while (cfg.runtimeConfigUnavailable) {
-        if (MessageBoxW(nullptr, L"暂时无法读取配置或备份。请检查文件占用和访问权限后重试。取消将退出，原文件保持不变。",
-                        L"MacDock 配置暂不可用", MB_RETRYCANCEL | MB_ICONWARNING) != IDRETRY) return 1;
+        if (MessageBoxW(nullptr, L"No se pudo leer la configuración ni el respaldo. Verifica permisos e inténtalo de nuevo.",
+                        L"MacDock · Configuración no disponible", MB_RETRYCANCEL | MB_ICONWARNING) != IDRETRY) return 1;
         cfg = DockConfig::LoadOrCreateDefault();
     }
     m_dock.Create(hInst, cfg, [this]() { m_animating = true; });

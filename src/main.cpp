@@ -218,12 +218,12 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmdLine, int) {
         exitCode = app.Run(hInst);
     } catch (const winrt::hresult_error& e) {
         LOG(L"Fatal WinRT error 0x%08X", static_cast<unsigned>(e.code().value));
-        MessageBoxW(nullptr, e.message().c_str(), L"MacDock 启动失败", MB_ICONERROR | MB_OK);
+        MessageBoxW(nullptr, e.message().c_str(), L"Error al iniciar MacDock", MB_ICONERROR | MB_OK);
         exitCode = 1;
     } catch (const std::exception& e) {
         const std::wstring msg = Str::FromUtf8(e.what() ? e.what() : "");
         LOG(L"Fatal standard exception (details shown to the user only).");
-        MessageBoxW(nullptr, msg.empty() ? L"Unknown exception" : msg.c_str(), L"MacDock 启动失败",
+        MessageBoxW(nullptr, msg.empty() ? L"Error desconocido" : msg.c_str(), L"Error al iniciar MacDock",
                     MB_ICONERROR | MB_OK);
         exitCode = 1;
     }

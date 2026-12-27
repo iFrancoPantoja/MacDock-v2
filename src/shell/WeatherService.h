@@ -26,13 +26,13 @@ struct WeatherSnapshot {
     bool loading = false;
     bool isDay = true;
     bool isAutoLocation = true;
-    std::wstring city = L"本地天气";
-    std::wstring condition = L"多云";
+    std::wstring city = L"Clima local";
+    std::wstring condition = L"Nublado";
     std::wstring tempC = L"--";
     std::wstring feelsLikeC = L"--";
     std::wstring tempHighC = L"--";
     std::wstring tempLowC = L"--";
-    std::wstring highLow = L"最高 --° 最低 --°";
+    std::wstring highLow = L"Máx --° Mín --°";
     std::wstring humidity = L"--%";
     std::wstring windKmh = L"--";
     int iconKind = 1;  // 0=晴, 1=多云, 2=雨, 3=雪, 4=雷阵雨

@@ -79,7 +79,7 @@ void MigratePreferences(DockConfig& cfg,Normalize normalize) {
 }
 inline std::wstring DisplayTarget(const std::wstring& target) {
     // Never expose launch arguments, URI parameters or the entire absolute path.
-    if (!WindowsPath(target)) return target.starts_with(L"shell:AppsFolder\\") ? L"系统应用" : L"快捷方式";
+    if (!WindowsPath(target)) return target.starts_with(L"shell:AppsFolder\\") ? L"App del sistema" : L"Acceso directo";
     auto t=target.substr(0,target.find_first_of(L"?#"));
     std::replace(t.begin(),t.end(),L'/',L'\\');
     const auto sep=t.find_last_of(L'\\');
@@ -108,13 +108,13 @@ std::vector<Entry> Build(const std::vector<DockItemConfig>& custom,
             if(name.empty() || name.find(L"uninstall")!=std::wstring::npos || name.find(L"卸载")!=std::wstring::npos) continue;
             if(!seen.insert(Key(item)).second) continue;
             ++names[name];
-            out.push_back({{label,item.target,item.args,item.customIcon},L"应用程序"});
+            out.push_back({{label,item.target,item.args,item.customIcon},L"Aplicación"});
         }
     }
     for(auto& entry:out) {
         const auto name=Fold(entry.app.name);
         if(names[name]>1) {
-            entry.detail=L"启动项 "+std::to_wstring(++ordinal[name])+L"   ·   "+DisplayTarget(entry.app.target);
+            entry.detail=L"Entrada "+std::to_wstring(++ordinal[name])+L"   ·   "+DisplayTarget(entry.app.target);
         }
     }
     return out;

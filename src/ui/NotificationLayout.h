@@ -324,12 +324,12 @@ inline void FormatWeChatWindowNotification(const std::wstring& rawWindowTitle, b
                                clean == L"Weixin" || clean == L"微信测试版";
     if (isGenericMain) {
         outAppName = L"微信";
-        outTitle = isShake ? L"💬 微信主窗口抖动新消息提醒" : L"💬 微信主窗口收到新消息";
-        outBody = L"微信未提供消息预览，点击查看";
+        outTitle = isShake ? L"💬 Nuevo aviso de chat" : L"💬 Nuevo mensaje recibido";
+        outBody = L"Sin vista previa; clic para abrir";
     } else {
-        outAppName = L"微信 · 独立聊天窗";
-        outTitle = L"💬 [" + clean + (isShake ? L"] 窗口抖动提醒" : L"] 发来新消息");
-        outBody = L"消息来源窗口：「" + clean + L"」· 点击立即切换至该聊天窗口";
+        outAppName = L"WeChat · Chat";
+        outTitle = L"💬 [" + clean + (isShake ? L"] Alerta de ventana" : L"] Nuevo mensaje");
+        outBody = L"Ventana: «" + clean + L"» · Clic para cambiar a este chat";
     }
 }
 

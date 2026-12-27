@@ -232,7 +232,7 @@ inline std::wstring NormalizeShortcutString(const std::wstring& raw, const std::
 inline std::wstring FormatShortcutDisplay(const std::wstring& raw) {
     UINT mods = 0, vk = 0;
     if (!ParseShortcutString(raw, mods, vk)) {
-        return L"未设置（不占用）";
+        return L"Sin asignar";
     }
     std::wstring out;
     auto add = [&](const std::wstring& part) {
@@ -348,7 +348,7 @@ public:
     std::wstring CommitSettings(DockConfig& live, const DockConfig& proposed,
                                 const std::function<bool(const DockConfig&)>& persist);
     std::wstring RegistrationWarning() const {
-        if (!m_pendingRelease.empty()) return L"部分快捷键未能注销，已禁止响应残留键。若仍被占用，请重启 MacDock。";
+        if (!m_pendingRelease.empty()) return L"Algunos atajos no se pudieron liberar. Reinicia MacDock si siguen ocupados.";
         return m_registrationWarning;
     }
     int RegisteredHotkeyCount() const { return static_cast<int>(m_registered.size() + m_pendingRelease.size()); }

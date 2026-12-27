@@ -20,9 +20,9 @@ struct AdbDeviceInfo {
     std::wstring DisplayLabel() const {
         const std::wstring name = model.empty() ? serial : (model + L" (" + serial + L")");
         if (isHdc) return L"🌀 鸿蒙 NEXT (HDC)：" + name;
-        if (state == L"unauthorized") return L"🔒 待手机授权：" + name;
-        if (state == L"offline") return L"⚪ 离线设备：" + name;
-        return (isWireless ? L"📡 无线已连：" : L"🔌 USB 已连：") + name;
+        if (state == L"unauthorized") return L"🔒 Autorización pendiente: " + name;
+        if (state == L"offline") return L"⚪ Sin conexión: " + name;
+        return (isWireless ? L"📡 Wi-Fi: " : L"🔌 USB: ") + name;
     }
 };
 
@@ -293,22 +293,22 @@ inline std::wstring FormatAdbWirelessErrorHint(std::string_view adbOutUtf8, cons
     }
     if (low.find("failed to authenticate") != std::string::npos ||
         low.find("unauthorized") != std::string::npos) {
-        return L"🔒 需无线配对/授权：请点手机无线调试「使用配对码配对设备」填下方配对，或在手机点允许";
+        return L"🔒 Requiere emparejamiento inalámbrico o aceptar la depuración USB en el teléfono.";
     }
     if (low.find("cannot connect") != std::string::npos ||
         low.find("actively refused") != std::string::npos ||
         low.find("connection refused") != std::string::npos ||
         low.find("10061") != std::string::npos) {
-        return L"连接被拒绝 (" + endpoint + L")：首次用无线调试请先填下方「配对端口 + 6位配对码」完成配对";
+        return L"Conexión rechazada (" + endpoint + L"): completa primero el emparejamiento inalámbrico.";
     }
     if (low.find("timed out") != std::string::npos || low.find("10060") != std::string::npos ||
         low.find("unreachable") != std::string::npos) {
-        return L"连接超时 (" + endpoint + L")：请确认手机与电脑连接同一 Wi-Fi 且无线调试处于开启状态";
+        return L"Tiempo agotado (" + endpoint + L"): verifica que ambos equipos estén en la misma red Wi-Fi.";
     }
     if (low.find("failed to pair") != std::string::npos || low.find("wrong password") != std::string::npos) {
-        return L"配对失败：请核对手机弹窗中当前的配对端口与 6 位配对码（关闭弹窗后会立即刷新）";
+        return L"Error de emparejamiento: verifica el puerto y el código de 6 dígitos en el teléfono.";
     }
-    return L"无线连接未就绪 (" + endpoint + L")：Android 11+ 请先完成下方「配对码配对」，再用主页面 IP:端口连接";
+    return L"Conexión inalámbrica no lista (" + endpoint + L"): empareja primero con el código de 6 dígitos.";
 }
 
 // 规范化安卓/鸿蒙 scrcpy 电脑物理键盘转发模式："uhid"（Linux UHID 物理硬件键盘模拟，默认推荐）| "sdk"（InputManager 系统兼容模式）
@@ -366,7 +366,7 @@ inline std::wstring SanitizeMirrorDirectText(std::wstring_view raw) {
 // 构建 scrcpy v5.x 高帧低延迟启动命令行（支持 --keyboard=uhid 物理键盘模拟与 --mouse=sdk 无缝鼠标进入）。
 inline std::wstring BuildScrcpyCommandLine(const std::wstring& scrcpyExe, const std::wstring& serial,
                                            const std::wstring& mode, bool turnScreenOff, bool stayOnTop,
-                                           const std::wstring& windowTitle = L"安卓手机镜像 - MacDock",
+                                           const std::wstring& windowTitle = L"Espejo Android - MacDock",
                                            const std::wstring& keyboardMode = L"sdk",
                                            bool uhidSupported = false) {
     std::wstring cmd = QuoteCommandArg(scrcpyExe);

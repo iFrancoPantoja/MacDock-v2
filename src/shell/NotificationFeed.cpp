@@ -426,7 +426,7 @@ bool PushConfigSaveReceipt(std::deque<SystemNotificationItem>& hist, SystemNotif
         if (!existing.id || !IsConfigSaveReceipt(existing) || existing.body!=item.body ||
             existing.arrivalFileTime<=0 || existing.arrivalFileTime/ticksPerMinute!=item.arrivalFileTime/ticksPerMinute ||
             existing.timeText!=item.timeText) continue;
-        constexpr std::wstring_view prefix=L"设置未能保存（";
+        constexpr std::wstring_view prefix=L"No se pudo guardar la configuración (";
         unsigned count=0;
         if (existing.title.starts_with(prefix)) {
             for (size_t i=prefix.size(); i<existing.title.size() && count<999; ++i) {
@@ -437,7 +437,7 @@ bool PushConfigSaveReceipt(std::deque<SystemNotificationItem>& hist, SystemNotif
         }
         count=std::max(1u,count)+1u;
         item.id=existing.id;
-        item.title=std::wstring(prefix)+(count>=1000?L"999+":std::to_wstring(count))+L"次）";
+        item.title=std::wstring(prefix)+(count>=1000?L"999+":std::to_wstring(count))+L" veces)";
         existing.title=item.title;
         existing.arrivalFileTime=item.arrivalFileTime;
         notif_layout::SortNotificationsNewestFirst(hist);
@@ -881,13 +881,13 @@ std::wstring UnescapeXml(std::wstring s) {
 }
 
 std::wstring FormatFileTimeShort(int64_t fileTime) {
-    if (fileTime <= 0) return L"刚刚";
+    if (fileTime <= 0) return L"Ahora";
     FILETIME ft{};
     ft.dwLowDateTime = static_cast<DWORD>(static_cast<uint64_t>(fileTime) & 0xFFFFFFFFull);
     ft.dwHighDateTime = static_cast<DWORD>(static_cast<uint64_t>(fileTime) >> 32);
     FILETIME localFt{};
     SYSTEMTIME st{}, now{};
-    if (!FileTimeToLocalFileTime(&ft, &localFt) || !FileTimeToSystemTime(&localFt, &st)) return L"刚刚";
+    if (!FileTimeToLocalFileTime(&ft, &localFt) || !FileTimeToSystemTime(&localFt, &st)) return L"Ahora";
     GetLocalTime(&now);
     wchar_t buf[32]{};
     if (st.wYear == now.wYear && st.wMonth == now.wMonth && st.wDay == now.wDay) {
@@ -899,7 +899,7 @@ std::wstring FormatFileTimeShort(int64_t fileTime) {
 }
 
 std::wstring FriendlyHandlerName(const std::wstring& primaryId) {
-    if (primaryId.empty()) return L"系统通知";
+    if (primaryId.empty()) return L"Notificación del sistema";
     std::wstring s = primaryId;
     if (const size_t excl = s.find(L'!'); excl != std::wstring::npos) s = s.substr(0, excl);
     if (const size_t slash = s.find_last_of(L"\\/"); slash != std::wstring::npos) s = s.substr(slash + 1);
@@ -907,13 +907,13 @@ std::wstring FriendlyHandlerName(const std::wstring& primaryId) {
     if (s.rfind(L"electron.app.", 0) == 0 && s.size() > 13) s = s.substr(13);
     if (s.rfind(L"Microsoft.", 0) == 0 && s.size() > 10) s = s.substr(10);
     if (s.rfind(L"Windows.SystemToast.", 0) == 0 && s.size() > 20) s = s.substr(20);
-    if (_wcsicmp(s.c_str(), L"SecurityAndMaintenance") == 0) return L"安全与维护";
-    if (_wcsicmp(s.c_str(), L"WindowsUpdate") == 0) return L"Windows 更新";
-    if (_wcsicmp(s.c_str(), L"ScreenSketch") == 0) return L"截图工具";
-    if (_wcsicmp(s.c_str(), L"Explorer") == 0) return L"访达";
+    if (_wcsicmp(s.c_str(), L"SecurityAndMaintenance") == 0) return L"Seguridad y mantenimiento";
+    if (_wcsicmp(s.c_str(), L"WindowsUpdate") == 0) return L"Windows Update";
+    if (_wcsicmp(s.c_str(), L"ScreenSketch") == 0) return L"Recortes";
+    if (_wcsicmp(s.c_str(), L"Explorer") == 0) return L"Explorador";
     if (_wcsicmp(s.c_str(), L"com.google.gemini.windows") == 0) return L"Gemini";
     if (_wcsicmp(s.c_str(), L"com.bytedance.douyin.desktop") == 0) return L"抖音";
-    return s.empty() ? L"系统通知" : s;
+    return s.empty() ? L"Notificación del sistema" : s;
 }
 
 std::mutex g_winrtLogoCacheMutex;
@@ -1055,7 +1055,7 @@ bool TryReadWinRtNotifications(std::vector<SystemNotificationItem>& out) {
                     }
                 }
             }
-            if (item.appName.empty()) item.appName = L"系统通知";
+            if (item.appName.empty()) item.appName = L"Notificación del sistema";
             item.arrivalFileTime = n.CreationTime().time_since_epoch().count();
             item.timeText = FormatFileTimeShort(item.arrivalFileTime);
 
@@ -1469,7 +1469,7 @@ void NotificationFeed::PopupWorker(const std::shared_ptr<SharedState>& state) {
         }
         if (GetTickCount64() - card.tick > 3000) continue;
         if (item.title.empty()) item.title = L"微信";
-        if (item.body.empty()) item.body = L"微信未提供消息预览，点击查看";
+        if (item.body.empty()) item.body = L"Sin vista previa; clic para abrir";
         std::lock_guard<std::mutex> lock(state->mutex);
         state->clearedBeforeFileTime = ValidNotificationClearTime(
             state->clearedBeforeFileTime, CurrentSystemFileTime());

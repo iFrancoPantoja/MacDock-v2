@@ -412,17 +412,17 @@ bool QueryImapUnseenViaSchannel(const std::wstring& host, int port, const std::w
 #else
     outUnseen = 0;
     if (host.empty() || email.empty() || password.empty()) {
-        outErr = L"请填写邮箱地址与授权码";
+        outErr = L"Ingresa tu correo y contraseña de aplicación IMAP";
         return false;
     }
     if (ContainsControlChars(host) || ContainsControlChars(email) || ContainsControlChars(password)) {
-        outErr = L"邮箱或授权码包含非法控制字符";
+        outErr = L"El correo o contraseña contiene caracteres no válidos";
         return false;
     }
 
     WSADATA wsa{};
     if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
-        outErr = L"网络初始化失败";
+        outErr = L"Error al inicializar la red";
         return false;
     }
 
@@ -454,7 +454,7 @@ bool QueryImapUnseenViaSchannel(const std::wstring& host, int port, const std::w
     }
 
     if (sock == INVALID_SOCKET) {
-        outErr = L"无法连接 IMAP 服务器 " + host;
+        outErr = L"No se pudo conectar al servidor IMAP " + host;
         WSACleanup();
         return false;
     }
@@ -701,7 +701,7 @@ bool QueryImapUnseenViaSchannel(const std::wstring& host, int port, const std::w
                     }
                     tlsSend("A4 LOGOUT\r\n");
                 } else {
-                    outErr = L"邮箱登录失败（请确认已开启 IMAP 并填入授权码）";
+                    outErr = L"Error de inicio de sesión IMAP (verifica contraseña de app)";
                 }
 
                 // 发送规范 TLS close_notify 避免被 163/QQ 服务器判异常断连
@@ -722,7 +722,7 @@ bool QueryImapUnseenViaSchannel(const std::wstring& host, int port, const std::w
                 }
             }
         } else {
-            outErr = L"TLS 安全握手失败";
+            outErr = L"Error en la negociación TLS";
         }
         if (hasCtx) DeleteSecurityContext(&hCtx);
         FreeCredentialsHandle(&hCred);
@@ -874,7 +874,7 @@ void IslandHubService::Configure(const DockConfig& cfg, HWND notifyHwnd, UINT no
             st.id = acc.id;
             st.address = acc.address;
             st.enabled = accActive;
-            st.statusText = !cfg.emailEnabled ? L"邮箱同步已关闭" : (acc.enabled ? L"正在验证连接..." : L"已暂停同步");
+            st.statusText = !cfg.emailEnabled ? L"Sincronización desactivada" : (acc.enabled ? L"Verificando conexión..." : L"En pausa");
             for (const auto& old : prevStatuses) {
                 if (old.address == acc.address && accActive) {
                     st.connected = old.connected;
@@ -892,15 +892,15 @@ void IslandHubService::Configure(const DockConfig& cfg, HWND notifyHwnd, UINT no
         if (boundCnt == 0) {
             m_state->snap.emailConnected = false;
             m_state->snap.unreadEmails = 0;
-            m_state->snap.emailStatusText = L"未绑定邮箱";
+            m_state->snap.emailStatusText = L"Sin correo vinculado";
         } else if (!cfg.emailEnabled) {
             m_state->snap.emailConnected = false;
             m_state->snap.unreadEmails = 0;
-            m_state->snap.emailStatusText = L"邮箱同步已关闭";
+            m_state->snap.emailStatusText = L"Sincronización desactivada";
         } else if (enabledCnt == 0) {
             m_state->snap.emailConnected = false;
             m_state->snap.unreadEmails = 0;
-            m_state->snap.emailStatusText = L"已绑定邮箱（均已暂停）";
+            m_state->snap.emailStatusText = L"Correos vinculados (en pausa)";
         }
     }
     RequestSyncNow();
@@ -1019,7 +1019,7 @@ void IslandHubService::SyncWorker(const std::shared_ptr<SharedState>& state) {
         const bool accActive = cfg.emailEnabled && acc.enabled;
         st.enabled = accActive;
         if (!accActive) {
-            st.statusText = !cfg.emailEnabled ? L"邮箱同步已关闭" : L"已暂停接收";
+            st.statusText = !cfg.emailEnabled ? L"Sincronización desactivada" : L"En pausa";
             accountStatuses.push_back(std::move(st));
             continue;
         }
@@ -1036,34 +1036,34 @@ void IslandHubService::SyncWorker(const std::shared_ptr<SharedState>& state) {
             ++connectedCnt;
             totalUnseen += unseen;
             wchar_t buf[96]{};
-            swprintf_s(buf, unseen > 0 ? L"%d 封未读" : L"已连接 · 无未读", unseen);
+            swprintf_s(buf, unseen > 0 ? L"%d sin leer" : L"Conectado · Sin correos nuevos", unseen);
             st.statusText = buf;
         } else {
             st.connected = false;
-            st.statusText = err.empty() ? L"连接失败" : err;
+            st.statusText = err.empty() ? L"Error de conexión" : err;
             if (firstError.empty()) firstError = st.statusText;
         }
         accountStatuses.push_back(std::move(st));
     }
 
-    std::wstring mailStatus = L"未绑定邮箱";
+    std::wstring mailStatus = L"Sin correo vinculado";
     const bool anyMailOk = (connectedCnt > 0);
     if (boundCnt == 0) {
-        mailStatus = L"未绑定邮箱";
+        mailStatus = L"Sin correo vinculado";
     } else if (!cfg.emailEnabled) {
-        mailStatus = L"邮箱同步已关闭";
+        mailStatus = L"Sincronización desactivada";
     } else if (enabledCnt == 0) {
-        mailStatus = L"已绑定邮箱（当前均已暂停）";
+        mailStatus = L"Correos vinculados (en pausa)";
     } else if (anyMailOk) {
         wchar_t buf[128]{};
         if (enabledCnt == 1) {
-            swprintf_s(buf, totalUnseen > 0 ? L"收件箱 %d 封未读邮件" : L"已连接 · 暂无未读新邮件", totalUnseen);
+            swprintf_s(buf, totalUnseen > 0 ? L"%d correo(s) sin leer" : L"Conectado · Sin correos nuevos", totalUnseen);
         } else {
-            swprintf_s(buf, L"已连 %d/%d 个邮箱 · 共 %d 封未读", connectedCnt, enabledCnt, totalUnseen);
+            swprintf_s(buf, L"Conectados %d/%d · %d sin leer", connectedCnt, enabledCnt, totalUnseen);
         }
         mailStatus = buf;
     } else {
-        mailStatus = firstError.empty() ? L"邮箱连接失败，请核对授权码" : firstError;
+        mailStatus = firstError.empty() ? L"Error de conexión; revisa tu contraseña de app" : firstError;
     }
 
     if (state->shuttingDown.load()) return;
@@ -1101,9 +1101,9 @@ void IslandHubService::SyncWorker(const std::shared_ptr<SharedState>& state) {
             if (prevIt != state->lastNotifiedPerEmail.end() && st.unread > prevIt->second) {
                 const int delta = st.unread - prevIt->second;
                 wchar_t body[192]{};
-                swprintf_s(body, L"%s 收到 %d 封新邮件（共 %d 封未读）", st.address.c_str(), delta,
+                swprintf_s(body, L"%s recibió %d correo(s) nuevo(s) (%d sin leer)", st.address.c_str(), delta,
                            st.unread);
-                state->alerts.push_back({IslandHubAlert::Kind::NewEmail, L"新邮件到达", body});
+                state->alerts.push_back({IslandHubAlert::Kind::NewEmail, L"Nuevo correo", body});
                 postWake = true;
             }
             state->lastNotifiedPerEmail[key] = st.unread;

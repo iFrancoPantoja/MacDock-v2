@@ -17,20 +17,20 @@ struct ClassicBinding {
     const wchar_t* name;
 };
 constexpr std::array<ClassicBinding, 7> kClassic{{
-    {HotkeyAction::Launchpad, &DockConfig::launchpadHotkey, L"启动台"},
-    {HotkeyAction::Spotlight, &DockConfig::spotlightHotkey, L"聚焦搜索"},
-    {HotkeyAction::MissionControl, &DockConfig::missionControlHotkey, L"调度中心"},
-    {HotkeyAction::ToggleStageManager, &DockConfig::stageManagerHotkey, L"开关台前调度"},
-    {HotkeyAction::ControlCenter, &DockConfig::controlCenterHotkey, L"控制中心"},
-    {HotkeyAction::NotificationCenter, &DockConfig::notificationCenterHotkey, L"通知中心"},
-    {HotkeyAction::ToggleTaskbar, &DockConfig::toggleTaskbarHotkey, L"任务栏"},
+    {HotkeyAction::Launchpad, &DockConfig::launchpadHotkey, L"Launchpad"},
+    {HotkeyAction::Spotlight, &DockConfig::spotlightHotkey, L"Spotlight"},
+    {HotkeyAction::MissionControl, &DockConfig::missionControlHotkey, L"Mission Control"},
+    {HotkeyAction::ToggleStageManager, &DockConfig::stageManagerHotkey, L"Stage Manager"},
+    {HotkeyAction::ControlCenter, &DockConfig::controlCenterHotkey, L"Centro de control"},
+    {HotkeyAction::NotificationCenter, &DockConfig::notificationCenterHotkey, L"Notificaciones"},
+    {HotkeyAction::ToggleTaskbar, &DockConfig::toggleTaskbarHotkey, L"Barra de tareas"},
 }};
 
 const wchar_t* ActionName(HotkeyAction action) {
     for (const auto& slot : kClassic) if (slot.action == action) return slot.name;
-    if (action == HotkeyAction::QuickSearch) return L"全局索引";
-    if (action == HotkeyAction::StageSwitchNext) return L"台前任务切换";
-    return L"快捷分屏";
+    if (action == HotkeyAction::QuickSearch) return L"Búsqueda rápida";
+    if (action == HotkeyAction::StageSwitchNext) return L"Cambiar ventana";
+    return L"Dividir ventana";
 }
 
 std::wstring Describe(HotkeyAction action, UINT mods, UINT vk) {
@@ -143,22 +143,22 @@ std::wstring HotkeyManager::ApplyBindings(Bindings next, bool checked, const std
     staged.reserve(requested.size());
     auto reject = [&](std::wstring reason) {
         for (int id : staged) Release(id);
-        reason += L"，已保留原设置";
-        if (!m_pendingRelease.empty()) reason += L"；部分键仍被占用，请重试。";
+        reason += L"; se conservó la configuración anterior";
+        if (!m_pendingRelease.empty()) reason += L"; algunas teclas siguen ocupadas, reintenta.";
         return reason;
     };
     std::wstring warning;
     for (const auto& key : requested) {
         const bool changed = retryUnavailable || !contains(previous, key);
         if (suspended || !m_hwnd) {
-            if (checked && changed) return reject(suspended ? L"游戏模式中无法验证新快捷键" : L"快捷键服务尚未就绪");
+            if (checked && changed) return reject(suspended ? L"No se puede verificar en modo juego" : L"Servicio de atajos aún no está listo");
             continue;
         }
         auto collision = std::find_if(active.begin(), active.end(), [&](const auto& other) {
             return key.mods == other.mods && key.vk == other.vk;
         });
         if (collision != active.end()) {
-            const auto reason = Describe(key.action, key.mods, key.vk) + L" 与" + ActionName(collision->action) + L"冲突";
+            const auto reason = Describe(key.action, key.mods, key.vk) + L" entra en conflicto con " + ActionName(collision->action);
             if (checked && (changed || !contains(previous, *collision))) return reject(reason);
             if (warning.empty()) warning = reason;
             continue;
@@ -183,15 +183,15 @@ std::wstring HotkeyManager::ApplyBindings(Bindings next, bool checked, const std
         auto reg = key;
         reg.id = NextRegistrationId(staged);
         if (!reg.id) {
-            if (checked) return reject(L"系统快捷键注册编号不足");
-            warning = L"系统快捷键注册编号不足，请重启 MacDock";
+            if (checked) return reject(L"No hay identificadores libres para atajos");
+            warning = L"No hay identificadores libres para atajos; reinicia MacDock";
             continue;
         }
         const UINT flags = key.action == HotkeyAction::StageSwitchNext ? 0u : MOD_NOREPEAT;
         if (!RegisterHotKey(m_hwnd, reg.id, reg.mods | flags, reg.vk)) {
             const auto error = GetLastError();
             const auto reason = Describe(key.action, key.mods, key.vk) +
-                (error == ERROR_HOTKEY_ALREADY_REGISTERED ? L" 已被占用" : L" 注册失败，系统代码 " + std::to_wstring(error));
+                (error == ERROR_HOTKEY_ALREADY_REGISTERED ? L" ya está en uso" : L" falló al registrarse (código " + std::to_wstring(error) + L")");
             // 启动时某个已保存的组合键被占用，不应阻挡其余快捷键或无关设置的变更。
             if (checked && changed) return reject(reason);
             if (warning.empty()) warning = reason;
@@ -206,9 +206,9 @@ std::wstring HotkeyManager::ApplyBindings(Bindings next, bool checked, const std
         try {
             saved = persist();
         } catch (...) {
-            return reject(L"保存快捷键配置时发生异常");
+            return reject(L"Error al guardar la configuración de atajos");
         }
-        if (!saved) return reject(L"快捷键配置未能保存");
+        if (!saved) return reject(L"No se pudo guardar la configuración de atajos");
     }
     for (const auto& old : m_registered) if (!contains(active, old)) Release(old.id);
     m_registered = std::move(active);
@@ -230,7 +230,7 @@ void HotkeyManager::ConfigureBindings(const DockConfig& config) {
 
 std::wstring HotkeyManager::CommitSettings(DockConfig& live, const DockConfig& proposed,
                                           const std::function<bool(const DockConfig&)>& persist) {
-    if (!persist) return L"快捷键配置未能保存，已保留原设置";
+    if (!persist) return L"No se pudo guardar el atajo; se conservó el anterior";
     // 设置页快照可能已经过时，不能覆盖其他模块刚保存的数据。
     DockConfig updated = live;
     for (const auto& slot : kClassic) updated.*slot.key = proposed.*slot.key;
@@ -378,7 +378,7 @@ void HotkeyManager::UpdateLowLevelHooks() {
     m_wantMouseHook.store(needMouseHook);
     if (m_hookThread.joinable()) {
         if (!SetEvent(m_hookWake) && m_registrationWarning.empty())
-            m_registrationWarning = L"快捷键工作线程无法收到设置变更，请重试。";
+            m_registrationWarning = L"El hilo de atajos no pudo recibir el cambio; reintenta.";
         return;
     }
 
@@ -399,7 +399,7 @@ void HotkeyManager::UpdateLowLevelHooks() {
     m_wantKbHook.store(false);
     m_wantMouseHook.store(false);
     if (m_registrationWarning.empty())
-        m_registrationWarning = L"快捷键工作线程启动失败，请稍后重试。";
+        m_registrationWarning = L"No se pudo iniciar el hilo de atajos; reintenta más tarde.";
 }
 
 void HotkeyManager::HookThreadMain() {

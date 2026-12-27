@@ -922,11 +922,11 @@ void DockWindow::Create(HINSTANCE hInst, const DockConfig& config, WakeCallback 
             size_t failed = 0;
             const size_t moved = m_desktopBoxes.AutoOrganizeDesktopFiles(m_config, failed);
             m_settings.SyncConfig(m_config);
-            std::wstring msg = L"已将 " + std::to_wstring(moved) + L" 个项目移入桌面收纳筐。";
+            std::wstring msg = L"Se movieron " + std::to_wstring(moved) + L" elemento(s) a las cajas del escritorio.";
             if (failed) {
-                msg += L"\n部分项目无法读取或移动。请检查桌面和收纳筐中的文件，关闭占用程序后重试。";
+                msg += L"\nAlgunos elementos no se pudieron leer o mover. Revisa el escritorio y cierra los programas en uso.";
             } else if (!moved) {
-                msg = L"当前桌面没有需要归类的散落文件。";
+                msg = L"No hay archivos sueltos en el escritorio para organizar.";
             }
             MessageBoxW(m_settings.IsVisible() ? m_settings.Hwnd() : m_renderHwnd, msg.c_str(),
                         L"Organizar archivos del escritorio", MB_OK | (failed ? MB_ICONWARNING : MB_ICONINFORMATION));
@@ -940,8 +940,8 @@ void DockWindow::Create(HINSTANCE hInst, const DockConfig& config, WakeCallback 
                 SaveConfigSync(m_config);
                 RefreshAllTypography();
                 m_settings.SyncConfig(m_config);
-                const std::wstring msg = L"已成功导入 " + std::to_wstring(imported) +
-                                         L" 个字体文件并实时切换为苹果级排版！";
+                const std::wstring msg = L"Se importaron " + std::to_wstring(imported) +
+                                         L" archivo(s) de fuente correctamente.";
                 MessageBoxW(owner, msg.c_str(), L"Fuentes importadas", MB_OK | MB_ICONINFORMATION);
             }
         },
@@ -953,7 +953,7 @@ void DockWindow::Create(HINSTANCE hInst, const DockConfig& config, WakeCallback 
             RefreshAllTypography();
             m_settings.SyncConfig(m_config);
             MessageBoxW(m_settings.IsVisible() ? m_settings.Hwnd() : m_renderHwnd,
-                        L"已 100% 无损恢复 Windows 默认字体排版！", L"字体已还原",
+                        L"Se restauraron las fuentes predeterminadas de Windows.", L"Fuentes restauradas",
                         MB_OK | MB_ICONINFORMATION);
         },
         [this]() {
@@ -1420,7 +1420,7 @@ void DockWindow::Create(HINSTANCE hInst, const DockConfig& config, WakeCallback 
             }
             if (!widget_layout::AutoArrangeWidgets(m_config.widgets, wkL, wkT, wkR, wkB, true, 16.0f, 20.0f)) {
                 MessageBoxW(m_renderHwnd, L"No caben todos los widgets en el área de trabajo; se conserva el diseño anterior.",
-                            L"无法自动整理", MB_OK | MB_ICONINFORMATION);
+                            L"No se pudo organizar", MB_OK | MB_ICONINFORMATION);
                 return;
             }
             for (auto& w : m_config.widgets) {
@@ -1504,8 +1504,8 @@ void DockWindow::Create(HINSTANCE hInst, const DockConfig& config, WakeCallback 
                 SystemNotificationItem notice;
                 notice.appId = L"macdock";
                 notice.appName = L"MacDock";
-                notice.title = std::to_wstring(failed) + L" 个收纳筐未能解散";
-                notice.body = L"已保留配置。部分文件可能已移回桌面。请检查两处文件，等待文件操作结束并解除占用后重试。";
+                notice.title = std::to_wstring(failed) + L" caja(s) no se pudieron disolver";
+                notice.body = L"Se conserva la configuración. Verifica los archivos en uso e inténtalo de nuevo.";
                 m_notificationFeed.RecordHistoryItem(notice);
                 if (m_config.showNotificationBanners && Str::EnvVar(L"MACDOCK_TEST_BOXES") != L"1") {
                     m_notificationCenter.ShowBanner(notice, m_monitor, m_dpiScale, m_theme);
@@ -4651,7 +4651,7 @@ void DockWindow::TriggerAttentionForApp(const std::wstring& appName, const std::
             // Item 11A 核心修复：透传来自 WPN Toast / UIA 的真实消息标题与正文，绝不再用占位文案覆盖！
             const std::wstring effTitle = !notifTitle.empty() ? notifTitle : (dispName + L"Nuevo mensaje");
             const std::wstring effBody =
-                !notifBody.empty() ? notifBody : (sessionHint.empty() ? L"点击查看最新消息" : sessionHint);
+                !notifBody.empty() ? notifBody : (sessionHint.empty() ? L"Clic para ver el mensaje" : sessionHint);
             IslandHubService::WriteIslandLiveEventJson(
                 L"im", !normKey.empty() ? normKey : (appId.empty() ? dispName : appId), dispName,
                 notification_activation::SourceHint(appId, matchedExePath), effTitle, effBody,
@@ -5216,8 +5216,8 @@ void DockWindow::TriggerAttentionForHwndOrPid(HWND hwnd, DWORD pid, bool isShake
             IslandHubService::WriteIslandLiveEventJson(
                 L"im", keyId, dispName,
                 !exeLower.empty() ? exeLower : ptr->identity.exePathLower,
-                L"💬 " + dispName + (isShake ? L" 窗口抖动" : L" 新消息"),
-                ptr->lastAttentionSession.empty() ? L"点击灵动岛立即打开查看" : ptr->lastAttentionSession,
+                L"💬 " + dispName + (isShake ? L" · Alerta" : L" · Nuevo mensaje"),
+                ptr->lastAttentionSession.empty() ? L"Clic para abrir" : ptr->lastAttentionSession,
                 reinterpret_cast<uintptr_t>(hwnd));
         }
         Wake();
@@ -5232,7 +5232,7 @@ void DockWindow::TriggerAttentionForHwndOrPid(HWND hwnd, DWORD pid, bool isShake
                 ident.displayName.empty() ? ident.canonicalKey : ident.displayName;
             IslandHubService::WriteIslandLiveEventJson(
                 L"im", ident.canonicalKey.empty() ? dispName : ident.canonicalKey, dispName, exeLower,
-                L"💬 " + dispName + L" 新消息", L"点击灵动岛查看最新消息",
+                L"💬 " + dispName + L" · Nuevo mensaje", L"Clic para ver el mensaje",
                 reinterpret_cast<uintptr_t>(hwnd));
         }
     }
@@ -5281,10 +5281,10 @@ void DockWindow::TriggerAttentionForHwndOrPid(HWND hwnd, DWORD pid, bool isShake
                             winAlert.appId = AppResolver::CanonicalAppKey(exeLower);
                         }
                         const std::wstring cleanT = notif_layout::NormalizePreviewBody(wTitle, true);
-                        winAlert.appName = cleanT.empty() ? L"消息窗口抖动" : cleanT;
-                        winAlert.title = L"💬 [" + (cleanT.empty() ? std::wstring(L"聊天窗口") : cleanT) +
-                                         L"] 触发窗口抖动提醒";
-                        winAlert.body = L"点击此通知立即切换并前置该聊天窗口";
+                        winAlert.appName = cleanT.empty() ? L"Alerta de mensaje" : cleanT;
+                        winAlert.title = L"💬 [" + (cleanT.empty() ? std::wstring(L"Chat") : cleanT) +
+                                         L"] Alerta de ventana";
+                        winAlert.body = L"Clic para traer esta ventana al frente";
                     }
 
                     m_notificationFeed.RecordHistoryItem(winAlert);
@@ -5406,8 +5406,8 @@ void DockWindow::PollBackgroundFeeds() {
             SystemNotificationItem upg;
             upg.appName = L"MacDock";
             upg.launchUri = L"macdock://settings";
-            upg.title = std::wstring(L"MacDock 已更新至 ") + kMacDockVersionStr;
-            upg.body = L"点此通知打开偏好设置，查看本次更新。";
+            upg.title = std::wstring(L"MacDock actualizado a v") + kMacDockVersionStr;
+            upg.body = L"Haz clic para abrir Preferencias y ver las novedades.";
             m_notificationFeed.RecordHistoryItem(upg);
             m_notificationCenter.ShowBanner(upg, m_monitor, m_dpiScale, m_theme);
         }
@@ -5529,7 +5529,7 @@ void DockWindow::PollBackgroundFeeds() {
             SystemNotificationItem hubNotif;
             hubNotif.appName = (alert.kind == IslandHubAlert::Kind::WeChatMessage)
                                    ? L"微信"
-                                   : ((alert.kind == IslandHubAlert::Kind::NewEmail) ? L"新邮件提醒" : L"MacDock v2");
+                                   : ((alert.kind == IslandHubAlert::Kind::NewEmail) ? L"Nuevo correo" : L"MacDock v2");
             if (alert.kind == IslandHubAlert::Kind::WeChatMessage) {
                 hubNotif.appId = L"wechat";
                 hubNotif.previewUnavailable = true;
@@ -7630,11 +7630,11 @@ void DockWindow::ImportWallpapersInteractive() {
     ofn.lStructSize = sizeof(ofn);
     ofn.hwndOwner = m_settings.IsVisible() ? m_settings.Hwnd() : m_renderHwnd;
     ofn.lpstrFilter =
-        L"壁纸包或高清图片 (*.zip;*.jpg;*.jpeg;*.png;*.webp;*.bmp)\0*.zip;*.jpg;*.jpeg;*.png;*.webp;*.bmp\0所有文件 (*.*)\0*.*\0";
+        L"Fondos o paquetes ZIP (*.zip;*.jpg;*.jpeg;*.png;*.webp;*.bmp)\0*.zip;*.jpg;*.jpeg;*.png;*.webp;*.bmp\0Todos los archivos (*.*)\0*.*\0";
     ofn.lpstrFile = fileBuf;
     ofn.nMaxFile = ARRAYSIZE(fileBuf);
     ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
-    ofn.lpstrTitle = L"导入 wallpapers.zip 壁纸压缩包或单张壁纸";
+    ofn.lpstrTitle = L"Importar imágenes o paquete .zip de fondos";
     if (!GetOpenFileNameW(&ofn)) return;
 
     int imported = 0;
@@ -8403,8 +8403,8 @@ void DockWindow::ShowPowerMenu(int anchorScreenX, int anchorScreenY) {
     m_contextMenu.Show(anchorScreenX, anchorScreenY, menu, m_theme, m_dpiScale, [](int id) {
         auto reportPowerFailure = [](const wchar_t* actionName, const std::wstring& err) {
             const std::wstring msg =
-                std::wstring(L"无法执行「") + actionName + L"」操作。\n\n原因：" +
-                (err.empty() ? L"系统权限不足或策略限制，请尝试以管理员身份运行 MacDock。" : err);
+                std::wstring(L"No se pudo ejecutar «") + actionName + L"».\n\nMotivo: " +
+                (err.empty() ? L"Permisos insuficientes o restricción del sistema. Prueba ejecutar MacDock como Administrador." : err);
             MessageBoxW(nullptr, msg.c_str(), L"MacDock · Control de energía",
                         MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST);
         };
@@ -10459,7 +10459,7 @@ bool DockWindow::Step(float dt) {
         const auto& item = *m_items[static_cast<size_t>(m_extDropTargetAppIdx)];
         const auto& lay = m_layout.items[static_cast<size_t>(m_extDropTargetAppIdx)];
         const float anchorDipY = isTopDock ? (lay.y + lay.height) : lay.y;
-        const std::wstring dropTip = L"用「" + item.config.name + L"」打开";
+        const std::wstring dropTip = L"Abrir con «" + item.config.name + L"»";
         m_tooltip.SetTarget(true, dropTip, lay.centerX, anchorDipY, m_containerDipW, 0.0f, isTopDock);
     } else if (dividerHover && m_config.enableTooltip && !vertical) {
         m_tooltip.SetTarget(true,L"Arrastra para cambiar tamaño · Doble clic para restablecer",m_pointerDipX,
@@ -10966,32 +10966,32 @@ LRESULT DockWindow::HandleRenderMessage(HWND hwnd, UINT msg, WPARAM wParam, LPAR
                     tip = L"El acceso directo ya no existe; vuelve a fijarlo.";
                     break;
                 case ERROR_NO_ASSOCIATION:
-                    tip = L"没有关联的打开方式";
+                    tip = L"No hay una app asociada para abrir esto";
                     break;
                 case Launcher::kElevatedActivationDenied:
                 case Launcher::kTrayAccessDenied:
-                    tip = L"该应用权限较高，请直接点击其窗口或系统托盘操作";
+                    tip = L"Esta app tiene privilegios elevados; ábrela directamente";
                     break;
                 case Launcher::kExitPrompt:
-                    tip = L"请先在应用弹窗中选择保存或退出";
+                    tip = L"Elige guardar o salir en la ventana de la app";
                     break;
                 case Launcher::kExitResident:
                 case Launcher::kExitPending:
                 case Launcher::kExitNoWindow:
                 case Launcher::kExitUnverified:
-                    tip = L"该应用仍在运行，请在应用自身菜单中退出";
+                    tip = L"La app sigue ejecutándose; sal desde su propio menú";
                     break;
                 case Launcher::kFilesPartial:
-                    tip = L"部分文件未能提交给应用，请核对";
+                    tip = L"Algunos archivos no se pudieron abrir en la app";
                     break;
                 case Launcher::kRecycleIncomplete:
-                    tip = L"部分项目未移入回收站，请核对";
+                    tip = L"Algunos elementos no se movieron a la Papelera";
                     break;
                 case Launcher::kTrayChanged:
-                    tip = L"目标应用状态已变化，请重试";
+                    tip = L"El estado de la app cambió; inténtalo de nuevo";
                     break;
                 case Launcher::kTrayActionDenied:
-                    tip = L"暂无法直接唤醒该托盘应用，请从应用主程序打开";
+                    tip = L"No se pudo abrir desde la bandeja; ábrela directamente";
                     break;
                 default:
                     tip = L"No se pudo abrir el archivo o aplicación.";

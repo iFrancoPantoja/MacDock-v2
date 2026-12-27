@@ -287,7 +287,7 @@ void StageSwitcherOverlay::Redraw() {
         LiquidGlass::DrawWindowGlass(ctx, D2D1::RectF(0.0f, 0.0f, wPx, hPx), rPx, m_theme.dark, s);
 
         if (m_headerFmt) {
-            const wchar_t* hdr = L"台前调度 · 应用组任务切换器";
+            const wchar_t* hdr = L"Stage Manager · Selector de grupos";
             ctx->DrawTextW(hdr, static_cast<UINT32>(wcslen(hdr)), m_headerFmt.get(),
                            D2D1::RectF(20.0f * s, 12.0f * s, (m_panelW - 20.0f) * s, 36.0f * s), textB.get());
         }
@@ -316,7 +316,7 @@ void StageSwitcherOverlay::Redraw() {
 
         if (m_hintFmt) {
             const wchar_t* hint =
-                L"松开 Alt 切换到选中应用组  ·  Esc 取消  ·  可在偏好设置随时恢复 Windows 原生 Alt+Tab";
+                L"Suelta Alt para cambiar  ·  Esc para cancelar  ·  Puedes restaurar Alt+Tab nativo en Preferencias";
             ctx->DrawTextW(hint, static_cast<UINT32>(wcslen(hint)), m_hintFmt.get(),
                            D2D1::RectF(14.0f * s, (m_panelH - 30.0f) * s, (m_panelW - 14.0f) * s,
                                        (m_panelH - 8.0f) * s),

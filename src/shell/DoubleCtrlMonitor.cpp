@@ -246,7 +246,7 @@ DetectedContextResult DoubleCtrlMonitor::DetectForegroundContext(HWND fgHwnd) {
     res.foregroundHwnd = fgHwnd;
     if (!fgHwnd || !IsWindow(fgHwnd)) {
         res.mode = QuickSearchMode::Files;
-        res.reasonLabel = L"桌面 · 全盘文件";
+        res.reasonLabel = L"Escritorio · Archivos";
         return res;
     }
 
@@ -319,17 +319,17 @@ DetectedContextResult DoubleCtrlMonitor::DetectForegroundContext(HWND fgHwnd) {
     res.mode = DecideInitialSearchMode(ctx);
     if (res.mode == QuickSearchMode::Clipboard) {
         if (ctx.hasWin32Caret || ctx.uiaEditableFocus) {
-            res.reasonLabel = L"智能识别 · 输入框";
+            res.reasonLabel = L"Campo de texto";
         } else {
-            res.reasonLabel = L"智能识别 · 聊天/编辑";
+            res.reasonLabel = L"Chat / Editor";
         }
     } else {
         if (ctx.isDesktopOrShell) {
-            res.reasonLabel = L"智能识别 · 桌面";
+            res.reasonLabel = L"Escritorio";
         } else if (ctx.isExplorerWindow || ctx.isFileDialog) {
-            res.reasonLabel = L"智能识别 · 资源管理器";
+            res.reasonLabel = L"Explorador de archivos";
         } else {
-            res.reasonLabel = L"智能识别 · 全盘文件";
+            res.reasonLabel = L"Búsqueda de archivos";
         }
     }
     return res;

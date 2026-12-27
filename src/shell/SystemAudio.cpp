@@ -1543,22 +1543,22 @@ std::wstring FormatWin32ErrorText(DWORD err) {
         LocalFree(buf);
     }
     if (msg.empty()) {
-        msg = L"Windows 系统拒绝了该操作";
+        msg = L"Windows denegó la operación";
     }
-    return msg + L"（错误码 " + std::to_wstring(err) + L"）";
+    return msg + L" (código " + std::to_wstring(err) + L")";
 }
 
 bool EnablePrivilege(const wchar_t* privilegeName, std::wstring* outError) {
     HANDLE rawToken = nullptr;
     if (!OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &rawToken)) {
-        if (outError) *outError = L"无法打开当前进程访问令牌：" + FormatWin32ErrorText(GetLastError());
+        if (outError) *outError = L"No se pudo abrir el token del proceso: " + FormatWin32ErrorText(GetLastError());
         return false;
     }
     TOKEN_PRIVILEGES tkp{};
     if (!LookupPrivilegeValueW(nullptr, privilegeName, &tkp.Privileges[0].Luid)) {
         const DWORD err = GetLastError();
         CloseHandle(rawToken);
-        if (outError) *outError = L"无法查询系统关机权限：" + FormatWin32ErrorText(err);
+        if (outError) *outError = L"No se pudo consultar el privilegio de apagado: " + FormatWin32ErrorText(err);
         return false;
     }
     tkp.PrivilegeCount = 1;
@@ -1568,7 +1568,7 @@ bool EnablePrivilege(const wchar_t* privilegeName, std::wstring* outError) {
     const DWORD gle = GetLastError();
     CloseHandle(rawToken);
     if (!ok || gle != ERROR_SUCCESS) {
-        if (outError) *outError = L"授予进程关机权限失败（可能受账户权限或组策略限制）：" + FormatWin32ErrorText(gle);
+        if (outError) *outError = L"No se pudo conceder permiso de apagado: " + FormatWin32ErrorText(gle);
         return false;
     }
     return true;
@@ -1578,7 +1578,7 @@ bool TryRunShutdownCliFallback(bool reboot, std::wstring* outError) {
     wchar_t exePath[MAX_PATH]{};
     const DWORD expanded = ExpandEnvironmentStringsW(L"%WINDIR%\\System32\\shutdown.exe", exePath, MAX_PATH);
     if (expanded == 0 || expanded >= MAX_PATH) {
-        if (outError) *outError = L"未能定位系统 shutdown.exe 可执行文件。";
+        if (outError) *outError = L"No se encontró shutdown.exe.";
         return false;
     }
     std::wstring cmdLine = std::wstring(L"\"") + exePath + L"\" " + (reboot ? L"/r /t 0 /f" : L"/s /t 0 /f");
@@ -1589,7 +1589,7 @@ bool TryRunShutdownCliFallback(bool reboot, std::wstring* outError) {
     PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exePath, cmdLine.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr,
                         &si, &pi)) {
-        if (outError) *outError = L"无法启动 shutdown.exe：" + FormatWin32ErrorText(GetLastError());
+        if (outError) *outError = L"No se pudo iniciar shutdown.exe: " + FormatWin32ErrorText(GetLastError());
         return false;
     }
     WaitForSingleObject(pi.hProcess, 1500);
@@ -1598,7 +1598,7 @@ bool TryRunShutdownCliFallback(bool reboot, std::wstring* outError) {
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
     if (hasExit && exitCode != STILL_ACTIVE && exitCode != 0) {
-        if (outError) *outError = L"shutdown.exe 返回失败：" + FormatWin32ErrorText(exitCode);
+        if (outError) *outError = L"shutdown.exe falló: " + FormatWin32ErrorText(exitCode);
         return false;
     }
     return true;
@@ -1634,7 +1634,7 @@ bool ExecuteSystemPowerAction(bool reboot, std::wstring* outError) {
         } else {
             *outError = FormatWin32ErrorText(ewxErr != ERROR_SUCCESS ? ewxErr : initErr);
             if (!cliError.empty()) {
-                *outError += L"\n备用命令亦失败：" + cliError;
+                *outError += L"\nTambién falló el comando alternativo: " + cliError;
             }
         }
     }
@@ -1702,7 +1702,7 @@ bool SystemAudio::SleepSystem(std::wstring* outError) {
         if (outError) {
             if (err == ERROR_NOT_SUPPORTED) {
                 *outError =
-                    L"当前设备未启用传统 S3 睡眠（错误码 50），请检查系统电源设置、Modern Standby 或显卡驱动是否支持睡眠。";
+                    L"La suspensión S3 no está habilitada (código 50). Revisa la configuración de energía o drivers de video.";
             } else {
                 *outError = FormatWin32ErrorText(err);
             }
@@ -1712,7 +1712,7 @@ bool SystemAudio::SleepSystem(std::wstring* outError) {
 
     if (outError) {
         *outError =
-            L"当前系统固件/显卡驱动未启用睡眠能力（ACPI S3 与 Modern Standby 均不可用），请检查 BIOS 电源模式或更新显卡驱动。";
+            L"El firmware o driver de video no admite suspensión en este equipo.";
     }
     return false;
 #endif
@@ -2228,7 +2228,7 @@ bool SystemAudio::EjectExternalDrive(wchar_t driveLetter, std::wstring* outError
     if (outError) outError->clear();
     const wchar_t letter = static_cast<wchar_t>(towupper(driveLetter));
     if (letter < L'C' || letter > L'Z') {
-        if (outError) *outError = L"无效的驱动器盘符";
+        if (outError) *outError = L"Letra de unidad no válida";
         return false;
     }
 
@@ -2415,8 +2415,8 @@ bool SystemAudio::EjectExternalDrive(wchar_t driveLetter, std::wstring* outError
                             }
                             if (tries == 2 && outError) {
                                 *outError = vetoName[0]
-                                                ? (std::wstring(L"设备正被占用：") + vetoName)
-                                                : L"设备正被其他程序占用，请关闭相关文件后重试";
+                                                ? (std::wstring(L"Dispositivo en uso por: ") + vetoName)
+                                                : L"Dispositivo en uso por otro programa. Cierra los archivos e inténtalo de nuevo.";
                             }
                             Sleep(180);
                         }
@@ -2435,7 +2435,7 @@ bool SystemAudio::EjectExternalDrive(wchar_t driveLetter, std::wstring* outError
         return true;
     }
     if (outError && outError->empty()) {
-        *outError = L"安全弹出失败，请确认没有文件正在读写该设备";
+        *outError = L"No se pudo expulsar de forma segura. Verifica que no haya archivos en uso.";
     }
     return false;
 #endif
@@ -2538,7 +2538,7 @@ std::wstring FriendlyAppNameFromExe(const std::wstring& exeLow, const std::wstri
     if (exeLow == L"baidunetdisk.exe" || exeLow == L"baidunetdiskhost.exe") return L"百度网盘";
     if (exeLow == L"antigravity.exe") return L"Antigravity";
     if (exeLow == L"wps.exe") return L"WPS Office";
-    if (exeLow == L"svchost.exe" || exeLow == L"system") return L"Windows 系统服务";
+    if (exeLow == L"svchost.exe" || exeLow == L"system") return L"Servicios de Windows";
 
     if (!fullPath.empty()) {
         std::wstring stem = std::filesystem::path(fullPath).stem().wstring();

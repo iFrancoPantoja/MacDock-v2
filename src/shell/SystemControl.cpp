@@ -1484,18 +1484,18 @@ bool SystemControl::ConnectWifiProfile(const std::wstring& ssid, const std::wstr
                                        const std::wstring& optionalPassword,
                                        std::wstring* outError) {
     if (ssid.empty() && profileName.empty()) {
-        if (outError) *outError = L"缺少有效的 Wi-Fi 网络名称";
+        if (outError) *outError = L"Nombre de red Wi-Fi no válido";
         return false;
     }
     const auto& wlan = WlanApi();
     if (!wlan.ReadyBasic() || !wlan.connect) {
-        if (outError) *outError = L"当前系统未安装或未启用 WLAN 服务";
+        if (outError) *outError = L"El servicio WLAN no está disponible en este equipo";
         return false;
     }
     HANDLE hClient = nullptr;
     DWORD curVer = 0;
     if (wlan.openHandle(2, nullptr, &curVer, &hClient) != ERROR_SUCCESS || !hClient) {
-        if (outError) *outError = L"无法打开系统 WLAN 客户端句柄";
+        if (outError) *outError = L"No se pudo abrir el cliente WLAN";
         return false;
     }
 
@@ -1566,7 +1566,7 @@ bool SystemControl::ConnectWifiProfile(const std::wstring& ssid, const std::wstr
             bool profileReady = true;
             if (needWriteProfile) {
                 if (!wlan.setProfile) {
-                    if (outError) *outError = L"系统 WLAN 组件不支持写入网络配置";
+                    if (outError) *outError = L"WLAN no permite escribir perfiles de red";
                     profileReady = false;
                 } else {
                     const std::string ssidUtf8 = WideToUtf8Local(ssid);
@@ -1648,8 +1648,8 @@ bool SystemControl::ConnectWifiProfile(const std::wstring& ssid, const std::wstr
                     }
                     if (setRet != ERROR_SUCCESS) {
                         if (outError) {
-                            *outError = L"写入 Wi-Fi 配置失败（错误码 " + std::to_wstring(setRet) +
-                                        L"，原因码 " + std::to_wstring(reasonCode) + L"）";
+                            *outError = L"Error al guardar perfil Wi-Fi (código " + std::to_wstring(setRet) +
+                                        L", razón " + std::to_wstring(reasonCode) + L")";
                         }
                         LOG(L"SystemControl::ConnectWifiProfile WlanSetProfile failed ret=%lu reason=%lu",
                             setRet, reasonCode);
@@ -1669,7 +1669,7 @@ bool SystemControl::ConnectWifiProfile(const std::wstring& ssid, const std::wstr
                 ok = (connRet == ERROR_SUCCESS);
                 if (!ok) {
                     if (outError) {
-                        *outError = L"发起 Wi-Fi 连接失败（错误码 " + std::to_wstring(connRet) + L"）";
+                        *outError = L"Error al conectar al Wi-Fi (código " + std::to_wstring(connRet) + L")";
                     }
                     LOG(L"SystemControl::ConnectWifiProfile WlanConnect failed ret=%lu", connRet);
                 }
@@ -1679,7 +1679,7 @@ bool SystemControl::ConnectWifiProfile(const std::wstring& ssid, const std::wstr
         }
         wlan.freeMemory(ifaceList);
     } else if (outError) {
-        *outError = L"枚举系统无线网卡接口失败";
+        *outError = L"No se pudieron listar los adaptadores Wi-Fi";
     }
 
     wlan.closeHandle(hClient, nullptr);
@@ -1943,12 +1943,12 @@ static void RunHotspotWriter(std::shared_ptr<HotspotCache> state) {
                         ok = (res.Status() == wnno::TetheringOperationStatus::Success);
                         if (!ok) {
                             failHint = res.AdditionalErrorMessage().empty()
-                                           ? L"切换热点失败，请确认已开启 Wi-Fi"
+                                           ? L"No se pudo cambiar el hotspot; verifica que el Wi-Fi esté activo"
                                            : std::wstring(res.AdditionalErrorMessage());
                         }
                     } else {
                         ok = false;
-                        failHint = L"切换热点超时，请检查无线网卡或系统热点设置";
+                        failHint = L"Tiempo agotado al cambiar el hotspot";
                     }
                 }
             } else {
@@ -1991,7 +1991,7 @@ void SystemControl::SetHotspotEnabledAsync(bool enable, HWND notifyHwnd, UINT no
         state->toggling = false;
         state->updatedMs = 0;
         state->snap.transitioning = false;
-        state->snap.statusText = L"热点任务启动失败，请重试";
+        state->snap.statusText = L"No se pudo iniciar la acción del hotspot";
         state->writer.Post();
         state->writer = {};
     }

@@ -1246,11 +1246,11 @@ std::wstring MediaSession::DetectInstalledMusicPlayerName(const std::wstring& pr
                              L"foobar2000.exe", L"musicbee.exe", L"aimp.exe"},
                             runExe, runHwnd) &&
         !runExe.empty()) {
-        result = CleanSourceAppName(runExe) + L"（自动识别）";
+        result = CleanSourceAppName(runExe) + L" (auto)";
     } else {
         const std::wstring installed = FindInstalledMusicAppPath();
         if (!installed.empty()) {
-            result = CleanSourceAppName(installed) + L"（自动识别）";
+            result = CleanSourceAppName(installed) + L" (auto)";
         }
     }
     {

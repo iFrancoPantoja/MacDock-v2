@@ -1804,7 +1804,7 @@ void StageManager::RebuildCards() {
         if (secondApp && !secondApp->displayName.empty()) {
             card.appName += L" + " + secondApp->displayName;
             if (cl.memberKeys.size() > 2) {
-                card.appName += L" 等";
+                card.appName += L" y más";
             }
         }
         card.exePath = leadApp->exePath;

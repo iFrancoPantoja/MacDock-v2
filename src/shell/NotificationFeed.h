@@ -164,7 +164,7 @@ inline int64_t ValidNotificationClearTime(int64_t cutoff, int64_t now) noexcept 
 
 inline bool IsConfigSaveReceipt(const SystemNotificationItem& item) noexcept {
     return !item.winrtId && item.appName==L"MacDock" && item.appId==L"macdock" &&
-           (item.title==L"No se pudo guardar la configuración" || item.title.starts_with(L"设置未能保存（"));
+           (item.title==L"No se pudo guardar la configuración" || item.title.starts_with(L"No se pudo guardar la configuración ("));
 }
 
 // 双引擎 Windows 系统通知读取器 + 原生 Toast 隐藏 + 第三方右下角消息卡片右上角智能迁移器 + 微信多窗口物理抖动检测器

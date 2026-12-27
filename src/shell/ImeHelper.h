@@ -23,7 +23,7 @@ struct ImeBadgeDecision {
 
 struct ImeStatusSnapshot {
     std::wstring glyph = L"中";
-    std::wstring description = L"中文（简体） · 中文模式";
+    std::wstring description = L"Teclado del sistema";
     bool isNativeMode = true;
     bool capsLock = false;
     HKL hkl = nullptr;
@@ -129,20 +129,20 @@ inline std::wstring FriendlyLangName(LANGID langId) {
     const WORD sub = SUBLANGID(langId);
     if (prim == LANG_CHINESE) {
         if (sub == SUBLANG_CHINESE_TRADITIONAL || sub == SUBLANG_CHINESE_HONGKONG || sub == SUBLANG_CHINESE_MACAU) {
-            return L"中文（繁体）输入法";
+            return L"Chino (tradicional)";
         }
-        return L"中文（简体）输入法";
+        return L"Chino (simplificado)";
     }
-    if (prim == LANG_ENGLISH) return L"英语 (ABC) 键盘";
-    if (prim == LANG_JAPANESE) return L"日语输入法";
-    if (prim == LANG_KOREAN) return L"韩语输入法";
+    if (prim == LANG_ENGLISH) return L"Inglés (ABC)";
+    if (prim == LANG_JAPANESE) return L"Japonés";
+    if (prim == LANG_KOREAN) return L"Coreano";
 
     wchar_t localeBuf[64]{};
     const LCID lcid = MAKELCID(langId, SORT_DEFAULT);
     if (GetLocaleInfoW(lcid, LOCALE_SLOCALIZEDDISPLAYNAME, localeBuf, ARRAYSIZE(localeBuf)) > 0) {
         return localeBuf;
     }
-    return L"系统键盘布局";
+    return L"Teclado del sistema";
 }
 
 inline bool IsOfficeOrPrintBusyWindow(HWND hwnd) {
@@ -224,9 +224,9 @@ inline ImeStatusSnapshot QueryLiveImeStatus(HWND& inOutLastUserHwnd, bool prevNa
     snap.hkl = hkl;
     snap.description = FriendlyLangName(langId);
     if (capsLock) {
-        snap.description += L" · 大写锁定 (Caps Lock)";
+        snap.description += L" · Bloq Mayús (Caps Lock)";
     } else if (PRIMARYLANGID(langId) == LANG_CHINESE) {
-        snap.description += dec.isNativeMode ? L" · 中文模式" : L" · 英文模式 (Shift)";
+        snap.description += dec.isNativeMode ? L" · Modo nativo" : L" · Modo inglés (Shift)";
     }
     return snap;
 }

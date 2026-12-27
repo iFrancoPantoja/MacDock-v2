@@ -248,9 +248,10 @@ inline void OpenAsync(HWND owner, Target target) {
     PostMessageW(owner, kFailed, 1, 0);
 }
 inline const wchar_t* FailureHint(WPARAM code) {
-    if (code == 4) return L"通知对应的应用暂时未响应，请稍后再试";
-    if (code == 3) return L"无法唯一确定通知来源，请在应用内查看";
-    if (code == 2) return L"通知已失效，请从应用查看";
-    return code ? L"打开请求较多，请稍后重试" : L"无法打开通知来源，请确认应用仍已安装";
+    if (code == 4) return L"La app de la notificación no responde por ahora; inténtalo más tarde.";
+    if (code == 3) return L"No se pudo identificar la app exacta de la notificación; ábrela manualmente.";
+    if (code == 2) return L"La notificación ya expiró; ábrela desde la app.";
+    return code ? L"Demasiadas solicitudes al mismo tiempo; reintenta en un momento."
+                : L"No se pudo abrir la app de origen de la notificación. Verifica que siga instalada.";
 }
 } // namespace notification_activation
