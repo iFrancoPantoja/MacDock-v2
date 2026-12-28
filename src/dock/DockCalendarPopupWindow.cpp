@@ -400,14 +400,20 @@ void DockCalendarPopupWindow::Redraw() {
         const int selDow = WeekdayMonFirst(m_selYear, m_selMonth, m_selDay);
         if (m_titleFmt) {
             std::wstring line1;
+            const std::wstring activeCc = colombia_holidays::ResolvedCountryCode();
             if (selHol != nullptr) {
-                line1 = std::wstring(L"Festivo · ") + selHol;
+                line1 = L"Festivo (" + activeCc + L") · " + selHol;
             } else {
                 SYSTEMTIME todaySt{};
                 GetLocalTime(&todaySt);
                 const auto nxt = colombia_holidays::GetNextHoliday(todaySt.wYear, todaySt.wMonth, todaySt.wDay);
-                line1 = std::to_wstring(nxt.date.day) + L" " + colombia_holidays::ShortMonthEs(nxt.date.month) +
-                        L" · " + nxt.name;
+                if (activeCc != L"NONE" && nxt.name && nxt.name[0]) {
+                    line1 = std::to_wstring(nxt.date.day) + L" " + colombia_holidays::ShortMonthEs(nxt.date.month) +
+                            L" (" + activeCc + L") · " + nxt.name;
+                } else {
+                    line1 = std::wstring(colombia_holidays::MonthNameEs(m_selMonth)) + L" " +
+                            std::to_wstring(m_selDay);
+                }
             }
             ctx->DrawTextW(line1.c_str(), static_cast<UINT32>(line1.size()), m_titleFmt.get(),
                            D2D1::RectF(24.0f * s, (footY + 9.0f) * s, (kPanelW - 106.0f) * s, (footY + 31.0f) * s),

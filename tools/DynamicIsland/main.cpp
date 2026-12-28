@@ -465,7 +465,7 @@ std::wstring FormatCompactAiLabel(const std::wstring& aiNames) {
     }
     const std::wstring first = aiNames.substr(0, sep);
     if (first.empty() || first.size() > 16) {
-        return std::to_wstring(count) + L" 个 AI";
+        return std::to_wstring(count) + L" IA";
     }
     return first;
 }
@@ -2281,11 +2281,11 @@ private:
             !notification_activation::MatchesWindow(reinterpret_cast<HWND>(rawHwnd), exePath)) exePath.clear();
 
         if (kind == L"email" || appKey == L"mail") {
-            std::wstring msg = L"✉️ 新邮件";
+            std::wstring msg = L"✉️ Nuevo correo";
             if (!body.empty()) msg += L" · " + body;
             else if (!title.empty()) msg += L" · " + title;
             m_lastAlertTriggerMs.store(GetTickCount64());
-            TriggerIncomingAppAlert(L"mail", L"邮箱", exePath, msg, reinterpret_cast<HWND>(rawHwnd), !body.empty(), ticket);
+            TriggerIncomingAppAlert(L"mail", L"Correo", exePath, msg, reinterpret_cast<HWND>(rawHwnd), !body.empty(), ticket);
             return;
         }
 
@@ -2302,10 +2302,10 @@ private:
             if (normAppKey.empty()) return;
         }
 
-        std::wstring dispName = !appName.empty() ? appName : (!normDispName.empty() ? normDispName : L"新消息");
+        std::wstring dispName = !appName.empty() ? appName : (!normDispName.empty() ? normDispName : L"Nuevo mensaje");
         std::wstring msg = dispName;
         if (!body.empty() && !message_preview::IsFallback(body) && !title.empty() &&
-            title != dispName && title != dispName + L"新消息") msg += L" · " + title;
+            title != dispName && title != dispName + L" nuevo mensaje") msg += L" · " + title;
         if (!body.empty()) {
             msg += L" · " + body;
         } else if (!title.empty() && title != dispName) {
@@ -3567,7 +3567,7 @@ private:
                         std::lock_guard<std::mutex> lk(m_hudMutex);
                         m_wechatExePath = ap.exePath;
                     }
-                    const std::wstring hudMsg = L"💬 " + ap.appName + L"收到新消息 · 点击立即查看";
+                    const std::wstring hudMsg = L"💬 " + ap.appName + L": nuevo mensaje · Haz clic para ver";
                     TriggerIncomingAppAlert(key, ap.appName, ap.exePath, hudMsg, nullptr);
                 }
                 st.wasActive = true;
@@ -4195,14 +4195,14 @@ private:
         if (scanCtx.hasToastWnd && !userInteractingTrayMenu &&
             (nowMs - m_lastAlertTriggerMs.load() > 2200)) {
             m_lastAlertTriggerMs.store(nowMs);
-            std::wstring toastMsg = L"💬 微信收到新消息 · 点击立即进入";
+            std::wstring toastMsg = L"💬 WeChat: nuevo mensaje · Haz clic para ver";
             std::wstring uTitle, uBody;
             if (scanCtx.toastHwnd && message_preview::ReadVisibleCard(scanCtx.toastHwnd, uTitle, uBody) && !uBody.empty()) {
-                toastMsg = L"💬 微信";
+                toastMsg = L"💬 WeChat";
                 if (!uTitle.empty()) toastMsg += L" · " + uTitle;
                 toastMsg += L": " + uBody;
             }
-            TriggerIncomingAppAlert(L"wechat", L"微信", wechatExePath, toastMsg, nullptr, !uBody.empty());
+            TriggerIncomingAppAlert(L"wechat", L"WeChat", wechatExePath, toastMsg, nullptr, !uBody.empty());
             return;
         }
 
@@ -4224,9 +4224,9 @@ private:
             if (unread > prevUnread && hw != fgWnd && !userInteractingTrayMenu &&
                 (nowMs - m_lastAlertTriggerMs.load() > 1500)) {
                 m_lastAlertTriggerMs.store(nowMs);
-                const std::wstring sessionLbl = cleanName.empty() ? L"微信主窗口" : cleanName;
+                const std::wstring sessionLbl = cleanName.empty() ? L"Ventana principal de WeChat" : cleanName;
                 const std::wstring msg =
-                    L"💬 微信 · " + sessionLbl + L" (" + std::to_wstring(unread) + L"条未读)";
+                    L"💬 WeChat · " + sessionLbl + L" (" + std::to_wstring(unread) + L" sin leer)";
                 TriggerIncomingAppAlert(L"wechat", L"微信", wechatExePath, msg, hw);
                 return;
             }
@@ -5101,7 +5101,7 @@ private:
                     rt->FillRoundedRectangle(D2D1::RoundedRect(openRc, 11.5f, 11.5f),
                                              openBtnB ? openBtnB.get() : themeAlertB);
                     if (m_fmtTab) {
-                        const wchar_t* openTxt = L"查看 ↗";
+                        const wchar_t* openTxt = L"Ver ↗";
                         rt->DrawTextW(openTxt, static_cast<UINT32>(wcslen(openTxt)), m_fmtTab.get(), openRc,
                                       textB.get());
                     }
@@ -5115,7 +5115,7 @@ private:
                             m_fmtSub->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
                             size_t count = 0;
                             { std::lock_guard<std::mutex> lk(m_hudMutex); count = m_inbox.Count(); }
-                            if (count > 1) hText = L"[" + std::to_wstring(count) + L" 个应用 · 滚轮切换] " + hText;
+                            if (count > 1) hText = L"[" + std::to_wstring(count) + L" apps · rueda para cambiar] " + hText;
                         }
                         rt->PushAxisAlignedClip(msgTxtRc, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
                         rt->DrawTextW(hText.c_str(), static_cast<UINT32>(hText.size()), m_fmtSub.get(), msgTxtRc,
@@ -6492,16 +6492,16 @@ private:
                         out.title = curTitle;
                         out.artist = curArtist;
                         out.nowLiked = nowLiked;
-                        out.tip = (nowLiked ? L"❤️ 已喜欢 · " : L"🤍 已取消喜欢 · ") + curTitle;
+                        out.tip = (nowLiked ? L"❤️ Me gusta · " : L"🤍 Eliminado de Me gusta · ") + curTitle;
                         out.durationMs = 2100;
                     } else if (res.player == music_favorite::MusicPlayerKind::NetEaseCloudMusic) {
-                        out.tip = L"💡 请在网易云设置开启「全局快捷键」(Ctrl+Alt+L) 或保留主窗最小化";
+                        out.tip = L"💡 Activa los atajos globales (Ctrl+Alt+L) en NetEase o deja la ventana minimizada";
                         out.durationMs = 3000;
                     } else if (res.player == music_favorite::MusicPlayerKind::QQMusic) {
-                        out.tip = L"💡 请在 QQ 音乐设置开启「全局热键」(Ctrl+Alt+V) 或保留主窗最小化";
+                        out.tip = L"💡 Activa los atajos globales (Ctrl+Alt+V) en QQ Music o deja la ventana minimizada";
                         out.durationMs = 3000;
                     } else {
-                        out.tip = L"💡 请将音乐播放器保持窗口最小化（勿彻底隐藏）以支持后台红心";
+                        out.tip = L"💡 Mantén el reproductor minimizado para usar «Me gusta» en segundo plano";
                         out.durationMs = 2800;
                     }
                     {

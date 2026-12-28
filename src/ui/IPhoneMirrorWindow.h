@@ -152,10 +152,10 @@ private:
     std::wstring m_preferredWirelessEndpoint;
     HitId m_hoverId = HitId::None;
     std::vector<BtnZone> m_zones;
-    std::wstring m_statusMsg = L"就绪 · 在 iPhone 控制中心点击「屏幕镜像」选择本机即可投屏";
-    std::wstring m_androidStatusMsg = L"就绪 · 插入安卓 USB 数据线或输入无线 IP 即可开启 120Hz 触控投屏";
-    std::wstring m_harmonyStatusMsg = L"就绪 · 鸿蒙 2/3/4 支持 USB/无线 120Hz 触控直投；纯血鸿蒙 5/NEXT 点下方一键无线投屏";
-    std::wstring m_cachedLocalIp = L"同一局域网 Wi-Fi";
+    std::wstring m_statusMsg = L"Listo · En tu iPhone abre «Duplicar pantalla» y selecciona este PC";
+    std::wstring m_androidStatusMsg = L"Listo · Conecta por USB o ingresa IP:puerto para espejo 120Hz";
+    std::wstring m_harmonyStatusMsg = L"Listo · HarmonyOS 2/3/4 por USB/Wi-Fi; HarmonyOS 5/NEXT usa pantalla inalámbrica";
+    std::wstring m_cachedLocalIp = L"Misma red Wi-Fi";
     std::vector<android_mirror::AdbDeviceInfo> m_adbDevices;
     std::wstring m_activeAndroidSerial;
     std::shared_ptr<std::atomic<bool>> m_adbBusy = std::make_shared<std::atomic<bool>>(false);

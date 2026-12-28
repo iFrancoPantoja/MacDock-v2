@@ -60,7 +60,7 @@ constexpr int kResGlassBg = 203;
 #endif
 constexpr int kResIconPng = 202;
 constexpr wchar_t kVersion[] = L"4.3.1";
-constexpr wchar_t kPublisher[] = L"爱运动的Cc";
+constexpr wchar_t kPublisher[] = L"Franco Pantoja";
 constexpr wchar_t kUninstallKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MacDock";
 // Preserve the first installation's entry if a different directory is selected.
 constexpr wchar_t kAlternateUninstallKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MacDock.Secondary";
@@ -672,10 +672,10 @@ void CleanInstallDirectoryFiles(const std::wstring& dir, bool* outSelfMatchedOld
         if (!mainLease.Plan()) outFailedFiles->push_back(mainExe);
         else if (!uninstallLease.Plan()) outFailedFiles->push_back(oldUninst);
         else if (!commitRegistration())
-            outFailedFiles->push_back(L"MacDock 卸载登记：请核对登记位置及权限后重试。");
+            outFailedFiles->push_back(L"Registro de desinstalación de MacDock: verifica permisos y ubicación.");
         if (!outFailedFiles->empty()) {
-            if (!uninstallLease.Cancel()) outFailedFiles->push_back(L"无法撤销卸载器移除，请原址修复。");
-            if (!mainLease.Cancel()) outFailedFiles->push_back(L"无法撤销主程序移除，请原址修复。");
+            if (!uninstallLease.Cancel()) outFailedFiles->push_back(L"No se pudo revertir la eliminación del desinstalador.");
+            if (!mainLease.Cancel()) outFailedFiles->push_back(L"No se pudo revertir la eliminación del programa principal.");
             return;
         }
         mainLease.Finish();
@@ -795,7 +795,7 @@ void RemoveRegisteredInstallation(const std::wstring& selected,
         for (const auto* sub:{kUninstallKey,kAlternateUninstallKey})
             if (matches(root,sub)) owned.push_back({root,sub});
     if (owned.empty()) {
-        outFailedFiles->push_back(L"无法核实当前安装登记，未删除程序文件。");
+        outFailedFiles->push_back(L"No se pudo verificar el registro de instalación; no se borraron archivos.");
         return;
     }
     // Metadata must still identify the selected installation at commit.
@@ -887,7 +887,7 @@ bool ConfigureScheduledAutoStart(const std::wstring& rawExePath, bool enable) {
                     IRegistrationInfo* regInfo = nullptr;
                     if (SUCCEEDED(task->get_RegistrationInfo(&regInfo)) && regInfo) {
                         BstrGuard author(kPublisher);
-                        BstrGuard desc(L"MacDock 桌面组件，登录时启动");
+                        BstrGuard desc(L"Componente de escritorio MacDock v2, inicio automático");
                         regInfo->put_Author(author.p);
                         regInfo->put_Description(desc.p);
                         regInfo->Release();
@@ -1106,21 +1106,21 @@ bool ExtractPayloadArchive(HINSTANCE hInst, const std::wstring& installDir, std:
     auto report = [&](int pct, const std::wstring& stage) {
         if (onProgress) onProgress(pct, stage);
     };
-    report(28, L"正在读取内置安装包数据与校验完整性…");
+    report(28, L"Leyendo y verificando los datos del instalador…");
     HRSRC res = FindResourceW(hInst, MAKEINTRESOURCEW(kResPayload), RT_RCDATA);
     if (!res) {
-        outError = L"安装包内部资源缺失";
+        outError = L"Faltan recursos internos del instalador";
         return false;
     }
     HGLOBAL loaded = LoadResource(hInst, res);
     if (!loaded) {
-        outError = L"无法载入安装包资源";
+        outError = L"No se pudo cargar el recurso del instalador";
         return false;
     }
     const void* data = LockResource(loaded);
     const DWORD size = SizeofResource(hInst, res);
     if (!data || size == 0) {
-        outError = L"安装包内置数据为空";
+        outError = L"Los datos internos del instalador están vacíos";
         return false;
     }
 
@@ -1131,15 +1131,15 @@ bool ExtractPayloadArchive(HINSTANCE hInst, const std::wstring& installDir, std:
     const auto suffix = std::to_wstring(GetCurrentProcessId()) + L"_" + std::to_wstring(GetTickCount64());
     const std::wstring stagingDir = installDir + L"\\_staging_" + suffix;
     if (ec || !std::filesystem::create_directory(stagingDir, ec)) {
-        outError = L"无法创建安装暂存目录，请检查可用空间和写入权限。\n" + installDir;
+        outError = L"No se pudo crear la carpeta temporal. Revisa espacio y permisos.\n" + installDir;
         return false;
     }
 
-    report(34, L"正在内置同步解压核心渲染引擎、4K 壁纸与辅助组件…");
+    report(34, L"Extrayendo motor de renderizado, recursos y componentes…");
     std::wstring zipErr;
     install_tx::StageReceipts receipts(stagingDir);
     auto finish=[&](bool result) {
-        if(!receipts.Cleanup()) outError+=L"\n暂存目录内有无法核实或已更改的项目，已保留：\n"+stagingDir;
+        if(!receipts.Cleanup()) outError+=L"\nAlgunos elementos temporales no pudieron verificarse y se conservaron:\n"+stagingDir;
         return result;
     };
     const bool extractedOk = miniz_extract::ExtractZipFromMemory(
@@ -1147,7 +1147,7 @@ bool ExtractPayloadArchive(HINSTANCE hInst, const std::wstring& installDir, std:
         [&](size_t done, size_t total, const std::wstring& leaf) {
             if (onProgress && total > 0 && (done == 1 || done == total || (done % 4) == 0)) {
                 const int pct = 34 + static_cast<int>((done * 30) / total);
-                onProgress(std::min(64, pct), L"正在解压：" + leaf);
+                onProgress(std::min(64, pct), L"Extrayendo: " + leaf);
             }
         },[&](const std::filesystem::path& file,HANDLE h){return receipts.CaptureWritten(file,h);});
 
@@ -1157,14 +1157,14 @@ bool ExtractPayloadArchive(HINSTANCE hInst, const std::wstring& installDir, std:
                package_version::MatchesFile(dir + L"\\tools\\DynamicIsland\\MacDockIsland.exe", kVersion);
     };
     if (!extractedOk || !versionsMatch(stagingDir)) {
-        outError = zipErr.empty() ? L"安装包解压或组件版本校验失败，旧版未更改。" : zipErr;
+        outError = zipErr.empty() ? L"Falló la extracción o verificación. La versión anterior no se modificó." : zipErr;
         return finish(false);
     }
     // One stable per-target marker prevents concurrent transactions. A
     // left-over rollback tree means an interrupted update, not disposable data.
     const auto backup=installDir+L"\\_rollback_421";
     if (std::filesystem::exists(backup,ec) || ec) {
-        outError=L"有未核对的上次升级备份。请先保存并按回滚说明处理，旧版未更改。\n"+backup;
+        outError=L"Hay una copia de respaldo pendiente de revisión. La versión anterior no se modificó.\n"+backup;
         return finish(false);
     }
     // Check all three actual target files before asking anybody to exit.
@@ -1175,7 +1175,7 @@ bool ExtractPayloadArchive(HINSTANCE hInst, const std::wstring& installDir, std:
         const auto path=fs::path(installDir)/relative;
         const auto incoming=fs::path(stagingDir)/relative;
         auto& receipt=prior[path];
-        outError=L"无法核对当前程序组件，请关闭占用程序或选择新的空目录。未请求退出，未替换文件。\n"+path.wstring();
+        outError=L"No se pudieron verificar los componentes actuales. Cierra la app o elige una carpeta vacía.\n"+path.wstring();
         if (!install_tx::detail::PlainParents(path,installDir)) return finish(false);
         install_tx::detail::FileHandle hold{CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,
             nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr)};
@@ -1189,23 +1189,23 @@ bool ExtractPayloadArchive(HINSTANCE hInst, const std::wstring& installDir, std:
             !package_version::Read(path.wstring(),original) ||
             !package_version::Read(incoming.wstring(),next)) return finish(false);
         if (!package_version::AllowsReplacement(original,next)) {
-            outError=L"所选目录包含更新的程序组件。未请求退出或覆盖；如需回退，请保留原目录和对应配置，按回滚说明操作。";
+            outError=L"La carpeta elegida contiene una versión más reciente. No se sobrescribió nada.";
             return finish(false);
         }
     }
     outError.clear();
-    report(64,L"新版组件已校验，正在请求目标安装目录下的旧版正常退出…");
+    report(64,L"Componentes verificados. Solicitando cierre de la versión anterior…");
     const auto status=StopRunningMacDock(installDir,parentPid);
     if (status!=upgrade_guard::Stop::Ready) {
         outError=upgrade_guard::Explain(status);
         return finish(false);
     }
     const bool deployed = install_tx::Deploy(stagingDir, installDir, backup, outError, [&] {
-        report(86, L"正在校验主程序、灵动岛和卸载组件…");
+        report(86, L"Verificando programa principal, Dynamic Island y desinstalador…");
         return versionsMatch(installDir);
     }, [&](size_t done, size_t total) {
         if (done == total || done % 4 == 0)
-            report(65 + static_cast<int>(done * 19 / total), L"正在更新程序文件并保留原有设置…");
+            report(65 + static_cast<int>(done * 19 / total), L"Actualizando archivos y conservando tus ajustes…");
     },&receipts,&prior);
     return finish(deployed);
 }
@@ -1327,15 +1327,15 @@ bool TryLaunchInstalled(flagship_ui::InstallOutcome& out,bool notifyUpgrade,DWOR
     if (out.launchRequested) return true;
     if (out.launchUnconfirmed || !out.ok) return false;
     if (!WaitSingleInstanceMutexFree(waitMs)) {
-        out.launchIssue=L"已有 MacDock 实例或无法确认单实例锁已释放。未启动另一份，请先检查运行中的版本。";
+        out.launchIssue=L"Ya hay una instancia de MacDock en ejecución. No se abrió otra.";
         return false;
     }
     const auto* args=(out.replacing || notifyUpgrade)?L"--upgrade-notify":nullptr;
     out.launchRequested=LaunchUnelevatedOrFallback(out.targetExe,args,out.finalInstallDir,out.launchUnconfirmed);
     if (out.launchRequested) out.launchIssue.clear();
     else out.launchIssue=out.launchUnconfirmed
-        ? L"已尝试提交启动请求，未获明确结果。请先核对已运行的程序，勿重复启动。"
-        : L"未能安全发出启动请求。请先检查是否已有实例、当前权限和安装目录中的版本。";
+        ? L"Se envió la solicitud de inicio, pero sin confirmación. Verifica si ya está ejecutándose."
+        : L"No se pudo iniciar la aplicación. Verifica permisos y carpeta de instalación.";
     return out.launchRequested;
 }
 #endif
@@ -1427,7 +1427,7 @@ int RunUninstall(HINSTANCE hInst, bool silent, bool cliCleanCache, bool isElevat
         const auto selected=confirmed.empty()?std::wstring{}:RegisteredTargetForRemoval(confirmed);
         if (selected.empty()) {
             outcome.ok=false;
-            outcome.warningMessage=L"该目录不是已登记的安装位置。未清理任何已安装版本、快捷方式或个人配置。";
+            outcome.warningMessage=L"Esta carpeta no está registrada como instalación. No se eliminó nada.";
             return outcome;
         }
 
@@ -1450,7 +1450,7 @@ int RunUninstall(HINSTANCE hInst, bool silent, bool cliCleanCache, bool isElevat
                     if(WaitForSingleObject(sei.hProcess,90000)!=WAIT_OBJECT_0) {
                         CloseHandle(sei.hProcess);
                         outcome.ok=false;
-                        outcome.warningMessage=L"未确认卸载助手退出；请先等待文件处理结束，不要重复卸载。";
+                        outcome.warningMessage=L"El asistente de desinstalación aún no termina. Espera antes de reintentar.";
                         return outcome;
                     }
                     DWORD code = 1;
@@ -1458,29 +1458,29 @@ int RunUninstall(HINSTANCE hInst, bool silent, bool cliCleanCache, bool isElevat
                     CloseHandle(sei.hProcess);
                     if (code == 0 || code==3) {
                         if (code==3) {
-                            outcome.warningMessage=L"部分共享设置、缓存或正在运行的卸载器已保留。关闭后若未重装，请核对安装目录。\n"+selected;
+                            outcome.warningMessage=L"Se conservaron ajustes compartidos, caché o el desinstalador en uso.\n"+selected;
                         }
                         outcome.ok = true;
                         return outcome;
                     }
                     outcome.ok = false;
                     if (code==4) {
-                        outcome.warningMessage=L"授权账号或原卸载会话无法核对，未操作不同账号或其他安装。";
+                        outcome.warningMessage=L"No se pudo verificar la cuenta o sesión original de desinstalación.";
                         return outcome;
                     }
-                    outcome.warningMessage = L"管理员提权卸载未能完全清理部分组件（错误码 " + std::to_wstring(code) +
-                                             L"）。请核对目标程序是否已关闭及安装目录权限。";
+                    outcome.warningMessage = L"La desinstalación elevada no pudo limpiar todos los componentes (código " + std::to_wstring(code) +
+                                             L"). Revisa si la app sigue abierta y los permisos de la carpeta.";
                     return outcome;
                 }
                 if (GetLastError() == ERROR_CANCELLED) {
                     outcome.ok = false;
                     outcome.warningMessage =
-                        L"检测到受保护安装目录或高权计划任务需要管理员权限移除，您取消了 UAC 授权提示。";
+                        L"Se requieren permisos de administrador para eliminar la carpeta o tarea programada; cancelaste el aviso UAC.";
                     return outcome;
                 }
             }
             outcome.ok=false;
-            outcome.warningMessage=L"无法确认卸载助手已启动，未继续处理安装目录。";
+            outcome.warningMessage=L"No se pudo confirmar el inicio del asistente de desinstalación.";
             return outcome;
         }
 
@@ -1502,31 +1502,31 @@ int RunUninstall(HINSTANCE hInst, bool silent, bool cliCleanCache, bool isElevat
         if (exclusive && cleanCache && failedFiles.empty()) {
             const auto local=QueryKnownFolderNoCreate(FOLDERID_LocalAppData);
             if(local.empty() || !local_cache::Clean(std::filesystem::path(local)/L"MacDock",selected)) {
-                outcome.warningMessage=L"部分可再生成的缓存无法确认或正在使用，已保留。个人配置与历史未清理。";
+                outcome.warningMessage=L"Parte de la caché en uso se conservó. Tus ajustes e historial siguen intactos.";
             }
         }
         if (hasLegacy) {
-            outcome.warningMessage=L"同目录还有旧版安装登记。仅处理本次组件，包括共用的主程序；"
-                                   L"旧版卸载器、旧版登记和共享设置未动。请先核对目录，勿直接运行旧版卸载器。";
+            outcome.warningMessage=L"Hay otro registro anterior en la misma carpeta. Solo se procesaron los componentes actuales; "
+                                   L"los registros y ajustes compartidos anteriores se conservaron.";
         } else if (!exclusive) {
-            outcome.warningMessage=L"可能存在其他安装或运行中的实例。本次仅处理所选目录和登记，"
-                                   L"已保留共享的开机项、快捷方式、缓存和桌面状态。";
+            outcome.warningMessage=L"Puede haber otra instalación en uso. Solo se procesó esta carpeta "
+                                   L"y se conservaron los accesos directos e inicio automático compartidos.";
         }
 
         if (selfMatchedOldUninst && failedFiles.empty()) {
             // Do not queue a name-based delete for a still-running uninstaller:
             // that pathname may already belong to a new install after restart.
             if (!outcome.warningMessage.empty()) outcome.warningMessage+=L"\n";
-            outcome.warningMessage+=L"保留了正在运行的 MacDock-Uninstall.exe。关闭后若未重装，可手动移除该文件。\n"+selected;
+            outcome.warningMessage+=L"Se conservó MacDock-Uninstall.exe mientras estaba en ejecución.\n"+selected;
         }
 
         if (!failedFiles.empty() || !taskCleaned || !linksCleaned) {
             outcome.ok = false;
             std::wstring msg=outcome.warningMessage;
             if(!msg.empty()) msg+=L"\n";
-            msg+=L"以下项目归属不明或未能完全清理，请核对文件占用或目录权限：\n";
-            if(!linksCleaned) msg+=L"• 桌面或开始菜单快捷方式\n";
-            if (!taskCleaned) msg += L"• 开机计划任务 MacDockAutoStart（可能需要管理员权限删除）\n";
+            msg+=L"No se pudieron limpiar los siguientes elementos (revisa permisos o uso):\n";
+            if(!linksCleaned) msg+=L"• Accesos directos del escritorio o menú Inicio\n";
+            if (!taskCleaned) msg += L"• Tarea programada MacDockAutoStart (puede requerir administrador)\n";
             for (size_t i = 0; i < failedFiles.size() && i < 3; ++i) {
                 msg += L"• " + failedFiles[i] + L"\n";
             }
@@ -1551,11 +1551,11 @@ std::wstring FormatFreeSpaceLabel(const std::wstring& dirPath, bool& outInvalid)
     std::wstring probe = TrimPathQuotes(dirPath);
     if (!probe.empty() && !IsValidLocalInstallPathFormat(probe)) {
         outInvalid = true;
-        return L"⚠ 仅支持本地磁盘绝对路径（例如 D:\\MacDock），不支持相对路径或网络 UNC 路径";
+        return L"⚠ Solo se admiten rutas locales absolutas (ej. D:\\MacDock)";
     }
     if (!probe.empty() && IsForbiddenSystemInstallDir(NormalizeDirPathForCompare(probe))) {
         outInvalid = true;
-        return L"⚠ 出于系统安全保护，禁止安装到 Windows / System32 系统目录";
+        return L"⚠ Por seguridad no se permite instalar en Windows / System32";
     }
     if (probe.size() >= 2 && probe[1] == L':') {
         const std::wstring root = probe.substr(0, 2) + L"\\";
@@ -1566,34 +1566,34 @@ std::wstring FormatFreeSpaceLabel(const std::wstring& dirPath, bool& outInvalid)
             outInvalid = low; // Warning only. Extraction verifies actual write success.
             wchar_t buf[160]{};
             if (freeMiB < 1024.0) {
-                swprintf_s(buf, L"目标盘 (%s) 可用 %.0f MiB · %s", probe.substr(0, 2).c_str(),
-                           freeMiB, low ? L"空间偏少，请先释放空间" : L"升级需额外临时空间");
+                swprintf_s(buf, L"Disco (%s): %.0f MiB libres · %s", probe.substr(0, 2).c_str(),
+                           freeMiB, low ? L"Poco espacio disponible" : L"Espacio temporal adicional necesario");
             } else {
-                swprintf_s(buf, L"目标盘 (%s) 可用 %.1f GiB · 升级需额外临时空间",
+                swprintf_s(buf, L"Disco (%s): %.1f GiB libres · Espacio temporal adicional necesario",
                            probe.substr(0, 2).c_str(), freeMiB / 1024.0);
             }
             return buf;
         }
     }
     outInvalid = true;
-    return L"可用空间未知，请核对本地目录及临时空间。";
+    return L"Espacio disponible desconocido. Verifica la carpeta local.";
 }
 
 bool ValidateAndNormalizeInstallDir(const std::wstring& rawDir, std::wstring& outNormalized, std::wstring& outReason) {
     outNormalized.clear();
     outReason.clear();
     if (!IsValidLocalInstallPathFormat(rawDir)) {
-        outReason = L"请输入有效的本地磁盘安装路径（例如 D:\\MacDock），不支持相对路径或网络 UNC 路径。";
+        outReason = L"Ingresa una ruta local válida (ej. D:\\MacDock). No se admiten rutas relativas ni UNC.";
         return false;
     }
     std::wstring chosen = NormalizeDirPathForCompare(rawDir);
     if (IsForbiddenSystemInstallDir(chosen)) {
-        outReason = L"出于系统安全保护，禁止将 MacDock 安装到 Windows / System32 / SysWOW64 系统目录中。";
+        outReason = L"Por seguridad no se puede instalar en Windows / System32 / SysWOW64.";
         return false;
     }
     chosen = EnsureSafeInstallSubdir(chosen);
     if (chosen.empty() || !IsValidLocalInstallPathFormat(chosen) || IsForbiddenSystemInstallDir(chosen)) {
-        outReason = L"所选位置或 MacDock 子目录已有其他内容、存在重定向或无法核对。请使用空白本地目录或原 MacDock 安装目录。";
+        outReason = L"La carpeta elegida contiene otros archivos o redirecciones. Elige una carpeta local vacía o la instalación previa de MacDock.";
         return false;
     }
     outNormalized = std::move(chosen);
@@ -1611,7 +1611,7 @@ bool PickInstallFolderDialog(HWND owner, std::wstring& ioPath, std::wstring& out
     DWORD opts = 0;
     dlg->GetOptions(&opts);
     dlg->SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
-    const std::wstring dlgTitle = std::wstring(L"选择 MacDock v") + kVersion + L" 安装目录";
+    const std::wstring dlgTitle = std::wstring(L"Seleccionar carpeta de instalación de MacDock v") + kVersion;
     dlg->SetTitle(dlgTitle.c_str());
 
     bool ok = false;
@@ -1625,12 +1625,12 @@ bool PickInstallFolderDialog(HWND owner, std::wstring& ioPath, std::wstring& out
                 if (!chosen.empty()) {
                     const std::wstring norm = NormalizeDirPathForCompare(chosen);
                     if (!IsValidLocalInstallPathFormat(chosen)) {
-                        outWarn = L"仅支持安装至本地磁盘路径（例如 D:\\MacDock），不支持网络 UNC 或相对路径。";
+                        outWarn = L"Solo se admiten rutas locales (ej. D:\\MacDock), no rutas UNC ni relativas.";
                     } else if (IsForbiddenSystemInstallDir(norm)) {
-                        outWarn = L"出于系统安全保护，禁止安装到 Windows / System32 系统目录，请改选其他目录。";
+                        outWarn = L"Por seguridad no se puede instalar en Windows / System32.";
                     } else {
                         auto target=EnsureSafeInstallSubdir(norm,true);
-                        if (target.empty()) outWarn = L"该位置或 MacDock 子目录已被其他内容占用、重定向或无法核对。请选择空白本地目录。";
+                        if (target.empty()) outWarn = L"Esta ubicación está ocupada o redirigida. Elige una carpeta local vacía.";
                         else { ioPath=std::move(target);ok=true; }
                     }
                 }
@@ -1729,7 +1729,7 @@ bool RunElevatedInstallHelper(const flagship_ui::InstallRequest& req, const std:
                               std::wstring& outErr, std::wstring& outWarning,bool& helperPending) {
     wchar_t selfPath[MAX_PATH * 2]{};
     if (GetModuleFileNameW(nullptr, selfPath, ARRAYSIZE(selfPath)) == 0) {
-        outErr = L"无法定位安装程序自身路径以请求管理员授权。";
+        outErr = L"No se pudo obtener la ruta del instalador para elevar permisos.";
         return false;
     }
 
@@ -1739,7 +1739,7 @@ bool RunElevatedInstallHelper(const flagship_ui::InstallRequest& req, const std:
                                      sizeof(SetupProgressShared), BuildSetupProgressMapName(progHostPid).c_str());
     if (hMap && GetLastError()==ERROR_ALREADY_EXISTS) {
         CloseHandle(hMap);
-        outErr=L"已有同一安装会话的进度通道，请确认先前安装已结束。";
+        outErr=L"Ya hay otra instalación activa en curso.";
         return false;
     }
     SetupProgressShared* shm =
@@ -1770,8 +1770,8 @@ bool RunElevatedInstallHelper(const flagship_ui::InstallRequest& req, const std:
         if (shm) UnmapViewOfFile(shm);
         if (hMap) CloseHandle(hMap);
         outErr = (err == ERROR_CANCELLED)
-                     ? L"该目录或旧版高权组件需要管理员授权才能写入，您取消了 UAC 授权提示（也可改选默认用户目录免授权安装）。"
-                     : L"无法启动管理员授权安装子进程。";
+                     ? L"Esta carpeta requiere permisos de administrador; cancelaste el aviso UAC."
+                     : L"No se pudo iniciar el asistente de instalación con permisos de administrador.";
         return false;
     }
 
@@ -1803,12 +1803,12 @@ bool RunElevatedInstallHelper(const flagship_ui::InstallRequest& req, const std:
             if (shm) UnmapViewOfFile(shm);
             if (hMap) CloseHandle(hMap);
             CloseHandle(sei.hProcess);
-            outErr=L"安装助手尚未确认退出。请等待其完成并检查版本，切勿再次安装。";
+            outErr=L"El asistente aún no termina. Espera antes de volver a instalar.";
             return false;
         }
         if (!slowNoticeShown && onProgress && GetTickCount64() - lastUpdate >= 180000ULL) {
             const int pct = shm ? std::clamp(static_cast<int>(InterlockedCompareExchange(&shm->pct, 0, 0)), 1, 99) : 16;
-            onProgress(pct, L"安装时间较长，请检查系统提示并等待文件处理完成，勿重复安装。");
+            onProgress(pct, L"La instalación está tardando más de lo normal. Espera a que termine.");
             slowNoticeShown = true;
         }
     }
@@ -1832,21 +1832,21 @@ bool RunElevatedInstallHelper(const flagship_ui::InstallRequest& req, const std:
 
     if (exitCode != 0) {
         if (exitCode==4) {
-            outErr=L"无法核对授权账号和原安装会话。请用同一账号授权，或改选无需提权的用户目录。";
+            outErr=L"No se pudo verificar la cuenta autorizada o la sesión de instalación.";
             return false;
         }
         outErr = childErr.empty()
-                     ? (L"管理员提权安装子进程未能完成文件部署（错误码 " + std::to_wstring(exitCode) + L"）。")
+                     ? (L"El asistente elevado no completó la instalación (código " + std::to_wstring(exitCode) + L").")
                      : childErr;
         return false;
     }
     if (!package_version::MatchesFile(normInstallDir+L"\\MacDock.exe",kVersion) ||
         !package_version::MatchesFile(normInstallDir+L"\\MacDock-Uninstall.exe",kVersion) ||
         !package_version::MatchesFile(normInstallDir+L"\\tools\\DynamicIsland\\MacDockIsland.exe",kVersion)) {
-        outErr=L"安装助手返回后，所选目录的组件版本未通过复核，未启动客户端。";
+        outErr=L"Los componentes instalados no pasaron la verificación de versión.";
         return false;
     }
-    if(!receipt) outWarning=L"助手返回成功，组件已核对，但缺少安装回执，请复核快捷方式和开机设置。";
+    if(!receipt) outWarning=L"Instalación verificada, pero falta el recibo; revisa accesos directos e inicio automático.";
     return true;
 }
 
@@ -1902,7 +1902,7 @@ flagship_ui::InstallOutcome ExecuteFullInstall(HINSTANCE hInst, const flagship_u
         return failOut(pathErr);
     }
     if (!upgrade_guard::SamePath(req.installDir,installDir))
-        return failOut(L"确认后安装位置发生变化，未自动改到其他目录。请重新选择安装位置。");
+        return failOut(L"La carpeta de instalación cambió después de confirmar. Vuelve a seleccionarla.");
 
     const std::wstring targetExe = (std::filesystem::path(installDir) / L"MacDock.exe").lexically_normal().wstring();
     const std::wstring uninstallerExe =
@@ -1912,16 +1912,16 @@ flagship_ui::InstallOutcome ExecuteFullInstall(HINSTANCE hInst, const flagship_u
     bool keepShared=false;
     const auto* chosenKey=ChooseRegistration(installDir,keepShared);
     if (!chosenKey) {
-        return failOut(L"无法核实唯一可用的卸载登记。请核对当前用户的安装权限，选择原安装目录升级，"
-                       L"或使用便携版。未替换程序文件。");
+        return failOut(L"No se pudo verificar el registro de desinstalación. Revisa permisos o usa la versión portable."
+                       L" No se reemplazaron archivos.");
     }
     if (allowOnDemandElevation && NeedsAdminElevationForInstall(installDir)) {
-        report(16, L"正在请求管理员权限以写入受保护目录或迁移旧版组件…");
+        report(16, L"Solicitando permisos de administrador…");
         std::wstring elevErr;
         if (!RunElevatedInstallHelper(req, installDir, parentPid, onProgress, elevErr, out.warningMessage,out.helperPending)) {
             return failOut(elevErr);
         }
-        report(100, out.warningMessage.empty() ? L"安装与版本校验已完成。" : L"程序文件已部署，部分项目需核对。");
+        report(100, out.warningMessage.empty() ? L"Instalación y verificación completadas." : L"Archivos instalados; algunos elementos requieren revisión.");
         out.ok = true;
         out.finalInstallDir = installDir;
         out.targetExe = targetExe;
@@ -1931,23 +1931,23 @@ flagship_ui::InstallOutcome ExecuteFullInstall(HINSTANCE hInst, const flagship_u
     std::wstring extractErr;
     if (!ExtractPayloadArchive(hInst, installDir, extractErr, parentPid, report)) {
         return failOut(extractErr.empty()
-                           ? L"无法完成覆盖安装，请确认磁盘空间充足或检查安全软件拦截后重试。"
+                           ? L"No se pudo completar la instalación. Revisa espacio en disco o antivirus."
                            : extractErr);
     }
 
     if (!extractErr.empty()) out.warningMessage+=extractErr;
-    report(89, L"正在校验独立轻量卸载组件…");
+    report(89, L"Verificando desinstalador…");
     if (GetFileAttributesW(uninstallerExe.c_str()) == INVALID_FILE_ATTRIBUTES) {
-        return failOut(L"目标目录缺少轻量卸载组件 MacDock-Uninstall.exe");
+        return failOut(L"Falta el desinstalador MacDock-Uninstall.exe en la carpeta destino");
     }
 
-    const auto* displayName=chosenKey==kUninstallKey ? L"MacDock" : L"MacDock（第二安装目录）";
+    const auto* displayName=chosenKey==kUninstallKey ? L"MacDock v2" : L"MacDock v2 (segunda carpeta)";
     // The directory scan may take time. Re-check after it, not before it;
     // write the ownership and metadata before calling shortcut/task helpers.
     const DWORD actualEstimatedSizeKb = ComputeDirectorySizeKb(installDir);
     bool stillShared=false;
     if (ChooseRegistration(installDir,stillShared)!=chosenKey) {
-        out.warningMessage+=L"部署期间安装登记有变化。未覆盖登记、快捷方式或开机项，请核对后在原目录重试。";
+        out.warningMessage+=L"El registro cambió durante el despliegue; no se sobrescribieron accesos directos ni inicio automático.";
     } else {
         WriteRegString(HKEY_CURRENT_USER, chosenKey, L"InstallLocation", installDir);
         if (upgrade_guard::SamePath(ReadRegStr(HKEY_CURRENT_USER,chosenKey,L"InstallLocation"),installDir)) {
@@ -1963,19 +1963,19 @@ flagship_ui::InstallOutcome ExecuteFullInstall(HINSTANCE hInst, const flagship_u
         }
         keepShared=keepShared||stillShared;
         if (keepShared) {
-            out.warningMessage+=L"可能存在其他安装。已保留原来的快捷方式、开机项和默认目录。请核对安装路径后手动启动。";
+            out.warningMessage+=L"Puede haber otra instalación. Se conservaron los accesos directos e inicio automático originales.";
         }
         const bool mayUpdateShared=!keepShared &&
             upgrade_guard::SamePath(ReadRegStr(HKEY_CURRENT_USER,chosenKey,L"InstallLocation"),installDir);
         if (req.createShortcuts && mayUpdateShared) {
-            report(92, L"正在创建桌面与开始菜单快捷方式…");
+            report(92, L"Creando accesos directos…");
             const std::wstring desktopDir = KnownFolder(FOLDERID_Desktop);
-            const std::wstring lnkDesc = std::wstring(L"MacDock v") + kVersion + L" - iOS 液态玻璃原生 macOS 桌面套件";
+            const std::wstring lnkDesc = std::wstring(L"MacDock v") + kVersion + L" - Dock estilo macOS con Liquid Glass";
             const std::wstring programsDir = KnownFolder(FOLDERID_Programs);
             if (desktopDir.empty() || !CreateShortcut(desktopDir + L"\\MacDock.lnk", targetExe, lnkDesc.c_str()))
-                out.warningMessage += L"桌面快捷方式未创建。";
+                out.warningMessage += L"No se creó el acceso directo del escritorio.";
             if (programsDir.empty() || !CreateShortcut(programsDir + L"\\MacDock.lnk", targetExe, lnkDesc.c_str()))
-                out.warningMessage += L"开始菜单快捷方式未创建。";
+                out.warningMessage += L"No se creó el acceso directo del menú Inicio.";
             if (!desktopDir.empty()) {
                 SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATHW | SHCNF_FLUSHNOWAIT, desktopDir.c_str(), nullptr);
             }
@@ -1984,9 +1984,9 @@ flagship_ui::InstallOutcome ExecuteFullInstall(HINSTANCE hInst, const flagship_u
             }
         }
 
-        report(95, L"正在配置开机零延迟计划任务与系统注册表…");
+        report(95, L"Configurando tarea programada e inicio automático…");
         if (mayUpdateShared && !req.keepStartup && !ConfigureScheduledAutoStart(targetExe, req.autoStart)) {
-            out.warningMessage += L"请核对开机自启设置。";
+            out.warningMessage += L"Revisa la configuración de inicio automático.";
         }
 
         // 持久记住用户选择的安装目录（卸载时不清理此项，确保卸载后重新安装仍默认回到原目录并无缝衔接原配置）
@@ -2002,7 +2002,7 @@ flagship_ui::InstallOutcome ExecuteFullInstall(HINSTANCE hInst, const flagship_u
             ReadRegDword(HKEY_CURRENT_USER,chosenKey,L"EstimatedSize")!=actualEstimatedSizeKb ||
             ReadRegDword(HKEY_CURRENT_USER,chosenKey,L"NoModify")!=1 ||
             ReadRegDword(HKEY_CURRENT_USER,chosenKey,L"NoRepair")!=1) {
-            out.warningMessage+=L"程序文件已部署，但未能核实全部安装登记。请核对卸载入口、版本、位置和当前用户权限。";
+            out.warningMessage+=L"Archivos desplegados, pero no se pudo verificar todo el registro de instalación.";
         }
     }
 
@@ -2011,7 +2011,7 @@ flagship_ui::InstallOutcome ExecuteFullInstall(HINSTANCE hInst, const flagship_u
         InterlockedExchange(&shmOut->ok, 1);
         InterlockedExchange(&shmOut->done, 1);
     }
-    report(100, out.warningMessage.empty() ? L"安装与版本校验已完成。" : L"程序文件已部署，部分项目需核对。");
+    report(100, out.warningMessage.empty() ? L"Instalación y verificación completadas." : L"Archivos instalados; algunos elementos requieren revisión.");
     out.ok = true;
     out.finalInstallDir = installDir;
     out.targetExe = targetExe;
@@ -2158,7 +2158,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         // user feedback. A helper reports back through its initiating setup.
 #ifndef MACDOCK_UNINSTALLER_ONLY
         if (!cli.silent && cli.notifyUpgrade && !cli.uninstall && !cli.elevatedHelper) {
-            MessageBoxW(nullptr,why,L"MacDock 升级未开始",MB_OK | MB_ICONWARNING);
+            MessageBoxW(nullptr,why,L"Actualización de MacDock no iniciada",MB_OK | MB_ICONWARNING);
         }
 #else
         (void)why;
@@ -2167,11 +2167,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         return code;
     };
     if (!cli.valid) {
-        return rejectBeforeInstall(2,L"升级参数缺失或冲突。请核对原程序目录后重试。");
+        return rejectBeforeInstall(2,L"Faltan parámetros de actualización o hay conflicto.");
     }
     const bool silent = cli.silent;
     if (cli.elevatedHelper && (!silent || cli.customDir.empty() || !SameInstallerAccount(cli.progressPid))) {
-        return rejectBeforeInstall(4,L"未能确认发起用户或安装目录。");
+        return rejectBeforeInstall(4,L"No se pudo confirmar el usuario o la carpeta de instalación.");
     }
 
 #ifdef MACDOCK_UNINSTALLER_ONLY
@@ -2204,12 +2204,12 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         std::wstring normCheck, reasonCheck;
         if (!ValidateAndNormalizeInstallDir(req.installDir, normCheck, reasonCheck)) {
             return rejectBeforeInstall(2,reasonCheck.empty()
-                ? L"无法确认当前程序目录。没有执行覆盖安装。" : reasonCheck.c_str());
+                ? L"No se pudo confirmar la carpeta actual. No se ejecutó la actualización." : reasonCheck.c_str());
         }
 
         if ((cli.elevatedHelper || parentPid || notifyUpgrade) &&
             !upgrade_guard::SamePath(req.installDir,normCheck)) {
-            return rejectBeforeInstall(2,L"规范化后的目录与原程序位置不符。没有关闭客户端或切换到其他目录。");
+            return rejectBeforeInstall(2,L"La carpeta normalizada no coincide con la ubicación original.");
         }
         req.installDir=normCheck;
         const auto prefs=upgrade_guard::SilentPreferences(
@@ -2223,8 +2223,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         if (!out.ok) {
             if (notifyUpgrade) {
                 const std::wstring errText =
-                    L"无法完成 MacDock v" + std::wstring(kVersion) + L" 覆盖安装：\n" + out.errorMessage;
-                MessageBoxW(nullptr, errText.c_str(), L"MacDock 安装失败", MB_OK | MB_ICONERROR | MB_TOPMOST);
+                    L"No se pudo completar la instalación de MacDock v" + std::wstring(kVersion) + L":\n" + out.errorMessage;
+                MessageBoxW(nullptr, errText.c_str(), L"Error de instalación de MacDock", MB_OK | MB_ICONERROR | MB_TOPMOST);
             }
             CoUninitialize();
             return (!cli.elevatedHelper && out.helperPending)
@@ -2237,15 +2237,15 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
         if (mayLaunch) launchRequested=TryLaunchInstalled(out,notifyUpgrade,1500);
 
         if (notifyUpgrade) {
-            std::wstring msg = std::wstring(L"已安装 MacDock v") + kVersion + L"。";
+            std::wstring msg = std::wstring(L"MacDock v") + kVersion + L" instalado.";
             if (req.launchAfter) {
-                if (!mayLaunch) msg += L"部分项目需复核，未自动启动。";
-                else if (launchRequested) msg += L"已发出启动请求。";
+                if (!mayLaunch) msg += L"Algunos elementos requieren revisión; no se inició automáticamente.";
+                else if (launchRequested) msg += L"Solicitud de inicio enviada.";
                 else msg += out.launchIssue;
             }
             if (!out.warningMessage.empty()) msg += L"\n" + out.warningMessage;
-            msg += L"\n安装目录 " + out.finalInstallDir;
-            const std::wstring upgCap = std::wstring(L"MacDock v") + kVersion + L" 安装完成";
+            msg += L"\nCarpeta: " + out.finalInstallDir;
+            const std::wstring upgCap = std::wstring(L"MacDock v") + kVersion + L" instalado";
             ShowAutoClosePrompt(msg, upgCap, (!out.warningMessage.empty() || (req.launchAfter && !launchRequested))
                                                  ? 9000 : 3500);
         }

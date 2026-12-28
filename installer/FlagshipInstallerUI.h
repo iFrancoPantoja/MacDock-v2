@@ -282,7 +282,7 @@ public:
         m_origin={x,y};
         UpdateMotionPreference();
 
-        const std::wstring title = L"MacDock v" + m_cfg.version + L" 内部候选安装程序";
+        const std::wstring title = L"Instalador de MacDock v" + m_cfg.version;
         m_hwnd = CreateWindowExW(WS_EX_APPWINDOW, wc.lpszClassName, title.c_str(),
                                  WS_POPUP | WS_MINIMIZEBOX | WS_SYSMENU | WS_CLIPCHILDREN, x, y, pxW, pxH, nullptr,
                                  nullptr, m_cfg.hInst, this);
@@ -483,7 +483,7 @@ private:
         if (m_cfg.onFormatSpace) {
             m_spaceText = m_cfg.onFormatSpace(m_installDir, m_spaceInvalid);
         } else {
-            m_spaceText = L"请核对本地目录，升级时需额外临时空间";
+            m_spaceText = L"Verifica la carpeta local (se requiere espacio temporal adicional)";
         }
     }
 
@@ -553,7 +553,7 @@ private:
         std::wstring normalizedDir = m_installDir;
         std::wstring reason;
         if (m_cfg.onValidatePath && !m_cfg.onValidatePath(m_installDir, normalizedDir, reason)) {
-            m_pathWarning = reason.empty() ? L"安装目录无效，请重新选择本地磁盘目录。" : reason;
+            m_pathWarning = reason.empty() ? L"Carpeta de instalación no válida. Elige una carpeta local." : reason;
             if (!m_customExpanded) {
                 SetDrawer(true);
             }
@@ -571,7 +571,7 @@ private:
         m_spaceCheckAt=0;
         m_targetPct = 4.0f;
         m_displayPct = 0.0f;
-        m_stageText = L"正在检查安装目录…";
+        m_stageText = L"Comprobando carpeta de instalación…";
         m_slideIndex = 0;
         m_slideElapsed = 0.0f;
         m_installStartTick = GetTickCount64();
@@ -602,13 +602,13 @@ private:
             // 预览模式：丝滑演示全部安装阶段与轮播动画，绝不修改本机磁盘！
             m_worker = std::thread([this, req, notifyHwnd]() {
                 const std::pair<int, const wchar_t*> kDemoSteps[] = {
-                    {12, L"正在检查系统环境并准备无损升级…"},
-                    {28, L"正在解压程序坞与渲染组件…"},
-                    {48, L"正在部署贴顶灵动岛与 Finder 增强套件…"},
-                    {68, L"正在部署 44 款 4K 动态壁纸与双生态镜像引擎…"},
-                    {86, L"正在校验核心文件版本号与完整性…"},
-                    {95, L"正在配置开机零延迟计划任务与快捷方式…"},
-                    {100, L"安装校验通过，即将就绪…"},
+                    {12, L"Comprobando el sistema y preparando la actualización…"},
+                    {28, L"Extrayendo el Dock y componentes de renderizado…"},
+                    {48, L"Desplegando Dynamic Island y barra superior…"},
+                    {68, L"Desplegando recursos y motores de espejo…"},
+                    {86, L"Verificando versión e integridad de los archivos…"},
+                    {95, L"Configurando inicio automático y accesos directos…"},
+                    {100, L"Verificación completada. Casi listo…"},
                 };
                 for (const auto& s : kDemoSteps) {
                     if (m_closing.load()) return;
@@ -650,7 +650,7 @@ private:
             } catch (...) {
                 out.ok = false;
                 if (out.errorMessage.empty()) {
-                    out.errorMessage = L"安装过程遇到意外异常，请确认目标目录权限与磁盘空间后重试。";
+                    out.errorMessage = L"Error inesperado durante la instalación. Revisa permisos y espacio en disco.";
                 }
             }
             {
@@ -662,7 +662,7 @@ private:
         });
         } catch (...) {
             m_outcome={};
-            m_outcome.errorMessage=L"无法创建安装工作线程，未开始安装。";
+            m_outcome.errorMessage=L"No se pudo crear el hilo de instalación.";
             m_stage=UiStage::Failed;
             m_exitCode=1;
         }
@@ -675,7 +675,7 @@ private:
             m_outcome.launchRequested || m_outcome.launchUnconfirmed || !m_outcome.ok) return;
         m_outcome.autoLaunchPending=false;
         if (!m_cfg.onLaunchApp || m_outcome.targetExe.empty()) {
-            m_outcome.launchIssue=L"启动入口不可用，未提交启动请求。请核对安装目录。";
+            m_outcome.launchIssue=L"El ejecutable no está disponible. Revisa la carpeta de instalación.";
             InvalidateRect(m_hwnd,nullptr,FALSE);
             return;
         }
@@ -693,11 +693,11 @@ private:
                     out.launchIssue.clear();
                     if (m_cfg.onLaunchApp(out,automatic)) out.launchRequested=true;
                     if (!out.launchRequested && out.launchIssue.empty())
-                        out.launchIssue=L"未能发出启动请求。请核对权限和安装目录。";
+                        out.launchIssue=L"No se pudo iniciar la aplicación. Revisa permisos y carpeta de instalación.";
                 } catch (...) {
                     // Unknown submission: never permit another launch from this page.
                     out.launchUnconfirmed=true;
-                    out.launchIssue=L"未能核实启动请求。请先核对已运行的程序，勿重复启动。";
+                    out.launchIssue=L"No se pudo confirmar el inicio. Revisa si MacDock ya está ejecutándose.";
                 }
                 {
                     std::lock_guard<std::mutex> lk(m_progressMu);
@@ -708,7 +708,7 @@ private:
             });
         } catch (...) {
             m_launchInFlight=false;
-            m_outcome.launchIssue=L"未能创建启动任务，未提交启动请求。可稍后重试。";
+            m_outcome.launchIssue=L"No se pudo crear la tarea de inicio. Inténtalo más tarde.";
         }
     }
 
@@ -747,7 +747,7 @@ private:
             m_resultReady=false;
             if (m_outcome.ok) {
                 m_targetPct = 100.0f;
-                m_stageText = L"部署与版本验收完成，即将就绪…";
+                m_stageText = L"Despliegue y verificación completados…";
                 m_finishPending = m_haveTimer;
                 m_finishDelay = 0.0f;
                 if (!m_haveTimer) {
@@ -969,8 +969,8 @@ private:
         if (!m_cfg.previousVersion.empty()) {
             const bool sameVer = (m_cfg.previousVersion == m_cfg.version);
             const std::wstring upgBadge = sameVer
-                                              ? (L"已安装 v" + m_cfg.previousVersion + L" · 覆盖修复安装")
-                                              : (L"已检测到 v" + m_cfg.previousVersion + L" · 安装前核对版本");
+                                              ? (L"Instalado v" + m_cfg.previousVersion + L" · Reinstalación/reparación")
+                                              : (L"Detectado v" + m_cfg.previousVersion + L" · Verificación previa");
             const D2D1_RECT_F upgRc = D2D1::RectF(164.0f, 16.0f, 368.0f, 35.0f);
             DrawGlassPill(upgRc, 9.5f, Rgba(16, 185, 129, 0.20f), Rgba(6, 182, 212, 0.14f),
                           Rgba(110, 231, 183, 0.46f), Rgba(34, 211, 238, 0.26f), 1.0f);
@@ -1103,12 +1103,12 @@ private:
         // 主标题 & 副标题
         DrawTextCenter(L"MacDock", m_fmtHeroTitle, D2D1::RectF(40.0f, 192.0f, W - 40.0f, 234.0f),
                        Rgba(248, 251, 255, 0.99f));
-        const std::wstring sub = L"内部测试候选（未签名），请勿覆盖日用版";
+        const std::wstring sub = L"Edición personal en español · Liquid Glass";
         DrawTextCenter(sub, m_fmtHeroSub, D2D1::RectF(40.0f, 236.0f, W - 40.0f, 258.0f),
                        Rgba(186, 204, 232, 0.92f));
 
         // 3 枚极简微玻璃亮点胶囊
-        const wchar_t* chips[3] = {L"液态玻璃外观", L"空闲时降频", L"保留已有配置"};
+        const wchar_t* chips[3] = {L"Liquid Glass", L"Bajo consumo", L"Conserva ajustes"};
         const float chipW = 148.0f;
         const float chipGap = 12.0f;
         const float startX = cx - (chipW * 3.0f + chipGap * 2.0f) * 0.5f;
@@ -1121,11 +1121,11 @@ private:
         }
 
         // 居中大号 Apple 光学液态玻璃主安装按钮
-        std::wstring primaryLabel = L"立即安装";
+        std::wstring primaryLabel = L"Instalar ahora";
         if (!m_cfg.previousVersion.empty()) {
             primaryLabel = (m_cfg.previousVersion == m_cfg.version)
-                               ? (L"覆盖安装 / 修复 v" + m_cfg.version)
-                               : (L"安装 v" + m_cfg.version);
+                               ? (L"Reparar / reinstalar v" + m_cfg.version)
+                               : (L"Instalar v" + m_cfg.version);
         }
         const D2D1_RECT_F btnRc = D2D1::RectF(cx - 134.0f, 324.0f, cx + 134.0f, 376.0f);
         DrawPrimaryLiquidButton(HitId::BtnPrimary, btnRc, primaryLabel, m_agreed, false);
@@ -1134,7 +1134,7 @@ private:
         const float barY = 414.0f;
         const float shakeX = (m_agreeShake > 0.0f) ? std::sin(m_agreeShake * 28.0f) * 5.0f : 0.0f;
         DrawCheckbox(HitId::ChkAgree, 36.0f + shakeX, barY, m_agreed,
-                     L"已阅读并同意", L"《MacDock 用户许可协议》", HitId::LinkLicense);
+                     L"He leído y acepto la", L"«Licencia de MacDock v2»", HitId::LinkLicense);
 
         const D2D1_RECT_F customRc = D2D1::RectF(W - 154.0f, barY - 5.0f, W - 32.0f, barY + 25.0f);
         const bool cusHov = (m_hoverHit == HitId::BtnToggleCustom);
@@ -1143,7 +1143,7 @@ private:
                       Rgba(255, 255, 255, cusHov ? 0.07f : 0.02f),
                       Rgba(255, 255, 255, cusHov ? 0.36f : 0.16f),
                       Rgba(125, 211, 252, 0.10f), 1.0f);
-        DrawTextCenter(m_customExpanded ? L"自定义安装 ▴" : L"自定义安装 ▾", m_fmtSmallCenter, customRc,
+        DrawTextCenter(m_customExpanded ? L"Personalizar ▴" : L"Personalizar ▾", m_fmtSmallCenter, customRc,
                        Rgba(220, 234, 255, cusHov ? 1.0f : 0.88f));
         m_hits.push_back({HitId::BtnToggleCustom, customRc});
 
@@ -1155,7 +1155,7 @@ private:
                           Rgba(255, 255, 255, 0.065f * a), Rgba(15, 23, 42, 0.32f * a),
                           Rgba(255, 255, 255, 0.18f * a), Rgba(56, 189, 248, 0.12f * a), 1.0f);
 
-            DrawTextCenter(L"安装路径", m_fmtBodyBold, D2D1::RectF(48.0f, 468.0f, 140.0f, 488.0f),
+            DrawTextCenter(L"Ruta de instalación", m_fmtBodyBold, D2D1::RectF(48.0f, 468.0f, 140.0f, 488.0f),
                            Rgba(226, 236, 252, 0.92f * a));
 
             // 路径玻璃框（容纳原生深色 EDIT 控件）
@@ -1172,7 +1172,7 @@ private:
                           Rgba(255, 255, 255, (brwHov ? 0.10f : 0.04f) * a),
                           Rgba(255, 255, 255, (brwHov ? 0.48f : 0.24f) * a),
                           Rgba(125, 211, 252, 0.16f * a), 1.0f);
-            DrawTextCenter(L"更改目录…", m_fmtSmallCenter, brwRc, Rgba(236, 244, 255, 0.95f * a));
+            DrawTextCenter(L"Cambiar…", m_fmtSmallCenter, brwRc, Rgba(236, 244, 255, 0.95f * a));
             m_hits.push_back({HitId::BtnBrowse, brwRc});
 
             // 磁盘空间 / 错误提醒行
@@ -1184,9 +1184,9 @@ private:
 
             // 底部 3 枚简洁开关
             if (m_customAnim > 0.7f) {
-                DrawCheckbox(HitId::ChkAutoStart, 48.0f, 559.0f, m_autoStart, m_existingInstall && !m_autoEdited ? L"沿用开机设置" : L"开机自动启动");
-                DrawCheckbox(HitId::ChkShortcuts, 248.0f, 559.0f, m_createShortcuts, m_existingInstall && !m_shortcutsEdited ? L"保留原快捷方式" : L"创建桌面及菜单快捷方式");
-                DrawCheckbox(HitId::ChkLaunchAfter, 486.0f, 559.0f, m_launchAfter, L"安装后自动启动");
+                DrawCheckbox(HitId::ChkAutoStart, 48.0f, 559.0f, m_autoStart, m_existingInstall && !m_autoEdited ? L"Mantener inicio auto" : L"Iniciar con Windows");
+                DrawCheckbox(HitId::ChkShortcuts, 248.0f, 559.0f, m_createShortcuts, m_existingInstall && !m_shortcutsEdited ? L"Mantener accesos" : L"Crear accesos directos");
+                DrawCheckbox(HitId::ChkLaunchAfter, 486.0f, 559.0f, m_launchAfter, L"Iniciar al finalizar");
             }
         }
     }
@@ -1197,23 +1197,23 @@ private:
         DrawGlassPill(card, 18.0f, Rgba(14, 20, 34, 0.92f), Rgba(9, 13, 24, 0.96f),
                       Rgba(255, 255, 255, 0.28f), Rgba(56, 189, 248, 0.16f), 1.15f);
 
-        DrawTextCenter(L"MacDock 软件使用与隐私许可协议", m_fmtSlideTitle,
+        DrawTextCenter(L"Licencia y privacidad de MacDock v2", m_fmtSlideTitle,
                        D2D1::RectF(64.0f, 76.0f, W - 64.0f, 110.0f), Rgba(244, 248, 255, 0.98f));
 
         const std::wstring body =
-            L"1. 软件性质与版权：MacDock 由开发者「爱运动的Cc」基于原生 C++20 / DirectComposition 独立研发，"
-            L"免费提供给个人用户使用，官方唯一在线更新与发布站点为 https://macdock-win.pages.dev。\n\n"
-            L"2. 本地优先与零隐私采集：您的 Dock 布局、小组件便签、文件索引与剪贴板历史均 100% 存储在本地"
-            L"（%APPDATA%\\MacDock），软件绝不上传您的个人文件、密码或剪贴板数据。\n\n"
-            L"3. 安全安装与无痕卸载：本安装程序仅写入您指定的目标目录，不修改系统核心文件；卸载时将自动恢复"
-            L" Windows 原生主副屏任务栏与桌面图标，并安全保留您的历史个人配置以便日后无缝重装。\n\n"
-            L"4. 零后台静默捆绑：本软件绝不包含任何广告弹窗、流氓驱动或第三方捆绑软件。";
+            L"1. Licencia: MacDock v2 es una edición personal en español desarrollada en C++20 / DirectComposition.\n\n"
+            L"Repositorio oficial de actualizaciones: https://github.com/iFrancoPantoja/MacDock-v2\n\n"
+            L"2. Privacidad local: tu configuración, widgets, notas e historial del portapapeles se guardan 100% en tu equipo"
+            L" (%APPDATA%\\MacDockV2). No se recopila ni sube información personal.\n\n"
+            L"3. Instalación segura: solo escribe en la carpeta elegida y no modifica archivos críticos de Windows."
+            L" Al desinstalar se restauran la barra de tareas y los iconos de Windows.\n\n"
+            L"4. Sin software adicional: sin anuncios, controladores extraños ni programas integrados.";
 
         DrawTextCenter(body, m_fmtLicense, D2D1::RectF(68.0f, 124.0f, W - 68.0f, H - 96.0f),
                        Rgba(200, 214, 236, 0.90f));
 
         const D2D1_RECT_F okRc = D2D1::RectF(W * 0.5f - 96.0f, H - 84.0f, W * 0.5f + 96.0f, H - 44.0f);
-        DrawPrimaryLiquidButton(HitId::BtnLicenseClose, okRc, L"我已阅读并同意", true, false);
+        DrawPrimaryLiquidButton(HitId::BtnLicenseClose, okRc, L"Aceptar", true, false);
     }
 
     // ---- Stage 2: Installing 安装进行态（极简 Apple 光学水晶徽标 + 纯物理液态玻璃折射进度条）----
@@ -1232,7 +1232,7 @@ private:
 
         DrawHeroIconBadge(cx, iconCy, 112.0f);
 
-        const std::wstring title = L"正在安装 MacDock v" + m_cfg.version;
+        const std::wstring title = L"Instalando MacDock v" + m_cfg.version;
         DrawTextCenter(title, m_fmtSlideTitle, D2D1::RectF(48.0f, 236.0f, W - 48.0f, 270.0f),
                        Rgba(248, 251, 255, 0.98f));
 
@@ -1285,7 +1285,7 @@ private:
         DrawRadialGlow(fillRight, barY + barH * 0.5f, 18.0f, 13.0f,
                        Rgba(224, 242, 254, 0.76f), Rgba(56, 189, 248, 0.0f));
 
-        DrawTextCenter(L"目标位置：" + m_installDir, m_fmtSmallCenter,
+        DrawTextCenter(L"Destino: " + m_installDir, m_fmtSmallCenter,
                        D2D1::RectF(barLeft, 366.0f, barRight, 390.0f), Rgba(148, 168, 198, 0.78f));
         (void)H;
     }
@@ -1317,8 +1317,8 @@ private:
         }
 
         const std::wstring doneTitle = !m_outcome.replacing
-                                           ? (L"MacDock v" + m_cfg.version + L" 安装完成")
-                                           : (L"已更新至 MacDock v" + m_cfg.version);
+                                           ? (L"MacDock v" + m_cfg.version + L" instalado")
+                                           : (L"Actualizado a MacDock v" + m_cfg.version);
         DrawTextCenter(doneTitle, m_fmtSlideTitle, D2D1::RectF(40.0f, 190.0f, W - 40.0f, 224.0f),
                        Rgba(248, 251, 255, 0.98f));
 
@@ -1326,16 +1326,16 @@ private:
         const D2D1_RECT_F infoCard = D2D1::RectF(74.0f, 238.0f, W - 74.0f, 322.0f);
         DrawGlassPill(infoCard, 16.0f, Rgba(255, 255, 255, 0.07f), Rgba(15, 23, 42, 0.34f),
                       Rgba(255, 255, 255, 0.22f), Rgba(16, 185, 129, 0.18f), 1.0f);
-        DrawTextCenter(L"安装目录：" + m_outcome.finalInstallDir, m_fmtSmall,
+        DrawTextCenter(L"Carpeta: " + m_outcome.finalInstallDir, m_fmtSmall,
                        D2D1::RectF(infoCard.left + 20.0f, infoCard.top + 14.0f, infoCard.right - 20.0f, infoCard.top + 38.0f),
                        Rgba(214, 230, 252, 0.92f));
-        const std::wstring note = m_cfg.previewMode ? L"预览结束，未改动本机文件。"
-            : m_launchInFlight ? L"正在等待 Windows 响应启动请求，请勿重复启动。"
-            : m_outcome.launchUnconfirmed ? L"启动结果待核实，勿重复启动。点击查看详情。"
-            : !m_outcome.launchIssue.empty() ? L"未启动，请点击查看原因；核实后可重试。"
-            : !m_outcome.warningMessage.empty() ? L"部分项目需要核对，点击这里查看详情。"
-            : m_outcome.launchRequested ? L"已发出启动请求，请等待客户端显示。"
-                                        : L"文件已安装，可从安装目录运行 MacDock.exe。";
+        const std::wstring note = m_cfg.previewMode ? L"Vista previa finalizada sin cambios."
+            : m_launchInFlight ? L"Esperando respuesta de Windows para iniciar…"
+            : m_outcome.launchUnconfirmed ? L"Inicio pendiente de confirmar. Haz clic para ver detalles."
+            : !m_outcome.launchIssue.empty() ? L"No se inició. Haz clic para ver el motivo."
+            : !m_outcome.warningMessage.empty() ? L"Algunos elementos requieren revisión. Haz clic para ver detalles."
+            : m_outcome.launchRequested ? L"Solicitud de inicio enviada."
+                                        : L"Archivos instalados. Puedes abrir MacDock.exe desde la carpeta.";
         if(!m_outcome.warningMessage.empty() || !m_outcome.launchIssue.empty())
             m_hits.push_back({HitId::BtnInstallDetails,infoCard});
         DrawTextCenter(note, m_fmtSmall,
@@ -1345,11 +1345,11 @@ private:
         // 立即体验主按钮 + 完成退出
         const D2D1_RECT_F launchRc = D2D1::RectF(cx - 134.0f, 348.0f, cx + 134.0f, 400.0f);
         DrawPrimaryLiquidButton(HitId::BtnFinishLaunch, launchRc,
-                                m_cfg.previewMode ? L"结束预览" : m_launchInFlight ? L"正在等待系统响应" : (m_outcome.launchRequested || m_outcome.launchUnconfirmed) ? L"完成" : L"立即体验 MacDock", true, true);
+                                m_cfg.previewMode ? L"Cerrar vista previa" : m_launchInFlight ? L"Esperando al sistema" : (m_outcome.launchRequested || m_outcome.launchUnconfirmed) ? L"Finalizar" : L"Abrir MacDock", true, true);
 
         const D2D1_RECT_F closeRc = D2D1::RectF(cx - 104.0f, 412.0f, cx + 104.0f, 438.0f);
         const bool chov = (m_hoverHit == HitId::BtnFinishClose);
-        DrawTextCenter(m_launchInFlight ? L"等待系统响应后可关闭" : (m_outcome.launchRequested || m_outcome.launchUnconfirmed) ? L"关闭窗口" : L"暂不启动，关闭窗口", m_fmtSmallCenter, closeRc,
+        DrawTextCenter(m_launchInFlight ? L"Espera antes de cerrar" : (m_outcome.launchRequested || m_outcome.launchUnconfirmed) ? L"Cerrar" : L"Cerrar sin iniciar", m_fmtSmallCenter, closeRc,
                        Rgba(178, 198, 228, chov ? 0.98f : 0.78f));
         m_hits.push_back({HitId::BtnFinishClose, closeRc});
         (void)H;
@@ -1365,7 +1365,7 @@ private:
         DrawTextCenter(L"!", m_fmtHeroTitle, D2D1::RectF(cx - 42.0f, 86.0f, cx + 42.0f, 170.0f),
                        Rgba(255, 241, 242, 0.98f));
 
-        DrawTextCenter(m_outcome.helperPending ? L"正在等待安装助手" : L"安装未能完成", m_fmtSlideTitle, D2D1::RectF(40.0f, 188.0f, W - 40.0f, 222.0f),
+        DrawTextCenter(m_outcome.helperPending ? L"Esperando al asistente" : L"No se pudo completar la instalación", m_fmtSlideTitle, D2D1::RectF(40.0f, 188.0f, W - 40.0f, 222.0f),
                        Rgba(254, 226, 226, 0.98f));
 
         const D2D1_RECT_F errCard = D2D1::RectF(68.0f, 236.0f, W - 68.0f, 330.0f);
@@ -1373,7 +1373,7 @@ private:
                       Rgba(252, 165, 165, 0.40f), Rgba(239, 68, 68, 0.18f), 1.0f);
         const std::wstring errMsg =
             m_outcome.errorMessage.empty()
-                ? L"请检查磁盘空间和安装目录的写入权限。"
+                ? L"Verifica el espacio en disco y permisos de la carpeta."
                 : m_outcome.errorMessage;
         DrawTextCenter(errMsg, m_fmtBody,
                        D2D1::RectF(errCard.left + 20.0f, errCard.top + 12.0f, errCard.right - 20.0f, errCard.bottom - 12.0f),
@@ -1381,17 +1381,17 @@ private:
 
         if(!m_outcome.errorMessage.empty()) m_hits.push_back({HitId::BtnInstallDetails,errCard});
         if(m_outcome.helperPending) {
-            DrawPrimaryLiquidButton(HitId::BtnFinishClose,D2D1::RectF(cx-106,358,cx+106,404),L"关闭此窗口",true,false);
+            DrawPrimaryLiquidButton(HitId::BtnFinishClose,D2D1::RectF(cx-106,358,cx+106,404),L"Cerrar",true,false);
             return;
         }
         const D2D1_RECT_F retryRc = D2D1::RectF(cx - 166.0f, 358.0f, cx - 10.0f, 404.0f);
-        DrawPrimaryLiquidButton(HitId::BtnRetry, retryRc, L"重试安装", true, false);
+        DrawPrimaryLiquidButton(HitId::BtnRetry, retryRc, L"Reintentar", true, false);
 
         const D2D1_RECT_F backRc = D2D1::RectF(cx + 10.0f, 358.0f, cx + 166.0f, 404.0f);
         const bool bhov = (m_hoverHit == HitId::BtnBackToReady);
         DrawGlassPill(backRc, 23.0f, Rgba(255, 255, 255, bhov ? 0.16f : 0.08f), Rgba(255, 255, 255, 0.04f),
                       Rgba(255, 255, 255, bhov ? 0.45f : 0.24f), Rgba(255, 255, 255, 0.10f), 1.1f);
-        DrawTextCenter(L"更换目录", m_fmtBtnPrimary, backRc, Rgba(235, 243, 255, 0.94f));
+        DrawTextCenter(L"Cambiar carpeta", m_fmtBtnPrimary, backRc, Rgba(235, 243, 255, 0.94f));
         m_hits.push_back({HitId::BtnBackToReady, backRc});
         (void)H;
     }
@@ -1469,7 +1469,7 @@ private:
                         if (!text.empty()) text+=L"\n";
                         text+=m_outcome.launchIssue;
                     }
-                    if (!text.empty()) MessageBoxW(m_hwnd,text.c_str(),L"安装详情",MB_OK|MB_ICONINFORMATION);
+                    if (!text.empty()) MessageBoxW(m_hwnd,text.c_str(),L"Detalles de instalación",MB_OK|MB_ICONINFORMATION);
                 }
                 break;
             case HitId::BtnMin:
@@ -1905,7 +1905,7 @@ public:
         const auto box=setup_view::Center(work,m_scale,kW,kH);
         const int x=box.left,y=box.top,pw=box.right-x,ph=box.bottom-y;
 
-        m_hwnd = CreateWindowExW(WS_EX_APPWINDOW, wc.lpszClassName, L"卸载 MacDock",
+        m_hwnd = CreateWindowExW(WS_EX_APPWINDOW, wc.lpszClassName, L"Desinstalar MacDock",
                                  WS_POPUP | WS_SYSMENU, x, y, pw, ph, nullptr, nullptr, m_hInst, this);
         if (!m_hwnd) return 1;
         ApplyModernWindowFrame(m_hwnd);
@@ -2049,9 +2049,9 @@ private:
         }
 
         if (m_phase == Phase::Confirm) {
-            DrawTxt(L"确定要卸载 MacDock v" + m_version + L" 吗？", m_fmtTitle,
+            DrawTxt(L"¿Desinstalar MacDock v" + m_version + L"?", m_fmtTitle,
                     D2D1::RectF(32.0f, 108.0f, kW - 32.0f, 142.0f), Rgba(248, 251, 255, 0.98f));
-            DrawTxt(L"只移除已登记的当前版本；其他安装共用的设置会保留。\n个人配置、备份、壁纸原图和剪贴板历史不会清除。",
+            DrawTxt(L"Solo se eliminará esta versión; se conservarán los ajustes compartidos.\nTu configuración, respaldos e historial del portapapeles no se borrarán.",
                     m_fmtBody, D2D1::RectF(36.0f, 148.0f, kW - 36.0f, 204.0f), Rgba(182, 200, 226, 0.88f));
 
             // 只清理可识别、可再生成的文件，不扫描或删除整个本地目录。
@@ -2072,7 +2072,7 @@ private:
                                D2D1::Point2F(boxRc.left + 12.8f, boxRc.top + 4.5f), m_br.Get(), 2.0f);
             }
             const std::wstring chkLabel =
-                L"同时清理可重建缓存（壁纸缩略图 / 图标 / 日志" +
+                L"Limpiar también caché regenerable (miniaturas / iconos / logs" +
                 (m_cacheSizeLabel.empty() ? L"" : (L"，" + m_cacheSizeLabel)) + L"）";
             DrawTxt(chkLabel, m_fmtCheck,
                     D2D1::RectF(boxRc.right + 10.0f, chkRow.top, chkRow.right - 10.0f, chkRow.bottom),
@@ -2083,38 +2083,38 @@ private:
             FillRounded(yesRc, 21.0f,
                         m_hover == Btn::Confirm ? Rgba(239, 68, 68, 0.96f) : Rgba(220, 38, 38, 0.86f),
                         Rgba(254, 202, 202, 0.52f));
-            DrawTxt(L"确认卸载", m_fmtBtn, yesRc, Rgba(255, 255, 255, 0.98f));
+            DrawTxt(L"Desinstalar", m_fmtBtn, yesRc, Rgba(255, 255, 255, 0.98f));
             m_btns.push_back({Btn::Confirm, yesRc});
 
             const D2D1_RECT_F noRc = D2D1::RectF(cx + 10.0f, 278.0f, cx + 142.0f, 320.0f);
             FillRounded(noRc, 21.0f,
                         m_hover == Btn::Cancel ? Rgba(255, 255, 255, 0.16f) : Rgba(255, 255, 255, 0.08f),
                         Rgba(255, 255, 255, 0.28f));
-            DrawTxt(L"保留软件", m_fmtBtn, noRc, Rgba(236, 244, 255, 0.95f));
+            DrawTxt(L"Cancelar", m_fmtBtn, noRc, Rgba(236, 244, 255, 0.95f));
             m_btns.push_back({Btn::Cancel, noRc});
         } else if (m_phase == Phase::Removing) {
-            DrawTxt(L"正在安全卸载 MacDock…", m_fmtTitle, D2D1::RectF(32.0f, 138.0f, kW - 32.0f, 174.0f),
+            DrawTxt(L"Desinstalando MacDock…", m_fmtTitle, D2D1::RectF(32.0f, 138.0f, kW - 32.0f, 174.0f),
                     Rgba(244, 248, 255, 0.96f));
-            DrawTxt(L"正在核对目标程序、安装文件和共享设置…", m_fmtBody,
+            DrawTxt(L"Verificando archivos y ajustes compartidos…", m_fmtBody,
                     D2D1::RectF(38.0f, 186.0f, kW - 38.0f, 246.0f), Rgba(176, 196, 224, 0.86f));
         } else {
             if (m_outcome.ok && m_outcome.warningMessage.empty()) {
-                DrawTxt(L"MacDock 已安全卸载完成", m_fmtTitle, D2D1::RectF(32.0f, 118.0f, kW - 32.0f, 152.0f),
+                DrawTxt(L"MacDock se ha desinstalado", m_fmtTitle, D2D1::RectF(32.0f, 118.0f, kW - 32.0f, 152.0f),
                         Rgba(167, 243, 208, 0.98f));
                 const std::wstring bodyTxt =
                     m_cleanCache
-                        ? L"已处理当前安装和可识别的缓存，保留配置、壁纸原图及剪贴板历史。\n您的个人配置仍保留于 %APPDATA%\\MacDock，期待再次相见。"
-                        : L"已处理当前安装，未清理本地缓存。\n您的个人配置仍保留于 %APPDATA%\\MacDock，期待再次相见。";
+                        ? L"Se desinstaló la aplicación y se limpió la caché. Se conservaron tus ajustes e historial."
+                        : L"Se desinstaló la aplicación. Se conservaron la caché y tus ajustes personales.";
                 DrawTxt(bodyTxt, m_fmtBody, D2D1::RectF(38.0f, 160.0f, kW - 38.0f, 236.0f),
                         Rgba(196, 214, 238, 0.90f));
             } else {
-                DrawTxt(m_outcome.ok ? L"卸载已完成（存在部分提示）" : L"卸载未能完全清理部分组件", m_fmtTitle,
+                DrawTxt(m_outcome.ok ? L"Desinstalación completada con avisos" : L"No se pudieron limpiar todos los componentes", m_fmtTitle,
                         D2D1::RectF(32.0f, 114.0f, kW - 32.0f, 148.0f),
                         m_outcome.ok ? Rgba(253, 224, 71, 0.98f) : Rgba(252, 165, 165, 0.98f));
                 const auto detailRc=D2D1::RectF(34.0f, 154.0f, kW - 34.0f, 256.0f);
                 DrawTxt(m_outcome.warningMessage.empty()
-                            ? L"请核对仍在运行的进程、安装位置及文件占用。"
-                            : m_outcome.warningMessage.size()>46 ? L"部分文件或设置需要核对。点击这里查看完整说明。"
+                            ? L"Revisa si hay procesos activos, archivos en uso o permisos."
+                            : m_outcome.warningMessage.size()>46 ? L"Algunos archivos requieren revisión. Haz clic para ver detalles."
                                                                  : m_outcome.warningMessage,
                         m_fmtBody, detailRc, Rgba(236, 216, 200, 0.92f));
                 if (!m_outcome.warningMessage.empty()) m_btns.push_back({Btn::Details,detailRc});
@@ -2123,7 +2123,7 @@ private:
             FillRounded(okRc, 21.0f,
                         m_hover == Btn::DoneOk ? Rgba(56, 189, 248, 0.96f) : Rgba(37, 99, 235, 0.92f),
                         Rgba(186, 230, 253, 0.65f));
-            DrawTxt(L"完成", m_fmtBtn, okRc, Rgba(255, 255, 255, 0.98f));
+            DrawTxt(L"Finalizar", m_fmtBtn, okRc, Rgba(255, 255, 255, 0.98f));
             m_btns.push_back({Btn::DoneOk, okRc});
         }
 
@@ -2214,7 +2214,7 @@ private:
                 if (captured) ReleaseCapture();
                 if (pressed==Btn::None || pressed!=self->ButtonAt(lp)) return 0;
                 if (pressed==Btn::Details) {
-                    MessageBoxW(hwnd,self->m_outcome.warningMessage.c_str(),L"卸载详情",MB_OK|MB_ICONINFORMATION);
+                    MessageBoxW(hwnd,self->m_outcome.warningMessage.c_str(),L"Detalles de desinstalación",MB_OK|MB_ICONINFORMATION);
                 } else if (pressed == Btn::ChkCleanCache) {
                     self->m_cleanCache = !self->m_cleanCache;
                     InvalidateRect(hwnd, nullptr, FALSE);
@@ -2234,7 +2234,7 @@ private:
                             if (self->m_onUninstall) res = self->m_onUninstall(cleanCacheFlag);
                         } catch (...) {
                             res.ok=false;
-                            res.warningMessage=L"卸载未完成。请检查安装目录、备份和进程状态。";
+                            res.warningMessage=L"La desinstalación no se completó. Revisa la carpeta y procesos activos.";
                         }
                         {
                             std::lock_guard<std::mutex> lk(self->m_outcomeMutex);
@@ -2247,7 +2247,7 @@ private:
                         KillTimer(hwnd,kTimerRemoval);
                         self->m_phase=Phase::Done;
                         self->m_outcome.ok=false;
-                        self->m_outcome.warningMessage=L"无法启动卸载工作线程，未开始卸载。";
+                        self->m_outcome.warningMessage=L"No se pudo iniciar el hilo de desinstalación.";
                         InvalidateRect(hwnd,nullptr,FALSE);
                     }
                 }

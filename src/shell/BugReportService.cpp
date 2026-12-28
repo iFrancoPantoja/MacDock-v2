@@ -287,7 +287,7 @@ std::wstring CollectWindowsOsSummary() {
         }
     }
     wchar_t buf[160]{};
-    swprintf_s(buf, L"%s (Build %lu) · %dx%d · %u%% DPI · %d屏",
+    swprintf_s(buf, L"%s (Build %lu) · %dx%d · %u%% DPI · %d pant.",
                isWin11 ? L"Windows 11" : L"Windows 10", rovi.dwBuildNumber,
                cx, cy, (dpi * 100) / 96, std::max(1, mons));
     return buf;
@@ -453,7 +453,7 @@ std::vector<BugReportEntry> ParseBugItemsArray(const JsonObject& root) {
         e.id = ReadJsonStr(o, L"id");
         e.seq = ReadJsonInt64(o, L"seq", 0);
         e.reporterTag = ReadJsonStr(o, L"reporterTag");
-        e.category = ReadJsonStr(o, L"category", L"综合反馈");
+        e.category = ReadJsonStr(o, L"category", L"Comentarios");
         e.title = ReadJsonStr(o, L"title");
         e.description = ReadJsonStr(o, L"description");
         e.contact = ReadJsonStr(o, L"contact");
@@ -652,7 +652,7 @@ bool BugReportService::LoadImageAttachmentFromClipboard(BugImageAttachment& out)
     if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(wic.put())))) {
         winrt::com_ptr<IWICBitmap> wicBmp;
         if (SUCCEEDED(wic->CreateBitmapFromHBITMAP(hbm, nullptr, WICBitmapIgnoreAlpha, wicBmp.put()))) {
-            ok = EncodeWicSourceToAttachment(wic.get(), wicBmp.get(), L"剪贴板截图.jpg", out);
+            ok = EncodeWicSourceToAttachment(wic.get(), wicBmp.get(), L"captura_portapapeles.jpg", out);
         }
     }
     DeleteObject(hbm);
@@ -834,7 +834,7 @@ void BugReportService::LogoutAdminState(const std::shared_ptr<SharedState>& stat
         state->snap.items.clear();
         state->snap.openCount = 0;
         state->snap.totalCount = 0;
-        state->snap.statusMessage = L"已退出本机管理员模式";
+        state->snap.statusMessage = L"Sesión de administrador cerrada";
         if (aliveNow) notify = state->onChanged;
     }
     if (aliveNow && notify) notify();
@@ -865,7 +865,7 @@ void BugReportService::PerformAdminActionAsync(const std::wstring& action, const
     }
     if (!alive) return;
     if (!hasAdmin) {
-        if (onDone) onDone(false, L"未激活管理员权限");
+        if (onDone) onDone(false, L"Permiso de administrador no activo");
         return;
     }
 
@@ -895,11 +895,11 @@ void BugReportService::PerformAdminActionAsync(const std::wstring& action, const
             if (!HttpRequestJsonWithFallback(L"POST", L"/api/bugs/action",
                                              Str::ToUtf8(body.Stringify()), key, status, resp) ||
                 status != 200) {
-                resultMsg = L"❌ 云端操作失败（HTTP " + std::to_wstring(status) + L"），请重试";
+                resultMsg = L"❌ Error en la operación (HTTP " + std::to_wstring(status) + L"). Inténtalo de nuevo";
             } else {
                 JsonObject root{nullptr};
                 if (!JsonObject::TryParse(Str::FromUtf8(resp), root) || !ReadJsonBool(root, L"ok", false)) {
-                    resultMsg = L"❌ 云端响应解析失败";
+                    resultMsg = L"❌ Error al leer la respuesta del servidor";
                 } else {
                     items = ParseBugItemsArray(root);
                     latestSeq = ReadJsonInt64(root, L"latestSeq", 0);
@@ -908,14 +908,14 @@ void BugReportService::PerformAdminActionAsync(const std::wstring& action, const
                     ok = true;
                     resultMsg =
                         (action == L"reply_fixed")
-                            ? (L"✅ 已向反馈人发送「" +
-                               (replyText.empty() ? std::wstring(L"BUG已修复") : replyText) + L"」回复")
-                            : (action == L"delete" ? L"✅ 已删除该条反馈记录" : L"✅ 已更新该条反馈状态");
+                            ? (L"✅ Respuesta enviada: «" +
+                               (replyText.empty() ? std::wstring(L"Error corregido") : replyText) + L"»")
+                            : (action == L"delete" ? L"✅ Reporte eliminado" : L"✅ Estado del reporte actualizado");
                 }
             }
         } catch (...) {
             ok = false;
-            resultMsg = L"❌ 执行管理员操作时发生异常，请重试";
+            resultMsg = L"❌ Ocurrió un error al ejecutar la acción de administrador";
         }
 
         NotifyCallback notify;
@@ -944,7 +944,7 @@ void BugReportService::PerformAdminActionAsync(const std::wstring& action, const
 void BugReportService::OpenAdminImageAsync(const std::wstring& imageId,
                                            std::function<void(bool, const std::wstring&)> onDone) {
     if (!IsValidImageId(imageId)) {
-        if (onDone) onDone(false, L"截图标识非法，已拒绝加载");
+        if (onDone) onDone(false, L"Identificador de captura no válido");
         return;
     }
 
@@ -962,7 +962,7 @@ void BugReportService::OpenAdminImageAsync(const std::wstring& imageId,
     }
     if (!alive) return;
     if (!hasAdmin) {
-        if (onDone) onDone(false, L"仅管理员可查看反馈截图");
+        if (onDone) onDone(false, L"Solo el administrador puede ver capturas");
         return;
     }
 
@@ -976,7 +976,7 @@ void BugReportService::OpenAdminImageAsync(const std::wstring& imageId,
             const std::wstring path = L"/api/bugs/image/" + imageId;
             if (!HttpRequestJsonWithFallback(L"GET", path, "", key, status, bytes) ||
                 status != 200 || bytes.size() < 32) {
-                msg = L"下载反馈截图失败（HTTP " + std::to_wstring(status) + L"）";
+                msg = L"Error al descargar la captura (HTTP " + std::to_wstring(status) + L")";
             } else {
                 const auto* raw = reinterpret_cast<const uint8_t*>(bytes.data());
                 const wchar_t* ext = nullptr;
@@ -993,7 +993,7 @@ void BugReportService::OpenAdminImageAsync(const std::wstring& imageId,
                 }
 
                 if (!ext) {
-                    msg = L"下载文件不是受支持的图像格式，已阻止打开";
+                    msg = L"El archivo descargado no es una imagen válida";
                 } else {
                     wchar_t tmpDir[MAX_PATH]{};
                     GetTempPathW(ARRAYSIZE(tmpDir), tmpDir);
@@ -1010,19 +1010,19 @@ void BugReportService::OpenAdminImageAsync(const std::wstring& imageId,
                     std::ofstream ofs(std::filesystem::path(outFile), std::ios::binary | std::ios::trunc);
                     if (!ofs.is_open() ||
                         !ofs.write(bytes.data(), static_cast<std::streamsize>(bytes.size())).good()) {
-                        msg = L"保存临时截图失败";
+                        msg = L"Error al guardar la captura temporal";
                     } else {
                         ofs.close();
                         ShellExecuteW(nullptr, L"open", outFile.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
                         ok = true;
-                        msg = L"已打开反馈截图：" + safeId + ext;
+                        msg = L"Captura abierta: " + safeId + ext;
                     }
                 }
             }
             if (SUCCEEDED(hrCom)) CoUninitialize();
         } catch (...) {
             ok = false;
-            msg = L"加载反馈截图时发生异常";
+            msg = L"Error al cargar la captura";
         }
 
         bool aliveNow = false;
@@ -1043,7 +1043,7 @@ bool BugReportService::FetchAdminBugsSync(const std::wstring& adminKey, int64_t 
     DWORD status = 0;
     std::string resp;
     if (!HttpRequestJsonWithFallback(L"GET", pq, "", adminKey, status, resp)) {
-        outErr = L"网络请求超时";
+        outErr = L"Tiempo de espera agotado";
         return false;
     }
     if (status == 401 || status == 403) {
@@ -1056,7 +1056,7 @@ bool BugReportService::FetchAdminBugsSync(const std::wstring& adminKey, int64_t 
     }
     JsonObject root{nullptr};
     if (!JsonObject::TryParse(Str::FromUtf8(resp), root)) {
-        outErr = L"JSON 解析失败";
+        outErr = L"Error al leer JSON";
         return false;
     }
     outItems = ParseBugItemsArray(root);
@@ -1072,7 +1072,7 @@ bool BugReportService::FetchMyBugsSync(const std::wstring& reporterId, std::vect
     DWORD status = 0;
     std::string resp;
     if (!HttpRequestJsonWithFallback(L"GET", L"/api/bugs/mine", "", L"", status, resp, reporterId)) {
-        outErr = L"网络请求超时";
+        outErr = L"Tiempo de espera agotado";
         return false;
     }
     if (status != 200) {
@@ -1081,7 +1081,7 @@ bool BugReportService::FetchMyBugsSync(const std::wstring& reporterId, std::vect
     }
     JsonObject root{nullptr};
     if (!JsonObject::TryParse(Str::FromUtf8(resp), root)) {
-        outErr = L"JSON 解析失败";
+        outErr = L"Error al leer JSON";
         return false;
     }
     outMyItems = ParseBugItemsArray(root);
@@ -1151,8 +1151,8 @@ void BugReportService::PollWorkerLoop(std::shared_ptr<SharedState> state) {
                             state->snap.latestSeq = latestSeq;
                             state->snap.openCount = openCnt;
                             state->snap.totalCount = totalCnt;
-                            state->snap.statusMessage = L"管理员实时连接中 · 待处理 " + std::to_wstring(openCnt) +
-                                                        L" 条 / 共 " + std::to_wstring(totalCnt) + L" 条";
+                            state->snap.statusMessage = L"Admin conectado · Pendientes: " + std::to_wstring(openCnt) +
+                                                        L" / Total: " + std::to_wstring(totalCnt);
                         }
                     }
                     if (aliveNow) {

@@ -3067,7 +3067,7 @@ void DesktopWidgetsWindow::RedrawWidget(WidgetInstance& w, bool onlyIfContrastCh
                 LiquidGlass::DrawGlassPill(ctx, okBtn, 11 * s, false, true, blueB->GetColor(), effDarkFg, s);
                 if (w.centerFmt) {
                     const wchar_t* clearLabel = w.noteBeforeClear.empty() ? L"Limpiar" : L"Deshacer";
-                    ctx->DrawTextW(clearLabel, 2, w.centerFmt.get(), clrBtn, textB.get());
+                    ctx->DrawTextW(clearLabel, static_cast<UINT32>(wcslen(clearLabel)), w.centerFmt.get(), clrBtn, textB.get());
                     ctx->DrawTextW(L"Listo", static_cast<UINT32>(wcslen(L"Listo")), w.centerFmt.get(), okBtn, whiteB.get());
                 }
             } else {

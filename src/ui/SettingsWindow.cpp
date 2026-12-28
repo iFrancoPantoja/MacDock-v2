@@ -22,6 +22,7 @@
 #include "shell/SystemAudio.h"
 #include "shell/WeatherService.h"
 #include "shell/WorkAreaLogic.h"
+#include "ui/ColombiaHolidays.h"
 #include "ui/IPhoneMirrorWindow.h"
 #include "ui/MenuBarClockLogic.h"
 #include "ui/NotificationLayout.h"
@@ -194,6 +195,9 @@ constexpr int kCtrlMouseSideSnap = 388;
 constexpr int kCtrlSnapHotkeys = 389;
 constexpr int kCtrlMacWindowButtons = 476;
 constexpr int kCtrlAutoStartAdmin = 477;
+constexpr int kCtrlHolidayCountry = 478;
+constexpr int kCtrlHolidayCountry2 = 479;
+constexpr int kCtrlClipboardMaxItems = 480;
 constexpr int kCtrlNotifDnd = 390;
 constexpr int kCtrlNotifQuietEnabled = 391;
 constexpr int kCtrlDoubleCtrlSearch = 392;
@@ -872,79 +876,81 @@ std::vector<SettingsWindow::SettingsSearchHit> SettingsWindow::QuerySettingsSear
     };
     static const CatalogItem kCatalog[] = {
         {0, L"Iniciar con Windows", L"Elige si MacDock v2 inicia automáticamente con Windows",
-         L"开机 自启 启动 登录 autostart startup boot", L"Iniciar con Windows"},
+         L"inicio arrancar windows administrador uac autostart startup boot", L"Iniciar con Windows"},
         {0, L"Estilos Liquid Glass", L"Amanecer, Noche y Enfoque (con deshacer)",
-         L"外观 主题 方案 晨曦 夜航 专注 微澜 Veyrell", L"Estilos Liquid Glass"},
+         L"apariencia tema estilo amanecer noche enfoque liquid glass theme", L"Estilos Liquid Glass"},
         {0, L"Liquid Glass e iconos", L"Personaliza el cristal líquido, tinte, iconos y reflejos del Dock",
-         L"外观 毛玻璃 透明 纯液态玻璃 液态玻璃 主题 色调 倒影 图标 材质 预设 导出 导入 备份 迁移 lume liquid glass theme preset export import dock", L"Apariencia y Liquid Glass"},
+         L"apariencia cristal vidrio transparente tema tono reflejos iconos perfil exportar importar backup dock liquid glass", L"Apariencia y Liquid Glass"},
         {0, L"Tamaño e intensidad de lupa", L"Ampliación, espaciado, esquinas, desenfoque y opacidad",
-         L"尺寸 大小 放大 鱼眼 圆角 模糊 透明度 浓度 间距 size magnification blur opacity", L"Tamaño y ampliación"},
+         L"tamano lupa ampliacion espaciado esquinas desenfoque opacidad size magnification blur opacity", L"Tamaño y ampliación"},
         {0, L"Reproductor de música", L"Apariencia del reproductor de música en el Dock",
-         L"音乐 歌词 胶囊 网易云 qq音乐 apple music spotify 音柱 播放器", L"Reproductor de música"},
+         L"musica letras reproductor spotify apple music player lyrics", L"Reproductor de música"},
         {0, L"Fuentes y sistema", L"Importa fuentes .ttf/.otf o restaura la predeterminada",
-         L"字体 苹果 苹方 sf pro 鸿蒙 渲染 font", L"Tipografía estilo macOS"},
+         L"fuente tipografia letra apple sf pro font", L"Tipografía estilo macOS"},
         {1, L"Barra de tareas de Windows", L"Elige ocultar o mantener la barra de tareas de Windows",
-         L"任务栏 taskbar appbar 避让 隐藏", L"Posición y autoocultado"},
+         L"barra tareas windows taskbar appbar ocultar", L"Posición y autoocultado"},
         {1, L"Posición y autoocultado", L"Posición del Dock, monitores y autoocultado",
-         L"位置 停靠 隐藏 自动隐藏 多屏 副屏 工作区 position hide monitor", L"Posición y autoocultado"},
+         L"posicion dock ocultar autoocultar monitor pantalla secundaria multimonitor position hide monitor", L"Posición y autoocultado"},
         {1, L"Modo Gaming y pantalla completa", L"Oculta el Dock y pausa animaciones al jugar en pantalla completa",
-         L"游戏 防打扰 全屏 名单 lol 原神 预览 弹跳 气泡 game fullscreen", L"Modo Gaming y pantalla completa"},
+         L"juego gaming pantalla completa rendimiento ecoqos fps game fullscreen", L"Modo Gaming y pantalla completa"},
         {1, L"Módulos del Dock", L"Activa o desactiva módulos fijos del Dock",
-         L"模块 时间 日期 农历 日历 时钟 未固定 启动台 下载 托盘 电源 废纸篓 回收站 clock calendar lunar", L"Módulos del Dock"},
+         L"modulos reloj calendario descargas papelera bateria launchpad clock calendar trash", L"Módulos del Dock"},
         {1, L"Efecto Genio y Organizador visual", L"Animación Genio y Organizador visual",
-         L"最小化 沙漏 动画 genie 台前调度 stage alt tab 调度中心", L"Minimización y Organizador visual"},
+         L"minimizar genio animacion organizador stage manager alt tab mission control", L"Minimización y Organizador visual"},
         {0, L"Barra de tareas, restablecer y guía", L"Restaura la barra de Windows o restablece ajustes",
-         L"恢复默认 重置 还原 默认设置 引导 新手 教程 偏好设置入口 任务栏 reset default onboarding guide taskbar", L"Guía, barra de Windows y restablecer"},
+         L"restablecer restaurar defecto guia bienvenida reset default onboarding taskbar", L"Guía, barra de Windows y restablecer"},
         {2, L"Apariencia de la barra", L"Posición, color de texto, desenfoque y reserva de espacio",
-         L"finder 菜单栏 顶栏 字体颜色 字色 模糊度 描边 浅色壁纸 透明 比例 缩放 侧边 menubar blur color", L"Barra superior"},
+         L"barra superior menu color texto desenfoque transparencia opacidad escala menubar blur", L"Barra superior"},
         {2, L"Iconos del sistema en la barra", L"Elige qué iconos aparecen a la derecha de la barra superior",
-         L"网速 流量 排行 速度 上传 下载 u盘 外接 存储 弹出 wifi 蓝牙 亮度 音量 电池 输入法 时间 时钟 speed usb eject", L"Iconos de la derecha"},
+         L"velocidad red wifi bluetooth brillo volumen bateria auriculares usb reloj speed eject", L"Iconos de la derecha"},
         {2, L"Fecha y hora en la barra", L"Personaliza fecha, día de la semana, 24h y segundos",
-         L"时间 日期 格式 自定义 秒 秒数 星期 周 12小时 24小时 上午 下午 clock date time format seconds", L"Formato de fecha y hora"},
+         L"hora fecha reloj segundos formato 24h 12h clock date time", L"Formato de fecha y hora"},
         {2, L"No molestar", L"Horario silencioso y lista de apps silenciadas",
-         L"免打扰 dnd 静默 黑名单 勿扰 静音 时段 通知", L"No molestar y silencio por app"},
+         L"no molestar silencio dnd notificaciones horario silenciar", L"No molestar y silencio por app"},
         {2, L"Dynamic Island", L"Elige estilo cápsula o notch y alertas de apps",
-         L"灵动岛 刘海 微信 qq 消息 提醒 悬浮 island notch", L"Dynamic Island"},
+         L"isla dinamica dynamic island notch capsula alertas", L"Dynamic Island"},
         {3, L"Fondos y rotación", L"Elige fondo de pantalla o rotación automática",
-         L"壁纸 4k 新 轮播 换壁纸 导入 海滩 伦敦 风景 wallpaper", L"Modo de fondo"},
+         L"fondo pantalla wallpaper rotacion 4k importar", L"Modo de fondo"},
         {4, L"Organizador de escritorio", L"Organiza tus archivos del escritorio en cajas translúcidas",
-         L"收纳筐 收纳 整理 桌面 文件夹 归类 毛玻璃 box", L"Organizador de escritorio"},
+         L"cajas organizador escritorio archivos carpetas box", L"Organizador de escritorio"},
         {4, L"Widgets de escritorio", L"Opacidad, tamaño y galería de widgets",
-         L"小组件 透明 无底色 背景浓度 航空 仪表盘 温度 频率 显卡 功耗 内存 时钟 日历 监控 便签 电池 黑胶 番茄钟 提示音 文档 映射 粘贴板 剪贴板 widget aviation transparent", L"Galería de widgets"},
+         L"widgets escritorio transparente opacidad reloj calendario clima notas bateria cpu gpu ram portapapeles", L"Galería de widgets"},
         {4, L"Clima y ubicación", L"Detecta tu ciudad automáticamente o busca una manualmente",
-         L"天气 城市 定位 搜索 温度 北京 上海 深圳 广州 杭州 weather city location", L"Ubicación y ciudad para el clima"},
+         L"clima tiempo ciudad ubicacion temperatura cali bogota medellin madrid weather city", L"Ubicación y ciudad para el clima"},
+        {4, L"Festivos del calendario", L"Detección automática según Windows o elige tu país",
+         L"festivos feriados calendario pais colombia mexico usa espana argentina chile peru ecuador holidays", L"Festivos del calendario"},
         {5, L"Android", L"Conecta por USB o depuración inalámbrica y usa el teclado del PC",
-         L"安卓 android 投屏 镜像 无线 调试 ip 端口 配对 键盘 打字 输入 中文 scrcpy adb uhid keyboard", L"Android 120Hz"},
+         L"android espejo pantalla usb depuracion inalambrica scrcpy adb teclado", L"Android 120Hz"},
         {5, L"Espejo móvil", L"Elige conexión Android, HarmonyOS o iPhone",
          L"movil espejo mirror phone android iphone harmonyos", L"Espejo móvil (3 ecosistemas)"},
         {6, L"Apariencia de Launchpad", L"Elige Launchpad en ventana cristal o pantalla completa",
-         L"启动台 launchpad 玻璃 透明 双栏 隐藏 名称 纯图标 无字 应用", L"Launchpad Liquid Glass"},
-        {6, L"Búsqueda rápida, Portapapeles y Calculadora", L"Configura atajo de búsqueda rápida y portapapeles",
-         L"全局 索引 文件 搜索 快捷键 双击 ctrl 计算 算式 换算 单位 listary 剪贴板 快搜 quicksearch calc", L"Búsqueda y Portapapeles"},
-        {6, L"Atajos globales", L"Atajos globales, Win+1..9, botones laterales y esquinas activas",
-         L"快捷键 热键 分屏 热角 总开关 鼠标 hotkey", L"Atajos de teclado"},
+         L"launchpad cristal pantalla completa doble panel nombres iconos", L"Launchpad Liquid Glass"},
+        {6, L"Búsqueda rápida, Portapapeles y Calculadora", L"Configura atajo, historial persistente y portapapeles",
+         L"busqueda rapida portapapeles historial copiar pegar limite borrar calculadora convertir win v ctrl quicksearch clipboard calc", L"Búsqueda y Portapapeles"},
+        {6, L"Atajos globales", L"Atajos globales, Win+1..9, botones laterales, botones Mac y esquinas activas",
+         L"atajos teclas hotkey dividir ventanas botones mac semaforo esquinas activas", L"Atajos de teclado"},
         {7, L"Versión", L"Consulta la versión instalada y busca actualizaciones",
-         L"更新 版本 升级 夸克 百度 官网 github update", L"Versión"},
+         L"actualizacion version release github update", L"Versión"},
         {8, L"Acerca de MacDock v2", L"Información de la edición personal y enlaces de soporte",
-         L"赞助 打赏 微信 支付宝 开发者 爱运动的cc donate", L"Acerca de MacDock v2"},
+         L"acerca autor franco pantoja github about", L"Acerca de MacDock v2"},
         {9, L"Comentarios y reportes", L"Adjunta capturas o abre GitHub Issues",
-         L"反馈 bug 建议 截图 工单 github issues feedback", L"Enviar comentario o fallo"},
+         L"comentarios reportes errores bugs sugerencias github issues feedback", L"Enviar comentario o fallo"},
         {1, L"Lista de juegos personalizados", L"Añade manualmente .exe de juegos o apps en pantalla completa",
-         L"游戏 白名单 应用 exe game", L"Juegos personalizados"},
+         L"juegos personalizados lista blanca exe game", L"Juegos personalizados"},
         {2, L"Notificaciones y distintivos", L"Notificaciones Liquid Glass y distintivos",
-         L"通知 横幅 弹窗 角标 弹跳 notification", L"Notificaciones y distintivos"},
+         L"notificaciones banners distintivos globos notification", L"Notificaciones y distintivos"},
         {2, L"Correo IMAP", L"Configuración de cuentas de correo",
-         L"邮箱 邮件 imap qq邮箱 163 email", L"Correo IMAP"},
+         L"correo email imap cuenta", L"Correo IMAP"},
         {5, L"HarmonyOS Mirror", L"Conexión inalámbrica para HarmonyOS",
          L"harmonyos espejo wireless", L"Espejo HarmonyOS"},
         {5, L"Espejo de iPhone", L"Revisa los modos de conexión AirPlay y USB",
-         L"iphone ios 苹果 投屏 镜像 airplay", L"Espejo iPhone (iOS / AirPlay)"},
+         L"iphone ios espejo airplay usb", L"Espejo iPhone (iOS / AirPlay)"},
         {6, L"Atajos personalizados", L"Graba combinaciones para Spotlight, Mission Control, Centro de Control y barra de tareas",
-         L"快捷键 热键 录制 聚焦 调度中心 控制中心 任务栏 spotlight mission control", L"Atajos personalizados"},
+         L"atajos personalizados grabar spotlight mission control centro control taskbar", L"Atajos personalizados"},
         {0, L"Importar / Exportar perfil", L"Guarda o importa tu perfil visual en JSON",
-         L"导入 导出 备份 预设 还原 preset backup", L"Apariencia y Liquid Glass"},
+         L"importar exportar respaldo perfil json preset backup", L"Apariencia y Liquid Glass"},
         {7, L"Historial de cambios", L"Consulta las novedades y correcciones de esta versión",
-         L"版本 历史 更新 记录 日志 changelog", L"Notas de la versión"},
+         L"historial cambios notas version changelog", L"Notas de la versión"},
     };
 
     struct ScoredHit {
@@ -1898,6 +1904,22 @@ void SettingsWindow::BuildLayout() {
         }
         endGroup();
 
+        addSection(L"Festivos del calendario");
+        beginGroup();
+        addSubLabel(L"País o región (Auto detecta la región de Windows)");
+        addSegments(kCtrlHolidayCountry, {L"Auto", L"CO", L"MX", L"US", L"ES"});
+        addSegments(kCtrlHolidayCountry2, {L"AR", L"CL", L"PE", L"EC", L"Off"});
+        {
+            const std::wstring cfgCc = colombia_holidays::NormalizeCountryCode(m_config.holidayCountry);
+            const std::wstring activeCc = colombia_holidays::ResolvedCountryCode();
+            std::wstring holStatus = (cfgCc == L"auto")
+                ? (L"Región activa: " + colombia_holidays::CountryDisplayName(activeCc) + L" (" + activeCc + L", automático)")
+                : (L"Región fija: " + colombia_holidays::CountryDisplayName(cfgCc));
+            m_infoLines.push_back({holStatus, y + 4.0f, true, true});
+            y += 23.0f;
+        }
+        endGroup();
+
         addActionPair(kCtrlApplyWeatherCity, L"✓ Cambiar ciudad", true,
                       kCtrlAutoWeatherCity, L"📍 Ubicación automática", false);
         addActionPair(kCtrlRefreshWeather, L"↻ Actualizar clima ahora", false, kCtrlResetWidgets, L"Restablecer widgets",
@@ -2014,6 +2036,12 @@ void SettingsWindow::BuildLayout() {
                  y + 3.0f, true, true});
             y += 22.0f;
         }
+        addSubLabel(L"Límite del historial del portapapeles (se conserva al reiniciar)");
+        addSegments(kCtrlClipboardMaxItems, {L"80", L"200", L"500"});
+        m_infoLines.push_back(
+            {L"Los elementos fijados (★) nunca se borran al alcanzar el límite. Usa Supr o Limpiar en Win+V.",
+             y + 3.0f, true, true});
+        y += 22.0f;
         endGroup();
 
         addSection(L"Interruptor general de atajos globales");
@@ -3213,6 +3241,29 @@ int SettingsWindow::GetSegmentSelected(int id) const {
         if (_wcsicmp(m_config.weatherCity.c_str(), L"Madrid") == 0) return 4;
         return -1;
     }
+    if (id == kCtrlHolidayCountry) {
+        const std::wstring cc = colombia_holidays::NormalizeCountryCode(m_config.holidayCountry);
+        if (cc == L"auto") return 0;
+        if (cc == L"CO") return 1;
+        if (cc == L"MX") return 2;
+        if (cc == L"US") return 3;
+        if (cc == L"ES") return 4;
+        return -1;
+    }
+    if (id == kCtrlHolidayCountry2) {
+        const std::wstring cc = colombia_holidays::NormalizeCountryCode(m_config.holidayCountry);
+        if (cc == L"AR") return 0;
+        if (cc == L"CL") return 1;
+        if (cc == L"PE") return 2;
+        if (cc == L"EC") return 3;
+        if (cc == L"NONE") return 4;
+        return -1;
+    }
+    if (id == kCtrlClipboardMaxItems) {
+        if (m_config.clipboardMaxItems <= 100) return 0;
+        if (m_config.clipboardMaxItems <= 300) return 1;
+        return 2;
+    }
     if (id == kCtrlWallpaperMode) {
         if (m_config.wallpaperMode == L"fixed") return 1;
         if (m_config.wallpaperMode == L"rotate") return 2;
@@ -3463,6 +3514,19 @@ void SettingsWindow::SelectSegment(int id, int segIndex) {
             m_config.weatherCity.empty() ? L"Cambiado a ubicación automática. Actualizando el clima…"
                                          : (L"Ciudad cambiada a «" + m_config.weatherCity + L"». Actualizando…");
         BuildLayout();
+    } else if (id == kCtrlHolidayCountry) {
+        static const wchar_t* kCodes[] = {L"auto", L"CO", L"MX", L"US", L"ES"};
+        m_config.holidayCountry = kCodes[std::clamp(segIndex, 0, 4)];
+        colombia_holidays::SetCountryCode(m_config.holidayCountry);
+        BuildLayout();
+    } else if (id == kCtrlHolidayCountry2) {
+        static const wchar_t* kCodes2[] = {L"AR", L"CL", L"PE", L"EC", L"NONE"};
+        m_config.holidayCountry = kCodes2[std::clamp(segIndex, 0, 4)];
+        colombia_holidays::SetCountryCode(m_config.holidayCountry);
+        BuildLayout();
+    } else if (id == kCtrlClipboardMaxItems) {
+        static const int kCaps[] = {80, 200, 500};
+        m_config.clipboardMaxItems = kCaps[std::clamp(segIndex, 0, 2)];
     } else if (id == kCtrlWallpaperMode) {
         static const wchar_t* kWm[] = {L"off", L"fixed", L"rotate"};
         m_config.wallpaperMode = kWm[std::clamp(segIndex, 0, 2)];
@@ -5320,14 +5384,14 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                         const std::wstring targetId = item->id;
                         const int64_t seq = item->seq;
                         const std::wstring tag = item->reporterTag;
-                        m_bugLocalHint = L"正在向反馈人 " + (tag.empty() ? L"" : tag) + L" (#" +
-                                         std::to_wstring(seq) + L") 发送「BUG已修复」回复…";
+                        m_bugLocalHint = L"Enviando respuesta de «Error corregido» al reporte #" +
+                                         std::to_wstring(seq) + L" (" + (tag.empty() ? L"" : tag) + L")…";
                         BuildLayout();
                         RedrawContent();
                         auto bridge = m_asyncBridge;
                         SettingsWindow* self = this;
                         m_bugService->PerformAdminActionAsync(
-                            L"reply_fixed", targetId, L"BUG已修复", kMacDockVersionW,
+                            L"reply_fixed", targetId, L"Error corregido", kMacDockVersionW,
                             [bridge, self](bool /*ok*/, const std::wstring& msg) {
                                 PostUiTaskToBridge(bridge, [bridge, self, msg]() {
                                     if (!bridge->alive.load(std::memory_order_acquire)) return;
@@ -5366,7 +5430,7 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                     const auto snap = m_bugService->Snapshot();
                     const BugReportEntry* item = findBugById(snap, c.payload);
                     if (item) {
-                        m_bugLocalHint = L"正在下载反馈 #" + std::to_wstring(item->seq) + L" 的截图…";
+                        m_bugLocalHint = L"Descargando captura del reporte #" + std::to_wstring(item->seq) + L"…";
                         BuildLayout();
                         RedrawContent();
                         auto bridge = m_asyncBridge;
@@ -5392,9 +5456,9 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                     const BugReportEntry* item = findBugById(snap, c.payload);
                     if (item) {
                         const std::wstring targetId = item->id;
-                        const std::wstring confirmTxt = L"确定要永久删除反馈 #" + std::to_wstring(item->seq) +
-                                                        L"「" + item->title + L"」吗？";
-                        if (MessageBoxW(hwnd, confirmTxt.c_str(), L"确认删除反馈",
+                        const std::wstring confirmTxt = L"¿Eliminar permanentemente el reporte #" + std::to_wstring(item->seq) +
+                                                        L" «" + item->title + L"»?";
+                        if (MessageBoxW(hwnd, confirmTxt.c_str(), L"Confirmar eliminación",
                                         MB_OKCANCEL | MB_ICONWARNING) == IDOK) {
                             auto bridge = m_asyncBridge;
                             SettingsWindow* self = this;
@@ -5513,7 +5577,7 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                         break;
                     case kCtrlRefreshMyBugs:
                         if (m_bugService) {
-                            m_bugLocalHint = L"正在从云端同步您的反馈处理与修复回复…";
+                            m_bugLocalHint = L"Sincronizando tus reportes y respuestas…";
                             m_bugService->RefreshMyBugsAsync();
                             BuildLayout();
                             RedrawContent();
@@ -5550,8 +5614,8 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                             ShellExecuteW(hwnd, L"runas", L"cmd.exe", (L"/c \"" + script + L"\"").c_str(),
                                           Str::ParentDirectory(script).c_str(), SW_SHOWNORMAL);
                         } else {
-                            MessageBoxW(hwnd, L"未找到 USB 镜像驱动脚本 tools\\MirrorDock\\install_apple_usb_support.cmd，请确认已完整安装 MacDock。",
-                                        L"USB 镜像驱动提示", MB_OK | MB_ICONINFORMATION);
+                            MessageBoxW(hwnd, L"No se encontró el script de controladores USB tools\\MirrorDock\\install_apple_usb_support.cmd. Verifica que MacDock esté instalado correctamente.",
+                                        L"Controlador USB de espejo", MB_OK | MB_ICONINFORMATION);
                         }
                         break;
                     }
@@ -5560,18 +5624,18 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                         const std::wstring auth = Str::Trim(m_draftEmailAuth);
                         std::wstring host = Str::Trim(m_draftEmailHost);
                         if (addr.empty() || addr.find(L'@') == std::wstring::npos || auth.empty()) {
-                            MessageBoxW(hwnd, L"请先完整填写有效的邮箱地址（含 @）与 IMAP 客户端授权码！",
-                                        L"邮箱绑定提示", MB_OK | MB_ICONINFORMATION);
+                            MessageBoxW(hwnd, L"Ingresa una dirección de correo válida (con @) y tu contraseña o clave de aplicación IMAP.",
+                                        L"Vincular correo", MB_OK | MB_ICONINFORMATION);
                             break;
                         }
                         const std::wstring dispHost =
                             host.empty() ? IslandHubService::InferImapHost(addr) : host;
                         const std::wstring confirmMsg =
-                            L"请确认是否绑定并启用以下邮箱接收新邮件提醒？\n\n"
-                            L"• 邮箱账号：" + addr + L"\n"
-                            L"• IMAP 服务器：" + dispHost + L" (SSL 993)\n\n"
-                            L"提示：您的授权码仅加密/安全保存在本机本地配置中，绝不上传第三方服务器。";
-                        if (MessageBoxW(hwnd, confirmMsg.c_str(), L"二次确认绑定邮箱",
+                            L"¿Confirmas vincular y activar esta cuenta de correo para recibir alertas?\n\n"
+                            L"• Cuenta: " + addr + L"\n"
+                            L"• Servidor IMAP: " + dispHost + L" (SSL 993)\n\n"
+                            L"Nota: tu clave se guarda de forma local y cifrada en este equipo.";
+                        if (MessageBoxW(hwnd, confirmMsg.c_str(), L"Confirmar vinculación",
                                         MB_OKCANCEL | MB_ICONQUESTION) == IDOK) {
                             EmailAccountConfig acc;
                             acc.address = addr;
@@ -5625,8 +5689,8 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                         }
                         const std::wstring targetAddr = m_config.emailAccounts[m_selectedEmailIdx].address;
                         const std::wstring msgTxt =
-                            L"确定要解除绑定邮箱「" + targetAddr + L"」吗？";
-                        if (MessageBoxW(hwnd, msgTxt.c_str(), L"确认解除绑定",
+                            L"¿Seguro que deseas desvincular la cuenta «" + targetAddr + L"»?";
+                        if (MessageBoxW(hwnd, msgTxt.c_str(), L"Confirmar desvinculación",
                                         MB_OKCANCEL | MB_ICONWARNING) == IDOK) {
                             m_config.emailAccounts.erase(m_config.emailAccounts.begin() + m_selectedEmailIdx);
                             m_selectedEmailIdx = std::clamp(
@@ -5695,8 +5759,8 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                             wkB = static_cast<float>(mi.rcWork.bottom - mi.rcMonitor.top) / m_dpiScale;
                         }
                         if (!widget_layout::AutoArrangeWidgets(arranged, wkL, wkT, wkR, wkB, true, 16.0f, 20.0f)) {
-                            MessageBoxW(hwnd, L"当前工作区放不下展开后的组件，已保留原堆叠。请缩小或减少组件后重试。",
-                                        L"无法解除全部堆叠", MB_OK | MB_ICONINFORMATION);
+                            MessageBoxW(hwnd, L"El área de trabajo no tiene espacio suficiente para desplegar todos los widgets. Reduce o desactiva algunos y vuelve a intentarlo.",
+                                        L"No se pudo desagrupar todo", MB_OK | MB_ICONINFORMATION);
                             break;
                         }
                         m_config.widgets = std::move(arranged);
@@ -5759,12 +5823,12 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                             std::wstring err;
                             if (m_config.ExportSanitizedToFile(fileBuf, err)) {
                                 MessageBoxW(hwnd,
-                                            (L"已成功导出脱敏主题与布局预设：\n" + std::wstring(fileBuf) +
-                                             L"\n\n安全说明：已自动剥离全部邮箱授权码、AI Key、本机固定应用路径与个人便签，可放心分享给社区或跨机迁移。")
+                                            (L"Perfil de tema y diseño exportado correctamente:\n" + std::wstring(fileBuf) +
+                                             L"\n\nPrivacidad: se omitieron claves de correo, rutas privadas de apps y notas personales.")
                                                 .c_str(),
                                             L"Perfil exportado correctamente", MB_OK | MB_ICONINFORMATION);
                             } else {
-                                MessageBoxW(hwnd, (L"导出预设失败：" + err).c_str(), L"Exportar perfil",
+                                MessageBoxW(hwnd, (L"No se pudo exportar el perfil: " + err).c_str(), L"Exportar perfil",
                                             MB_OK | MB_ICONWARNING);
                             }
                         }
@@ -5779,7 +5843,7 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                             L"Perfil MacDock (*.macdock.json;*.json)\0*.macdock.json;*.json\0Todos (*.*)\0*.*\0";
                         ofn.lpstrFile = fileBuf;
                         ofn.nMaxFile = ARRAYSIZE(fileBuf);
-                        ofn.lpstrTitle = L"选择要导入的 MacDock 主题与布局预设";
+                        ofn.lpstrTitle = L"Selecciona el perfil de tema y diseño de MacDock a importar";
                         ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
                         if (GetOpenFileNameW(&ofn)) {
                             DockConfig imported = m_config;
@@ -5787,7 +5851,7 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                             PresetImportStats stats;
                             if (DockConfig::ImportSanitizedFromFile(fileBuf, imported, err, &stats)) {
                                 if (!m_callbacks.onImportPreset) {
-                                    MessageBoxW(hwnd, L"未能连接程序坞，预设未应用。", L"Importar perfil", MB_OK | MB_ICONWARNING);
+                                    MessageBoxW(hwnd, L"No se pudo conectar con el Dock. No se aplicó el perfil.", L"Importar perfil", MB_OK | MB_ICONWARNING);
                                     break;
                                 }
                                 m_config = std::move(imported);
@@ -5803,11 +5867,11 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                                     std::wstring detail = stats.changed == 0 ? L"Sin cambios nuevos. Configuración guardada."
                                         : L"Perfil aplicado: " + std::to_wstring(stats.changed) + L" ajustes.";
                                     if (stats.ignored)
-                                        detail += L"\n已忽略 " + std::to_wstring(stats.ignored) + L" campos no admitidos.";
+                                        detail += L"\nSe ignoraron " + std::to_wstring(stats.ignored) + L" campos no admitidos.";
                                     MessageBoxW(hwnd, detail.c_str(), L"Importar perfil", MB_OK | MB_ICONINFORMATION);
                                 }
                             } else {
-                                MessageBoxW(hwnd, (L"导入预设失败：" + err).c_str(), L"Importar perfil",
+                                MessageBoxW(hwnd, (L"No se pudo importar el perfil: " + err).c_str(), L"Importar perfil",
                                             MB_OK | MB_ICONWARNING);
                             }
                         }
@@ -5846,8 +5910,8 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                         break;
                     case kCtrlDissolveAllBoxes:
                         if (MessageBoxW(hwnd,
-                                        L"确定要删除全部桌面文件收纳筐吗？\n\n文件将移回桌面，重名项目会自动改名。移动失败的收纳筐将保留，请检查后重试。",
-                                        L"确认删除桌面文件收纳筐",
+                                        L"¿Eliminar todas las cajas del escritorio?\n\nLos archivos volverán al escritorio y los nombres duplicados se renombrarán automáticamente.",
+                                        L"Confirmar eliminación de cajas",
                                         MB_OKCANCEL | MB_ICONQUESTION) == IDOK) {
                             if (m_callbacks.onDissolveAllDesktopBoxes) m_callbacks.onDissolveAllDesktopBoxes();
                             BuildLayout();
@@ -5856,8 +5920,8 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                         break;
                     case kCtrlAddBugImage: {
                         if (m_bugAttachments.size() >= 3) {
-                            MessageBoxW(hwnd, L"单条问题反馈最多附带 3 张截图，可先点击「清空已选截图」后再重新选择。",
-                                        L"问题反馈截图提示", MB_OK | MB_ICONINFORMATION);
+                            MessageBoxW(hwnd, L"Cada reporte admite máximo 3 capturas. Limpia las seleccionadas para elegir otras.",
+                                        L"Capturas de pantalla", MB_OK | MB_ICONINFORMATION);
                             break;
                         }
                         wchar_t fileBuf[MAX_PATH * 4]{};
@@ -5868,17 +5932,17 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                             L"Imágenes (*.png;*.jpg;*.jpeg;*.bmp;*.webp)\0*.png;*.jpg;*.jpeg;*.bmp;*.webp\0Todos (*.*)\0*.*\0";
                         ofn.lpstrFile = fileBuf;
                         ofn.nMaxFile = ARRAYSIZE(fileBuf);
-                        ofn.lpstrTitle = L"选择问题反馈截图（支持 PNG / JPG / BMP / WebP）";
+                        ofn.lpstrTitle = L"Selecciona captura de pantalla (PNG / JPG / BMP / WebP)";
                         ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
                         if (GetOpenFileNameW(&ofn)) {
                             BugImageAttachment att;
                             if (BugReportService::LoadImageAttachmentFromFile(fileBuf, att)) {
                                 m_bugAttachments.push_back(std::move(att));
                                 m_bugAttachGpus.clear();
-                                m_bugLocalHint = L"✅ 已添加截图：" + m_bugAttachments.back().name +
+                                m_bugLocalHint = L"✅ Captura añadida: " + m_bugAttachments.back().name +
                                                  L" (" + std::to_wstring(m_bugAttachments.size()) + L"/3)";
                             } else {
-                                m_bugLocalHint = L"❌ 读取或压缩图片失败，请换一张常见格式图片重试";
+                                m_bugLocalHint = L"❌ No se pudo leer la imagen. Prueba con otro archivo PNG/JPG.";
                             }
                             BuildLayout();
                             RedrawContent();
@@ -5888,7 +5952,7 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                     case kCtrlClearBugImages: {
                         m_bugAttachments.clear();
                         m_bugAttachGpus.clear();
-                        m_bugLocalHint = L"已清空已选问题截图。";
+                        m_bugLocalHint = L"Capturas seleccionadas eliminadas.";
                         BuildLayout();
                         RedrawContent();
                         break;
@@ -5959,11 +6023,11 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                         if (!m_bugService) break;
                         const std::wstring key = Str::Trim(m_adminKeyDraft);
                         if (key.empty()) {
-                            MessageBoxW(hwnd, L"请输入开发者管理员密钥！", L"管理员通道验证",
+                            MessageBoxW(hwnd, L"Ingresa la clave de administrador.", L"Verificación de administrador",
                                         MB_OK | MB_ICONINFORMATION);
                             break;
                         }
-                        m_bugLocalHint = L"正在连接云端验证管理员身份…";
+                        m_bugLocalHint = L"Verificando acceso de administrador…";
                         BuildLayout();
                         RedrawContent();
                         auto bridge = m_asyncBridge;
@@ -5991,7 +6055,7 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                             m_bugService->LogoutAdmin();
                             m_adminKeyDraft.clear();
                             m_showAdminLoginBox = false;
-                            m_bugLocalHint = L"已退出本机管理员身份，不再接收实时反馈推送。";
+                            m_bugLocalHint = L"Sesión de administrador cerrada en este equipo.";
                             BuildLayout();
                             RedrawContent();
                         }
@@ -6048,7 +6112,7 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                             L"Juegos o apps (*.exe;*.lnk)\0*.exe;*.lnk\0Todos (*.*)\0*.*\0";
                         ofn.lpstrFile = fileBuf;
                         ofn.nMaxFile = ARRAYSIZE(fileBuf);
-                        ofn.lpstrTitle = L"选择要加入游戏模式名单的程序 (.exe / 快捷方式)";
+                        ofn.lpstrTitle = L"Selecciona el juego o programa (.exe / acceso directo)";
                         ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
                         if (GetOpenFileNameW(&ofn)) {
                             std::wstring chosenPath = fileBuf;
@@ -6136,7 +6200,7 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
 
                         if (ctx.list.empty()) {
                             MessageBoxW(hwnd,
-                                        L"当前未检测到其他运行中的桌面窗口，您可以先打开游戏窗口后再点此添加，或直接点击左侧「选择游戏程序 (.exe)」手动选取。",
+                                        L"No se detectaron otras ventanas abiertas. Abre el juego primero o selecciona el archivo .exe manualmente.",
                                         L"Añadir app abierta", MB_OK | MB_ICONINFORMATION);
                             break;
                         }
@@ -6262,7 +6326,7 @@ LRESULT SettingsWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                             reinterpret_cast<LPARAM>(&ctx));
 
                         if (ctx.list.empty()) {
-                            MessageBoxW(hwnd, L"当前未检测到可勾选的其他桌面软件，可直接在上方输入框键入应用名称（如「坚果云」）。",
+                            MessageBoxW(hwnd, L"No se detectaron otras aplicaciones abiertas. Puedes escribir el nombre de la app directamente arriba.",
                                         L"Apps silenciadas", MB_OK | MB_ICONINFORMATION);
                             break;
                         }

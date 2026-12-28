@@ -2611,8 +2611,8 @@ bool Launcher::UninstallApp(const std::wstring& appName, const std::wstring& tar
 
     if (!uninstCmd.empty()) {
         const std::wstring prompt =
-            L"确定要打开「" + appName + L"」的卸载向导吗？\n\n卸载命令：\n" + uninstCmd;
-        if (MessageBoxW(ownerHwnd, prompt.c_str(), L"卸载应用", MB_YESNO | MB_ICONQUESTION) != IDYES) {
+            L"¿Seguro que deseas abrir el desinstalador de «" + appName + L"»?\n\nComando:\n" + uninstCmd;
+        if (MessageBoxW(ownerHwnd, prompt.c_str(), L"Desinstalar aplicación", MB_YESNO | MB_ICONQUESTION) != IDYES) {
             return false;
         }
         std::wstring exe, args;
@@ -2622,10 +2622,10 @@ bool Launcher::UninstallApp(const std::wstring& appName, const std::wstring& tar
         }
     }
 
-    // UWP / Microsoft Store 应用或绿色版软件：打开系统「已安装的应用」页直接管理卸载
+    // UWP / Microsoft Store / portable apps: open Windows Installed Apps settings
     const std::wstring msg =
-        L"正在为您打开 Windows「已安装的应用」设置页，可在列表中搜索「" + appName + L"」完成卸载。";
-    MessageBoxW(ownerHwnd, msg.c_str(), L"卸载应用", MB_OK | MB_ICONINFORMATION);
+        L"Se abrirá la configuración de «Aplicaciones instaladas» de Windows. Busca «" + appName + L"» para desinstalarla.";
+    MessageBoxW(ownerHwnd, msg.c_str(), L"Desinstalar aplicación", MB_OK | MB_ICONINFORMATION);
     if (!Launch(L"ms-settings:appsfeatures")) {
         return Launch(L"appwiz.cpl");
     }

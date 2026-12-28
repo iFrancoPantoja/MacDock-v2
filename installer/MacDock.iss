@@ -1,8 +1,8 @@
-; MacDock for Windows - Inno Setup 安装包脚本（需 Inno Setup 6+ 编译）
+; MacDock v2 para Windows - Script de Inno Setup (requiere Inno Setup 6+)
 #define MyAppName "MacDock"
-; 仅供历史 Inno 兼容；本轮安装包必须由 setup_main.cpp + 内嵌载荷构建。
+; Compatibilidad histórica con Inno; el paquete oficial se compila desde setup_main.cpp.
 #define MyAppVersion "4.3.1"
-#define MyAppPublisher "爱运动的Cc"
+#define MyAppPublisher "Franco Pantoja"
 #define MyAppExeName "MacDock.exe"
 
 [Setup]
@@ -28,8 +28,8 @@ CloseApplications=yes
 Name: "chinesesimplified"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加任务："
-Name: "autostart"; Description: "随 Windows 开机自动启动 MacDock"; GroupDescription: "附加任务："; Flags: unchecked
+Name: "desktopicon"; Description: "Crear acceso directo en el escritorio"; GroupDescription: "Tareas adicionales:"
+Name: "autostart"; Description: "Iniciar MacDock v2 automáticamente con Windows"; GroupDescription: "Tareas adicionales:"; Flags: unchecked
 
 [Files]
 Source: "..\dist\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
@@ -42,4 +42,4 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "MacDock"; ValueData: """{app}\{#MyAppExeName}"""; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "立即启动 {#MyAppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "Iniciar {#MyAppName} ahora"; Flags: nowait postinstall skipifsilent

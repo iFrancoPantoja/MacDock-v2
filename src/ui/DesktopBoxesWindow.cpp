@@ -394,11 +394,15 @@ std::wstring DesktopBoxesWindow::BoxesStorageRootDir() {
     }
     PWSTR raw = nullptr;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Profile, 0, nullptr, &raw)) && raw) {
-        std::wstring res = std::wstring(raw) + L"\\MacDock 桌面收纳";
+        const std::wstring legacyDir = std::wstring(raw) + L"\\MacDock 桌面收纳";
+        const std::wstring esDir = std::wstring(raw) + L"\\MacDock Cajas";
         CoTaskMemFree(raw);
-        return res;
+        if (GetFileAttributesW(legacyDir.c_str()) != INVALID_FILE_ATTRIBUTES) return legacyDir;
+        return esDir;
     }
-    return Str::ExpandEnv(L"%USERPROFILE%\\MacDock 桌面收纳");
+    const std::wstring legacyEnv = Str::ExpandEnv(L"%USERPROFILE%\\MacDock 桌面收纳");
+    if (GetFileAttributesW(legacyEnv.c_str()) != INVALID_FILE_ATTRIBUTES) return legacyEnv;
+    return Str::ExpandEnv(L"%USERPROFILE%\\MacDock Cajas");
 }
 
 DesktopBoxesWindow::BoxInstance* DesktopBoxesWindow::FindBoxById(const std::wstring& boxId) {

@@ -1503,27 +1503,36 @@ void NotificationCenterWindow::Redraw() {
                 }
             }
 
-            // Resumen de festivos de Colombia del mes mostrado (o próximo festivo si el mes no tiene)
+            // Resumen de festivos del país activo (o próximo festivo si el mes no tiene)
             if (m_smallLeadFmt) {
+                const std::wstring activeCc = colombia_holidays::ResolvedCountryCode();
                 std::wstring holSummary;
                 bool hasMonthHol = false;
-                for (const auto& h : colombia_holidays::GetForYear(m_calYear)) {
-                    if (h.date.month != m_calMonth) continue;
-                    hasMonthHol = true;
-                    if (!holSummary.empty()) holSummary += L" · ";
-                    holSummary += std::to_wstring(h.date.day) + L" " +
-                                  colombia_holidays::ShortMonthEs(h.date.month) + L" " + h.name;
-                }
-                if (hasMonthHol) {
-                    holSummary = L"Festivos: " + holSummary;
+                if (activeCc == L"NONE") {
+                    holSummary = L"Festivos desactivados";
                 } else {
-                    const auto nxt = colombia_holidays::GetNextHoliday(now.wYear, now.wMonth, now.wDay);
-                    holSummary = L"Próximo festivo: " + std::to_wstring(nxt.date.day) + L" " +
-                                 colombia_holidays::ShortMonthEs(nxt.date.month) + L" · " + nxt.name;
+                    for (const auto& h : colombia_holidays::GetForYear(m_calYear, activeCc)) {
+                        if (h.date.month != m_calMonth) continue;
+                        hasMonthHol = true;
+                        if (!holSummary.empty()) holSummary += L" · ";
+                        holSummary += std::to_wstring(h.date.day) + L" " +
+                                      colombia_holidays::ShortMonthEs(h.date.month) + L" " + h.name;
+                    }
+                    if (hasMonthHol) {
+                        holSummary = L"Festivos (" + activeCc + L"): " + holSummary;
+                    } else {
+                        const auto nxt = colombia_holidays::GetNextHoliday(now.wYear, now.wMonth, now.wDay);
+                        if (nxt.name && nxt.name[0]) {
+                            holSummary = L"Próximo (" + activeCc + L"): " + std::to_wstring(nxt.date.day) + L" " +
+                                         colombia_holidays::ShortMonthEs(nxt.date.month) + L" · " + nxt.name;
+                        }
+                    }
                 }
-                ctx->DrawTextW(holSummary.c_str(), static_cast<UINT32>(holSummary.size()), m_smallLeadFmt.get(),
-                               D2D1::RectF(24.0f * s, 336.0f * s, (kPanelW - 24.0f) * s, 356.0f * s),
-                               hasMonthHol ? festB.get() : subB.get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+                if (!holSummary.empty()) {
+                    ctx->DrawTextW(holSummary.c_str(), static_cast<UINT32>(holSummary.size()), m_smallLeadFmt.get(),
+                                   D2D1::RectF(24.0f * s, 336.0f * s, (kPanelW - 24.0f) * s, 356.0f * s),
+                                   hasMonthHol ? festB.get() : subB.get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+                }
             }
 
             auto divider = [&](float y) {

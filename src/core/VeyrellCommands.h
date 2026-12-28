@@ -26,64 +26,109 @@ inline std::wstring Canonical(View s) {
 struct Unit { View name, symbol, group; double factor, offset; };
 inline constexpr Unit units[] = {
     {L"km", L"km", L"distance", 1000, 0},
+    {L"kilometro", L"km", L"distance", 1000, 0},
+    {L"kilometros", L"km", L"distance", 1000, 0},
+    {L"kilómetro", L"km", L"distance", 1000, 0},
+    {L"kilómetros", L"km", L"distance", 1000, 0},
     {L"公里", L"km", L"distance", 1000, 0},
     {L"千米", L"km", L"distance", 1000, 0},
     {L"m", L"m", L"distance", 1, 0},
+    {L"metro", L"m", L"distance", 1, 0},
+    {L"metros", L"m", L"distance", 1, 0},
     {L"米", L"m", L"distance", 1, 0},
     {L"公尺", L"m", L"distance", 1, 0},
     {L"cm", L"cm", L"distance", 0.01, 0},
+    {L"centimetro", L"cm", L"distance", 0.01, 0},
+    {L"centimetros", L"cm", L"distance", 0.01, 0},
+    {L"centímetro", L"cm", L"distance", 0.01, 0},
+    {L"centímetros", L"cm", L"distance", 0.01, 0},
     {L"厘米", L"cm", L"distance", 0.01, 0},
     {L"公分", L"cm", L"distance", 0.01, 0},
     {L"mm", L"mm", L"distance", 0.001, 0},
+    {L"milimetro", L"mm", L"distance", 0.001, 0},
+    {L"milimetros", L"mm", L"distance", 0.001, 0},
     {L"毫米", L"mm", L"distance", 0.001, 0},
     {L"mi", L"mi", L"distance", 1609.344, 0},
+    {L"milla", L"mi", L"distance", 1609.344, 0},
+    {L"millas", L"mi", L"distance", 1609.344, 0},
     {L"英里", L"mi", L"distance", 1609.344, 0},
     {L"mile", L"mi", L"distance", 1609.344, 0},
     {L"miles", L"mi", L"distance", 1609.344, 0},
     {L"ft", L"ft", L"distance", 0.3048, 0},
+    {L"pie", L"ft", L"distance", 0.3048, 0},
+    {L"pies", L"ft", L"distance", 0.3048, 0},
     {L"英尺", L"ft", L"distance", 0.3048, 0},
     {L"foot", L"ft", L"distance", 0.3048, 0},
     {L"feet", L"ft", L"distance", 0.3048, 0},
     {L"in", L"in", L"distance", 0.0254, 0},
+    {L"pulgada", L"in", L"distance", 0.0254, 0},
+    {L"pulgadas", L"in", L"distance", 0.0254, 0},
     {L"英寸", L"in", L"distance", 0.0254, 0},
     {L"inch", L"in", L"distance", 0.0254, 0},
     {L"inches", L"in", L"distance", 0.0254, 0},
     {L"yd", L"yd", L"distance", 0.9144, 0},
+    {L"yarda", L"yd", L"distance", 0.9144, 0},
+    {L"yardas", L"yd", L"distance", 0.9144, 0},
     {L"码", L"yd", L"distance", 0.9144, 0},
     {L"kg", L"kg", L"mass", 1, 0},
+    {L"kilo", L"kg", L"mass", 1, 0},
+    {L"kilos", L"kg", L"mass", 1, 0},
+    {L"kilogramo", L"kg", L"mass", 1, 0},
+    {L"kilogramos", L"kg", L"mass", 1, 0},
     {L"千克", L"kg", L"mass", 1, 0},
     {L"公斤", L"kg", L"mass", 1, 0},
     {L"g", L"g", L"mass", 0.001, 0},
+    {L"gramo", L"g", L"mass", 0.001, 0},
+    {L"gramos", L"g", L"mass", 0.001, 0},
     {L"克", L"g", L"mass", 0.001, 0},
     {L"mg", L"mg", L"mass", 0.000001, 0},
+    {L"miligramo", L"mg", L"mass", 0.000001, 0},
+    {L"miligramos", L"mg", L"mass", 0.000001, 0},
     {L"毫克", L"mg", L"mass", 0.000001, 0},
     {L"lb", L"lb", L"mass", 0.45359237, 0},
+    {L"libra", L"lb", L"mass", 0.45359237, 0},
+    {L"libras", L"lb", L"mass", 0.45359237, 0},
     {L"磅", L"lb", L"mass", 0.45359237, 0},
     {L"英磅", L"lb", L"mass", 0.45359237, 0},
     {L"lbs", L"lb", L"mass", 0.45359237, 0},
     {L"斤", L"斤", L"mass", 0.5, 0},
     {L"市斤", L"斤", L"mass", 0.5, 0},
     {L"oz", L"oz", L"mass", 0.028349523125, 0},
+    {L"onza", L"oz", L"mass", 0.028349523125, 0},
+    {L"onzas", L"oz", L"mass", 0.028349523125, 0},
     {L"盎司", L"oz", L"mass", 0.028349523125, 0},
     {L"ms", L"ms", L"time", 0.001, 0},
     {L"毫秒", L"ms", L"time", 0.001, 0},
     {L"s", L"s", L"time", 1, 0},
+    {L"seg", L"s", L"time", 1, 0},
+    {L"segundo", L"s", L"time", 1, 0},
+    {L"segundos", L"s", L"time", 1, 0},
     {L"秒", L"s", L"time", 1, 0},
     {L"秒钟", L"s", L"time", 1, 0},
     {L"sec", L"s", L"time", 1, 0},
     {L"min", L"min", L"time", 60, 0},
+    {L"minuto", L"min", L"time", 60, 0},
+    {L"minutos", L"min", L"time", 60, 0},
     {L"分", L"min", L"time", 60, 0},
     {L"分钟", L"min", L"time", 60, 0},
     {L"h", L"h", L"time", 3600, 0},
+    {L"hora", L"h", L"time", 3600, 0},
+    {L"horas", L"h", L"time", 3600, 0},
     {L"小时", L"h", L"time", 3600, 0},
     {L"时", L"h", L"time", 3600, 0},
     {L"hr", L"h", L"time", 3600, 0},
     {L"d", L"d", L"time", 86400, 0},
+    {L"dia", L"d", L"time", 86400, 0},
+    {L"dias", L"d", L"time", 86400, 0},
+    {L"día", L"d", L"time", 86400, 0},
+    {L"días", L"d", L"time", 86400, 0},
     {L"天", L"d", L"time", 86400, 0},
     {L"D", L"d", L"time", 86400, 0},
     {L"ml", L"mL", L"volume", 0.001, 0},
     {L"毫升", L"mL", L"volume", 0.001, 0},
     {L"l", L"L", L"volume", 1, 0},
+    {L"litro", L"L", L"volume", 1, 0},
+    {L"litros", L"L", L"volume", 1, 0},
     {L"升", L"L", L"volume", 1, 0},
     {L"公升", L"L", L"volume", 1, 0},
     {L"m²", L"m²", L"area", 1, 0},
@@ -109,17 +154,22 @@ inline constexpr Unit units[] = {
     {L"英里/小时", L"mph", L"speed", 0.44704, 0},
     {L"°c", L"°C", L"temperature", 1, 0},
     {L"c", L"°C", L"temperature", 1, 0},
+    {L"celsius", L"°C", L"temperature", 1, 0},
     {L"摄氏度", L"°C", L"temperature", 1, 0},
     {L"摄氏", L"°C", L"temperature", 1, 0},
     {L"℃", L"°C", L"temperature", 1, 0},
     {L"°f", L"°F", L"temperature", 5.0 / 9, -32.0 * 5 / 9},
     {L"f", L"°F", L"temperature", 5.0 / 9, -32.0 * 5 / 9},
+    {L"fahrenheit", L"°F", L"temperature", 5.0 / 9, -32.0 * 5 / 9},
     {L"华氏度", L"°F", L"temperature", 5.0 / 9, -32.0 * 5 / 9},
     {L"华氏", L"°F", L"temperature", 5.0 / 9, -32.0 * 5 / 9},
     {L"℉", L"°F", L"temperature", 5.0 / 9, -32.0 * 5 / 9},
     {L"k", L"K", L"temperature", 1, -273.15},
+    {L"kelvin", L"K", L"temperature", 1, -273.15},
     {L"开尔文", L"K", L"temperature", 1, -273.15},
     {L"b", L"B", L"size", 1.0, 0},
+    {L"byte", L"B", L"size", 1.0, 0},
+    {L"bytes", L"B", L"size", 1.0, 0},
     {L"字节", L"B", L"size", 1.0, 0},
     {L"kb", L"KB", L"size", 1000.0, 0},
     {L"mb", L"MB", L"size", 1000000.0, 0},
@@ -156,7 +206,7 @@ inline std::optional<Conversion> Convert(View input) {
     auto parsed = std::from_chars(num.data()+(num.front()=='+'), end, x, std::chars_format::fixed);
     if (parsed.ec != std::errc{} || parsed.ptr != end) return {};
     q = Trim(q.substr(n));
-    for (View sep : {L"换算成",L"转换为",L"转成",L"换成",L"转为",L"转",L"到",L"=",L"→",L"to",L"in"}) {
+    for (View sep : {L"换算成",L"转换为",L"转成",L"换成",L"转为",L"转",L"到",L"=",L"→",L" to ",L" in ",L" a ",L" en "}) {
         for (size_t pos=q.find(sep,1); pos!=View::npos; pos=q.find(sep,pos+1)) {
             const auto a = Lookup(Trim(q.substr(0,pos))), b = Lookup(Trim(q.substr(pos+sep.size())));
             if (!a || !b || a->group != b->group) continue;
@@ -186,8 +236,8 @@ inline std::optional<Command> Quick(View input) {
         text = Trim(text.substr(prefix.size()));
         return true;
     };
-    const bool volume = eat(L"音量") || eat(L"volume");
-    const bool timer = !volume && (eat(L"专注") || eat(L"倒计时") || eat(L"计时") || eat(L"timer"));
+    const bool volume = eat(L"音量") || eat(L"volume") || eat(L"volumen");
+    const bool timer = !volume && (eat(L"专注") || eat(L"倒计时") || eat(L"计时") || eat(L"timer") || eat(L"temporizador") || eat(L"enfoque"));
     int n=0;
     size_t i=0;
     for (; i<text.size() && text[i]>=L'0' && text[i]<=L'9'; ++i) {
@@ -200,7 +250,7 @@ inline std::optional<Command> Quick(View input) {
         eat(L"%");
         if (text.empty() && n<=100) return Command{Action::Volume,n};
     } else {
-        bool minutes=eat(L"分钟") || eat(L"分") || eat(L"minutes") || eat(L"minute") || eat(L"mins") || eat(L"min");
+        bool minutes=eat(L"分钟") || eat(L"分") || eat(L"minutes") || eat(L"minute") || eat(L"mins") || eat(L"min") || eat(L"minutos") || eat(L"minuto");
         if (minutes) { if (!eat(L"专注") && !eat(L"倒计时")) eat(L"计时"); }
         if ((minutes || timer) && text.empty() && n>=1 && n<=180) return Command{Action::Timer,n};
     }

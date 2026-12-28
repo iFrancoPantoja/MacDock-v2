@@ -99,8 +99,8 @@ std::wstring QueryLocalIpv4Hint() {
 #else
     char hostName[256]{};
     WSADATA wsa{};
-    if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) return L"同一局域网 Wi-Fi";
-    std::wstring ipStr = L"同一局域网 Wi-Fi";
+    if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) return L"Misma red Wi-Fi";
+    std::wstring ipStr = L"Misma red Wi-Fi";
     if (gethostname(hostName, sizeof(hostName)) == 0) {
         addrinfo hints{};
         hints.ai_family = AF_INET;
@@ -329,7 +329,7 @@ void IPhoneMirrorWindow::Initialize(HINSTANCE hInst, CompositionHost& host, Grap
 
     m_hwnd = CreateWindowExW(
         WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
-        kMirrorWndClass, L"手机屏幕镜像 - MacDock", WS_POPUP, 0, 0, 460, 668, nullptr, nullptr, hInst, this);
+        kMirrorWndClass, L"Espejo de móvil - MacDock", WS_POPUP, 0, 0, 460, 668, nullptr, nullptr, hInst, this);
     if (!m_hwnd) return;
 
     const BOOL enableBackdrop = TRUE;
@@ -483,7 +483,7 @@ void IPhoneMirrorWindow::ConfigureFirewallRuleElevatedAsync(HWND ownerHwnd, cons
     bool expected = false;
     if (!m_firewallBusy || !m_firewallBusy->compare_exchange_strong(expected, true)) return;
 
-    m_statusMsg = L"正在请求管理员权限配置局域网防火墙规则…";
+    m_statusMsg = L"Solicitando permisos de administrador para configurar el firewall local…";
     if (m_visible) Redraw();
 
     HWND targetHwnd = m_hwnd;
@@ -624,9 +624,9 @@ void IPhoneMirrorWindow::RefreshAndroidDevicesAsync(bool autoStartIfAuthorized) 
     if (adbExe.empty() && hdcExe.empty()) {
         m_adbBusy->store(false);
         if (harmonyMode) {
-            m_harmonyStatusMsg = L"未找到 ADB/HDC 引擎 · 纯血鸿蒙 5/NEXT 可直接点击下方「无线投屏接收」";
+            m_harmonyStatusMsg = L"No se encontró ADB/HDC · Para HarmonyOS 5/NEXT usa «Receptor inalámbrico» abajo";
         } else {
-            m_androidStatusMsg = L"未找到内置安卓引擎 tools\\AndroidMirror\\adb.exe";
+            m_androidStatusMsg = L"No se encontró el motor Android tools\\AndroidMirror\\adb.exe";
         }
         if (m_visible) Redraw();
         return;
@@ -662,24 +662,24 @@ void IPhoneMirrorWindow::ConnectAndroidWirelessAsync(const std::wstring& rawAddr
     const bool harmonyMode = (originTab == MirrorPlatform::Harmony);
     if (endpoint.empty()) {
         if (harmonyMode) {
-            m_harmonyStatusMsg = L"请输入有效的 IP:端口（如 192.168.1.88:38421）或点下方无线投屏接收";
+            m_harmonyStatusMsg = L"Ingresa una IP:puerto válida (ej. 192.168.1.88:38421) o usa el receptor inalámbrico";
         } else {
-            m_androidStatusMsg = L"请输入手机「无线调试」页面显示的 IP:端口（如 192.168.1.88:38421）";
+            m_androidStatusMsg = L"Ingresa la IP:puerto de «Depuración inalámbrica» (ej. 192.168.1.88:38421)";
         }
         if (m_visible) Redraw();
         return;
     }
     const std::wstring adbExe = LocateAndroidAdbExe();
     if (adbExe.empty()) {
-        (harmonyMode ? m_harmonyStatusMsg : m_androidStatusMsg) = L"未找到内置安卓引擎 tools\\AndroidMirror\\adb.exe";
+        (harmonyMode ? m_harmonyStatusMsg : m_androidStatusMsg) = L"No se encontró el motor Android tools\\AndroidMirror\\adb.exe";
         if (m_visible) Redraw();
         return;
     }
 
     m_preferredWirelessEndpoint = endpoint;
     HWND targetHwnd = m_hwnd;
-    if (harmonyMode) m_harmonyStatusMsg = L"正在无线连接鸿蒙设备 " + endpoint + L" …";
-    else m_androidStatusMsg = L"正在连接无线设备 " + endpoint + L" …";
+    if (harmonyMode) m_harmonyStatusMsg = L"Conectando por Wi-Fi a HarmonyOS " + endpoint + L" …";
+    else m_androidStatusMsg = L"Conectando por Wi-Fi a " + endpoint + L" …";
     if (m_visible) Redraw();
 
     auto busy = m_adbBusy;
@@ -744,13 +744,13 @@ void IPhoneMirrorWindow::ConnectAndroidWirelessAsync(const std::wstring& rawAddr
         }
 
         if (endpointAuthorized) {
-            payload->statusOverride = L"✓ 已成功无线连接 " + endpoint + L" · 正在启动投屏";
+            payload->statusOverride = L"✓ Conectado por Wi-Fi a " + endpoint + L" · Iniciando espejo";
             payload->autoStart = true;
         } else if (endpointUnauthorized) {
-            payload->statusOverride = L"🔒 已连上 " + endpoint + L" · 请解锁手机点击「允许无线调试」后点启动";
+            payload->statusOverride = L"🔒 Conectado a " + endpoint + L" · Desbloquea el móvil y acepta «Permitir depuración»";
             payload->autoStart = false;
         } else if (endpointOffline) {
-            payload->statusOverride = L"⚪ 设备处于离线态 (" + endpoint + L") · 请在手机重新开关「无线调试」并核对最新端口";
+            payload->statusOverride = L"⚪ Dispositivo sin conexión (" + endpoint + L") · Reactiva «Depuración inalámbrica» y verifica el puerto";
             payload->autoStart = false;
         } else {
             payload->statusOverride = android_mirror::FormatAdbWirelessErrorHint(connOut, endpoint);
@@ -774,24 +774,24 @@ void IPhoneMirrorWindow::PairAndroidWirelessAsync(const std::wstring& rawPairAdd
     const std::wstring pairEp = android_mirror::ResolvePairingEndpoint(rawPairAddr, baseConn);
     const std::wstring code = android_mirror::NormalizePairingCode(rawPairCode);
     if (pairEp.empty()) {
-        statusRef = L"请填写手机「使用配对码配对设备」弹窗中的 IP:配对端口（如 192.168.1.5:41235）";
+        statusRef = L"Ingresa la IP:puerto del diálogo «Vincular con código» (ej. 192.168.1.5:41235)";
         if (m_visible) Redraw();
         return;
     }
     if (code.empty()) {
-        statusRef = L"请输入手机弹窗中显示的 6 位无线配对码";
+        statusRef = L"Ingresa el código de vinculación de 6 dígitos";
         if (m_visible) Redraw();
         return;
     }
     const std::wstring adbExe = LocateAndroidAdbExe();
     if (adbExe.empty()) {
-        statusRef = L"未找到内置安卓引擎 tools\\AndroidMirror\\adb.exe";
+        statusRef = L"No se encontró el motor Android tools\\AndroidMirror\\adb.exe";
         if (m_visible) Redraw();
         return;
     }
 
     HWND targetHwnd = m_hwnd;
-    statusRef = L"正在无线配对 " + pairEp + L" …";
+    statusRef = L"Vinculando por Wi-Fi con " + pairEp + L" …";
     if (m_visible) Redraw();
 
     auto busy = m_adbBusy;
@@ -829,8 +829,8 @@ void IPhoneMirrorWindow::PairAndroidWirelessAsync(const std::wstring& rawPairAdd
         if (pairOk) {
             payload->statusOverride =
                 hasAutoOnlineWireless
-                    ? L"✓ 无线调试配对成功并已自动上线 · 正在启动 120Hz 投屏！"
-                    : L"✓ 无线配对成功！请在上方填入无线调试主页的 IP:连接端口 并点「连接无线」";
+                    ? L"✓ Vinculación inalámbrica completada · Iniciando espejo 120Hz"
+                    : L"✓ Vinculación correcta. Ingresa arriba la IP:puerto de conexión y pulsa «Conectar Wi-Fi»";
             payload->autoStart = hasAutoOnlineWireless;
         } else {
             payload->statusOverride = android_mirror::FormatAdbWirelessErrorHint(pairOut, pairEp);
@@ -852,8 +852,8 @@ void IPhoneMirrorWindow::SwitchAndroidUsbToWirelessAsync() {
     const std::wstring adbExe = LocateAndroidAdbExe();
     const MirrorPlatform originTab = ActivePlatform();
     HWND targetHwnd = m_hwnd;
-    if (originTab == MirrorPlatform::Harmony) m_harmonyStatusMsg = L"正在将 USB 鸿蒙设备切换为 5555 局域网无线投屏…";
-    else m_androidStatusMsg = L"正在将 USB 安卓设备切换为 5555 局域网无线投屏…";
+    if (originTab == MirrorPlatform::Harmony) m_harmonyStatusMsg = L"Cambiando dispositivo HarmonyOS USB a Wi-Fi (puerto 5555)…";
+    else m_androidStatusMsg = L"Cambiando dispositivo Android USB a Wi-Fi (puerto 5555)…";
     if (m_visible) Redraw();
 
     auto busy = m_adbBusy;
@@ -874,7 +874,7 @@ void IPhoneMirrorWindow::SwitchAndroidUsbToWirelessAsync() {
         if (usbSerial.empty()) {
             payload->devices = devs;
             payload->statusOverride =
-                L"请先用 USB 线连接手机并开启「USB 调试」（华为鸿蒙需同时开启「仅充电模式下允许 ADB 调试」）";
+                L"Conecta primero el móvil por USB y activa «Depuración USB»";
         } else {
             const std::wstring quotedSerial = android_mirror::QuoteCommandArg(usbSerial);
             std::string routeOut;
@@ -891,11 +891,11 @@ void IPhoneMirrorWindow::SwitchAndroidUsbToWirelessAsync() {
                     std::string connOut;
                     RunCommandCaptureUtf8(adbExe, L"connect " + android_mirror::QuoteCommandArg(ep), connOut, 5000);
                     payload->discoveredWirelessEndpoint = ep;
-                    payload->statusOverride = L"✓ 已开启无线投屏 (" + ep + L")，现在可拔掉 USB 数据线！";
+                    payload->statusOverride = L"✓ Espejo Wi-Fi activo (" + ep + L"). Ya puedes desconectar el cable USB";
                     payload->autoStart = true;
                 }
             } else {
-                payload->statusOverride = L"已开启手机 5555 无线端口，请确认手机连接同一 Wi-Fi 后填入手机 IP";
+                payload->statusOverride = L"Puerto inalámbrico 5555 activo. Conecta ambos a la misma Wi-Fi e ingresa la IP del móvil";
             }
             std::string finalOut;
             RunCommandCaptureUtf8(adbExe, L"devices -l", finalOut, 4000);
@@ -972,7 +972,7 @@ void IPhoneMirrorWindow::SendAndroidDirectTextAsync(const std::wstring& rawText)
     // 快路径 A：纯安全 ASCII 文本直接经 `adb shell input text` 注入，0 剪贴板读写、0 焦点切换！
     std::wstring encodedAscii;
     if (!adbExe.empty() && !serial.empty() && android_mirror::TryEncodeSafeAdbAsciiText(text, encodedAscii)) {
-        statusRef = L"⌨ 正在向手机输入：" + preview;
+        statusRef = L"⌨ Escribiendo en el móvil: " + preview;
         if (m_visible) Redraw();
         std::thread([adbExe, serial, encodedAscii, preview, targetHwnd, harmonyMode]() {
             std::wstring args =
@@ -981,8 +981,8 @@ void IPhoneMirrorWindow::SendAndroidDirectTextAsync(const std::wstring& rawText)
             const bool ok = RunCommandCaptureUtf8(adbExe, args, dummy, 3000);
             if (targetHwnd && IsWindow(targetHwnd)) {
                 auto* toast = new std::wstring(
-                    ok ? (L"✓ 已向手机输入：" + preview)
-                       : L"输入未响应 · 小米/vivo/OPPO 请在开发者选项开启「USB 调试（安全设置）」");
+                    ok ? (L"✓ Enviado al móvil: " + preview)
+                       : L"Sin respuesta · En Xiaomi/vivo/OPPO activa «Depuración USB (ajustes de seguridad)»");
                 if (!PostMessageW(targetHwnd, kMsgAndroidToast, harmonyMode ? 1 : 0,
                                   reinterpret_cast<LPARAM>(toast))) {
                     delete toast;
@@ -995,7 +995,7 @@ void IPhoneMirrorWindow::SendAndroidDirectTextAsync(const std::wstring& rawText)
     // 完整中文 / 标点 / Emoji 路径 B：联动运行中的 scrcpy 窗口执行原生 MOD+V 剪贴板同步并自动粘贴上屏
     HWND videoHwnd = FindActiveVideoWindowHwnd();
     if (!videoHwnd) {
-        statusRef = L"请先点击下方「立即启动触控镜像」打开手机画面窗口，再发送中文或特殊符号";
+        statusRef = L"Primero pulsa «Iniciar espejo 120Hz» antes de enviar texto";
         if (m_visible) Redraw();
         return;
     }
@@ -1018,11 +1018,11 @@ void IPhoneMirrorWindow::SendAndroidDirectTextAsync(const std::wstring& rawText)
 
     DWORD sentSequence = 0;
     if (!originalSequence || !clipboard_io::WriteText(m_hwnd, text, &sentSequence, originalSequence)) {
-        statusRef = L"剪贴板正被占用或内容已变化，未发送文本，请重试";
+        statusRef = L"El portapapeles está ocupado o cambió. Inténtalo de nuevo";
         if (m_visible) Redraw();
         return;
     }
-    statusRef = L"⌨ 正在发送中文/文本到手机：" + preview;
+    statusRef = L"⌨ Enviando texto al móvil: " + preview;
     if (m_visible) Redraw();
 
     std::thread([targetHwnd, videoHwnd, adbExe, serial, preview, harmonyMode, sentSequence,
@@ -1077,8 +1077,8 @@ void IPhoneMirrorWindow::SendAndroidDirectTextAsync(const std::wstring& rawText)
         }
 
         if (targetHwnd && IsWindow(targetHwnd)) {
-            auto* toast = new std::wstring(submitted ? (L"已提交粘贴请求：" + preview)
-                : (unchanged ? L"粘贴请求失败，请检查镜像窗口和手机连接" : L"剪贴板内容已变化，已取消粘贴"));
+            auto* toast = new std::wstring(submitted ? (L"Pegado enviado: " + preview)
+                : (unchanged ? L"Error al pegar. Verifica la ventana del espejo y la conexión" : L"El portapapeles cambió, pegado cancelado"));
             if (!PostMessageW(targetHwnd, kMsgAndroidToast, harmonyMode ? 1 : 0, reinterpret_cast<LPARAM>(toast))) {
                 delete toast;
             }
@@ -1096,7 +1096,7 @@ bool IPhoneMirrorWindow::StartIPhoneEngine(const DockConfig& cfg) {
     StopEngine(true);
     const std::wstring engineExe = LocateMirrorEngineExe();
     if (engineExe.empty()) {
-        m_statusMsg = L"未找到内置镜像引擎 tools\\MirrorDock\\mirror_dock.exe";
+        m_statusMsg = L"No se encontró el motor tools\\MirrorDock\\mirror_dock.exe";
         if (m_visible) Redraw();
         return false;
     }
@@ -1122,7 +1122,7 @@ bool IPhoneMirrorWindow::StartIPhoneEngine(const DockConfig& cfg) {
     PROCESS_INFORMATION pi{};
     if (!CreateProcessW(engineExe.c_str(), cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr,
                         workDir.c_str(), &si, &pi)) {
-        m_statusMsg = L"启动 iPhone 镜像接收服务失败，请检查系统安全软件拦截";
+        m_statusMsg = L"No se pudo iniciar el receptor iPhone. Revisa tu antivirus o firewall";
         if (m_visible) Redraw();
         return false;
     }
@@ -1142,7 +1142,7 @@ bool IPhoneMirrorWindow::StartIPhoneEngine(const DockConfig& cfg) {
     m_procHandle = pi.hProcess;
     m_enginePid = pi.dwProcessId;
     m_runningPlatform = MirrorPlatform::IPhone;
-    m_statusMsg = L"正在广播「" + srvName + L"」（IP: " + m_cachedLocalIp + L"）";
+    m_statusMsg = L"Emitiendo «" + srvName + L"» (IP: " + m_cachedLocalIp + L")";
     LOG(L"IPhoneMirrorWindow: started mirror_dock.exe");
     if (m_visible) Redraw();
     return true;
@@ -1155,8 +1155,8 @@ bool IPhoneMirrorWindow::StartAndroidEngine(const DockConfig& cfg, bool isHarmon
     const std::wstring adbExe = LocateAndroidAdbExe();
     if (scrcpyExe.empty() || adbExe.empty()) {
         statusRef = isHarmony
-                        ? L"未找到内置触控引擎 · 纯血鸿蒙 5/NEXT 请点击下方「📡 无线投屏接收」"
-                        : L"未找到内置安卓镜像引擎 tools\\AndroidMirror\\scrcpy.exe";
+                        ? L"No se encontró motor táctil · HarmonyOS 5/NEXT: usa «📡 Receptor inalámbrico» abajo"
+                        : L"No se encontró el motor tools\\AndroidMirror\\scrcpy.exe";
         if (m_visible) Redraw();
         return false;
     }
@@ -1197,20 +1197,20 @@ bool IPhoneMirrorWindow::StartAndroidEngine(const DockConfig& cfg, bool isHarmon
     if (chosenSerial.empty()) {
         if (isHarmony && hasHdcOnly) {
             LaunchWindowsWirelessDisplayReceiver();
-            statusRef = L"🌀 检测到 HarmonyOS NEXT (HDC) 设备：已为您开启 Windows 无线投屏接收，请在手机下拉控制中心点「无线投屏」";
+            statusRef = L"🌀 HarmonyOS NEXT detectado: se abrió el receptor inalámbrico de Windows";
         } else if (hasUnauthorized) {
             statusRef = isHarmony
-                            ? L"🔒 请在华为手机解锁并在弹窗勾选「始终允许 USB 调试」（同时开启「仅充电模式下允许 ADB 调试」）"
-                            : L"🔒 检测到手机未授权：请解锁手机并在弹窗勾选「始终允许 USB 调试」后重试！";
+                            ? L"🔒 Desbloquea el móvil Huawei y acepta «Permitir siempre depuración USB»"
+                            : L"🔒 Móvil no autorizado: desbloquéalo y acepta «Permitir siempre depuración USB»";
         } else if (allowWirelessFallback && !wireAddr.empty()) {
             ConnectAndroidWirelessAsync(wireAddr);
             return true;
         } else if (isHarmony) {
             LaunchWindowsWirelessDisplayReceiver();
-            statusRef = L"📡 未检测到 ADB 有线鸿蒙设备：已自动拉起 Windows 无线投屏接收，纯血鸿蒙 5/NEXT 可直接无线投屏！";
+            statusRef = L"📡 No se detectó HarmonyOS por USB: se abrió el receptor inalámbrico de Windows";
             RefreshAndroidDevicesAsync(false);
         } else {
-            statusRef = L"未检测到已连接安卓手机 · 请插入 USB 数据线（开启 USB 调试）或填入无线 IP:端口";
+            statusRef = L"No se detectó ningún móvil Android · Conéctalo por USB o ingresa IP:puerto";
             RefreshAndroidDevicesAsync(false);
         }
         if (m_visible) Redraw();
@@ -1218,8 +1218,8 @@ bool IPhoneMirrorWindow::StartAndroidEngine(const DockConfig& cfg, bool isHarmon
     }
 
     const std::wstring title =
-        isHarmony ? (chosenModel.empty() ? L"鸿蒙手机镜像 - MacDock" : (chosenModel + L" · 鸿蒙镜像"))
-                  : (chosenModel.empty() ? L"安卓手机镜像 - MacDock" : (chosenModel + L" · 安卓镜像"));
+        isHarmony ? (chosenModel.empty() ? L"Espejo HarmonyOS - MacDock" : (chosenModel + L" · HarmonyOS"))
+                  : (chosenModel.empty() ? L"Espejo Android - MacDock" : (chosenModel + L" · Android"));
     const std::wstring& mode = isHarmony ? cfg.harmonyMirrorMode : cfg.androidMirrorMode;
     const bool screenOff = isHarmony ? cfg.harmonyTurnScreenOff : cfg.androidTurnScreenOff;
     const bool stayTop = isHarmony ? cfg.harmonyStayOnTop : cfg.androidStayOnTop;
@@ -1251,7 +1251,7 @@ bool IPhoneMirrorWindow::StartAndroidEngine(const DockConfig& cfg, bool isHarmon
                                         workDir.c_str(), &si, &pi);
 
     if (!created) {
-        statusRef = L"启动触控镜像引擎 scrcpy 失败，请检查安全软件拦截";
+        statusRef = L"No se pudo iniciar scrcpy. Revisa tu antivirus o firewall";
         if (m_visible) Redraw();
         return false;
     }
@@ -1272,8 +1272,8 @@ bool IPhoneMirrorWindow::StartAndroidEngine(const DockConfig& cfg, bool isHarmon
     m_enginePid = pi.dwProcessId;
     m_runningPlatform = isHarmony ? MirrorPlatform::Harmony : MirrorPlatform::Android;
     m_activeAndroidSerial = chosenSerial;
-    const wchar_t* kbBadge = (kbMode == L"uhid" && uhidSupported) ? L" · HID 物理键盘直输" : L" · 支持直输栏中文打字";
-    statusRef = (isHarmony ? L"✓ 正在 120Hz 实时镜像鸿蒙：" : L"✓ 正在 120Hz 超低延迟镜像：") +
+    const wchar_t* kbBadge = (kbMode == L"uhid" && uhidSupported) ? L" · Teclado físico HID" : L" · Barra de texto compatible";
+    statusRef = (isHarmony ? L"✓ Espejo 120Hz HarmonyOS: " : L"✓ Espejo 120Hz Android: ") +
                 (chosenModel.empty() ? chosenSerial : chosenModel) + kbBadge;
     LOG(L"IPhoneMirrorWindow: started scrcpy.exe (uhid=%d)", uhidSupported ? 1 : 0);
     if (m_visible) Redraw();
@@ -1320,11 +1320,11 @@ void IPhoneMirrorWindow::StopEngine(bool syncWait) {
         }
     }
     if (IsHarmonyTab()) {
-        m_harmonyStatusMsg = L"鸿蒙投屏已停止 · 点击下方按钮随时重新连接";
+        m_harmonyStatusMsg = L"Espejo HarmonyOS detenido · Pulsa abajo para reconectar";
     } else if (IsAndroidTab()) {
-        m_androidStatusMsg = L"安卓投屏已停止 · 点击下方按钮随时重新连接";
+        m_androidStatusMsg = L"Espejo Android detenido · Pulsa abajo para reconectar";
     } else {
-        m_statusMsg = L"镜像接收服务已停止 · 点击按钮随时重新开启";
+        m_statusMsg = L"Receptor de espejo detenido · Pulsa para reiniciar";
     }
     if (!m_visible) return;
     if (m_folded) {
@@ -1426,7 +1426,7 @@ void IPhoneMirrorWindow::Show(const DockConfig& cfg, HMONITOR monitor, float dpi
         } else {
             const std::wstring srvName =
                 m_cfg.iphoneMirrorName.empty() ? L"MacDock AirPlay" : m_cfg.iphoneMirrorName;
-            m_statusMsg = L"正在广播「" + srvName + L"」（IP: " + m_cachedLocalIp + L"）";
+            m_statusMsg = L"Emitiendo «" + srvName + L"» (IP: " + m_cachedLocalIp + L")";
         }
     }
 
@@ -1529,11 +1529,11 @@ void IPhoneMirrorWindow::Redraw() {
                     HitId id;
                     const wchar_t* label;
                 } navBtns[5] = {
-                    {HitId::AndroidNavBack, L"◁ 返回"},
-                    {HitId::AndroidNavHome, L"○ 主页"},
-                    {HitId::AndroidNavRecents, L"□ 多任务"},
-                    {HitId::AndroidNavPower, L"🌙 息屏"},
-                    {HitId::AndroidFoldKeyboardBtn, L"⌨ 打字"},
+                    {HitId::AndroidNavBack, L"◁ Atrás"},
+                    {HitId::AndroidNavHome, L"○ Inicio"},
+                    {HitId::AndroidNavRecents, L"□ Recientes"},
+                    {HitId::AndroidNavPower, L"🌙 Pantalla"},
+                    {HitId::AndroidFoldKeyboardBtn, L"⌨ Escribir"},
                 };
                 float nx = 32.0f;
                 for (const auto& nb : navBtns) {
@@ -1555,10 +1555,10 @@ void IPhoneMirrorWindow::Redraw() {
                 paintButton(expBtn, HitId::FoldToggleBtn);
                 paintButton(stopBtn, HitId::StartStopBtn, running ? redB.get() : brandB);
                 if (m_smallFmt) {
-                    ctx->DrawTextW(L"▾ 展开", static_cast<UINT32>(wcslen(L"▾ 展开")), m_smallFmt.get(),
+                    ctx->DrawTextW(L"▾ Expandir", static_cast<UINT32>(wcslen(L"▾ Expandir")), m_smallFmt.get(),
                                    D2D1::RectF(expBtn.left * s, expBtn.top * s, expBtn.right * s, expBtn.bottom * s),
                                    fgB.get());
-                    const wchar_t* actTxt = running ? L"■ 停止" : L"▶ 启动";
+                    const wchar_t* actTxt = running ? L"■ Detener" : L"▶ Iniciar";
                     ctx->DrawTextW(
                         actTxt, static_cast<UINT32>(wcslen(actTxt)), m_smallFmt.get(),
                         D2D1::RectF(stopBtn.left * s, stopBtn.top * s, stopBtn.right * s, stopBtn.bottom * s),
@@ -1568,8 +1568,8 @@ void IPhoneMirrorWindow::Redraw() {
                 ctx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(40.0f * s, 26.0f * s), 4.5f * s, 4.5f * s),
                                  running ? greenB.get() : dimB.get());
                 if (m_bodyFmt) {
-                    const wchar_t* st = streaming ? L"iPhone 镜像投屏中"
-                                                  : (running ? L"iPhone 镜像监听中" : L"iPhone 镜像已暂停");
+                    const wchar_t* st = streaming ? L"Espejo iPhone activo"
+                                                  : (running ? L"iPhone en espera" : L"Espejo iPhone en pausa");
                     ctx->DrawTextW(st, static_cast<UINT32>(wcslen(st)), m_bodyFmt.get(),
                                    D2D1::RectF(50.0f * s, 8.0f * s, 236.0f * s, 44.0f * s), fgB.get());
                 }
@@ -1580,10 +1580,10 @@ void IPhoneMirrorWindow::Redraw() {
                 paintButton(expBtn, HitId::FoldToggleBtn);
                 paintButton(stopBtn, HitId::StartStopBtn, running ? redB.get() : brandB);
                 if (m_smallFmt) {
-                    ctx->DrawTextW(L"▾ 展开面板", static_cast<UINT32>(wcslen(L"▾ 展开面板")), m_smallFmt.get(),
+                    ctx->DrawTextW(L"▾ Expandir panel", static_cast<UINT32>(wcslen(L"▾ Expandir panel")), m_smallFmt.get(),
                                    D2D1::RectF(expBtn.left * s, expBtn.top * s, expBtn.right * s, expBtn.bottom * s),
                                    fgB.get());
-                    const wchar_t* actTxt = running ? L"■ 停止" : L"▶ 启动";
+                    const wchar_t* actTxt = running ? L"■ Detener" : L"▶ Iniciar";
                     ctx->DrawTextW(
                         actTxt, static_cast<UINT32>(wcslen(actTxt)), m_smallFmt.get(),
                         D2D1::RectF(stopBtn.left * s, stopBtn.top * s, stopBtn.right * s, stopBtn.bottom * s),
@@ -1599,8 +1599,8 @@ void IPhoneMirrorWindow::Redraw() {
         ctx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(25.0f * s, 25.0f * s), 6.5f * s, 6.5f * s), redB.get());
 
         if (m_titleFmt) {
-            const wchar_t* ttl = isHarmony ? L"鸿蒙 HarmonyOS 屏幕镜像"
-                                           : (isAndroid ? L"安卓手机 120Hz 触控镜像" : L"iPhone 屏幕镜像");
+            const wchar_t* ttl = isHarmony ? L"Espejo HarmonyOS"
+                                           : (isAndroid ? L"Espejo Android 120Hz" : L"Espejo de iPhone");
             ctx->DrawTextW(ttl, static_cast<UINT32>(wcslen(ttl)), m_titleFmt.get(),
                            D2D1::RectF(48.0f * s, 11.0f * s, (W - 88.0f) * s, 38.0f * s), fgB.get());
         }
@@ -1609,7 +1609,7 @@ void IPhoneMirrorWindow::Redraw() {
         m_zones.push_back({HitId::FoldToggleBtn, foldRc});
         paintButton(foldRc, HitId::FoldToggleBtn);
         if (m_smallFmt) {
-            const wchar_t* foldTxt = L"▴ 精简条";
+            const wchar_t* foldTxt = L"▴ Barra";
             ctx->DrawTextW(foldTxt, static_cast<UINT32>(wcslen(foldTxt)), m_smallFmt.get(),
                            D2D1::RectF(foldRc.left * s, foldRc.top * s, foldRc.right * s, foldRc.bottom * s),
                            fgB.get());
@@ -1630,9 +1630,9 @@ void IPhoneMirrorWindow::Redraw() {
         paintButton(adTabRc, HitId::TabAndroid, isAndroid ? androidGreenB.get() : nullptr);
         paintButton(hmTabRc, HitId::TabHarmony, isHarmony ? harmonyBlueB.get() : nullptr);
         if (m_smallFmt) {
-            const wchar_t* t1 = L"🍎 iPhone 镜像";
-            const wchar_t* t2 = L"🤖 安卓 120Hz";
-            const wchar_t* t3 = L"🌀 鸿蒙 Harmony";
+            const wchar_t* t1 = L"🍎 iPhone";
+            const wchar_t* t2 = L"🤖 Android 120Hz";
+            const wchar_t* t3 = L"🌀 HarmonyOS";
             ctx->DrawTextW(t1, static_cast<UINT32>(wcslen(t1)), m_smallFmt.get(),
                            D2D1::RectF(ipTabRc.left * s, ipTabRc.top * s, ipTabRc.right * s, ipTabRc.bottom * s),
                            (!isScrcpy) ? whiteB.get() : fgB.get());
@@ -1687,10 +1687,10 @@ void IPhoneMirrorWindow::Redraw() {
 
         if (m_smallFmt) {
             if (isHarmony) {
-                std::wstring line1 = running ? L"正在 120Hz 实时镜像鸿蒙"
-                                             : (bestDevLabel.empty() ? L"鸿蒙 2·3·4 / 5 NEXT 全兼容" : bestDevLabel);
-                std::wstring line2 = L"鸿蒙 2/3/4：USB/无线 120Hz 触控";
-                std::wstring line3 = L"纯血鸿蒙 5：一键 Miracast 无线投屏";
+                std::wstring line1 = running ? L"Espejo HarmonyOS 120Hz activo"
+                                             : (bestDevLabel.empty() ? L"Compatible con HarmonyOS 2·3·4 / 5 NEXT" : bestDevLabel);
+                std::wstring line2 = L"HarmonyOS 2/3/4: USB/Wi-Fi 120Hz táctil";
+                std::wstring line3 = L"HarmonyOS 5: Miracast inalámbrico";
                 ctx->DrawTextW(line1.c_str(), static_cast<UINT32>(line1.size()), m_smallFmt.get(),
                                D2D1::RectF((px + 8.0f) * s, (py + 92.0f) * s, (px + pw - 8.0f) * s,
                                            (py + 114.0f) * s),
@@ -1704,10 +1704,10 @@ void IPhoneMirrorWindow::Redraw() {
                                            (py + 172.0f) * s),
                                dimB.get());
             } else if (isAndroid) {
-                std::wstring line1 = running ? L"正在 120Hz 实时镜像操控"
-                                             : (bestDevLabel.empty() ? L"等待连接安卓手机" : bestDevLabel);
-                std::wstring line2 = L"支持电脑鼠标触控 · 键盘打字粘贴";
-                std::wstring line3 = L"快捷键：Alt+O 息屏 · Alt+F 全屏";
+                std::wstring line1 = running ? L"Espejo 120Hz con control activo"
+                                             : (bestDevLabel.empty() ? L"Esperando conexión Android" : bestDevLabel);
+                std::wstring line2 = L"Control con mouse · Teclado y pegado";
+                std::wstring line3 = L"Atajos: Alt+O pantalla · Alt+F completa";
                 ctx->DrawTextW(line1.c_str(), static_cast<UINT32>(line1.size()), m_smallFmt.get(),
                                D2D1::RectF((px + 8.0f) * s, (py + 92.0f) * s, (px + pw - 8.0f) * s,
                                            (py + 114.0f) * s),
@@ -1722,17 +1722,17 @@ void IPhoneMirrorWindow::Redraw() {
                                dimB.get());
             } else {
                 const wchar_t* st1 =
-                    streaming ? L"正在同步 iPhone 画面" : (running ? L"AirPlay + USB 监听中" : L"接收器已暂停");
+                    streaming ? L"Sincronizando pantalla de iPhone" : (running ? L"AirPlay + USB en espera" : L"Receptor en pausa");
                 ctx->DrawTextW(st1, static_cast<UINT32>(wcslen(st1)), m_smallFmt.get(),
                                D2D1::RectF((px + 10.0f) * s, (py + 92.0f) * s, (px + pw - 10.0f) * s,
                                            (py + 114.0f) * s),
                                whiteB.get());
-                const std::wstring srvTxt = L"设备名：" + m_cfg.iphoneMirrorName;
+                const std::wstring srvTxt = L"Dispositivo: " + m_cfg.iphoneMirrorName;
                 ctx->DrawTextW(srvTxt.c_str(), static_cast<UINT32>(srvTxt.size()), m_smallFmt.get(),
                                D2D1::RectF((px + 10.0f) * s, (py + 118.0f) * s, (px + pw - 10.0f) * s,
                                            (py + 140.0f) * s),
                                dimB.get());
-                const wchar_t* hkTxt = L"快捷键：F8触控 · F9截图";
+                const wchar_t* hkTxt = L"Atajos: F8 táctil · F9 captura";
                 ctx->DrawTextW(hkTxt, static_cast<UINT32>(wcslen(hkTxt)), m_smallFmt.get(),
                                D2D1::RectF((px + 10.0f) * s, (py + 150.0f) * s, (px + pw - 10.0f) * s,
                                            (py + 172.0f) * s),
@@ -1770,7 +1770,7 @@ void IPhoneMirrorWindow::Redraw() {
             if (m_bodyFmt) {
                 const bool emptyIp = wireAddr.empty();
                 std::wstring dispIp = emptyIp
-                                          ? (editingIp ? L"|" : L"无线调试 IP:端口（如 192.168.1.5:38421）")
+                                          ? (editingIp ? L"|" : L"IP:puerto de depuración Wi-Fi (ej. 192.168.1.5:38421)")
                                           : (wireAddr + (editingIp ? L"|" : L""));
                 ctx->DrawTextW(
                     dispIp.c_str(), static_cast<UINT32>(dispIp.size()), m_bodyFmt.get(),
@@ -1780,7 +1780,7 @@ void IPhoneMirrorWindow::Redraw() {
 
             paintButton(connBtn, HitId::AndroidConnectWifiBtn);
             if (m_smallFmt) {
-                ctx->DrawTextW(L"连接无线", static_cast<UINT32>(wcslen(L"连接无线")), m_smallFmt.get(),
+                ctx->DrawTextW(L"Conectar", static_cast<UINT32>(wcslen(L"Conectar")), m_smallFmt.get(),
                     D2D1::RectF(connBtn.left * s, connBtn.top * s, connBtn.right * s, connBtn.bottom * s),
                     fgB.get());
             }
@@ -1813,12 +1813,12 @@ void IPhoneMirrorWindow::Redraw() {
                         (val.empty() && !active) ? dimB.get() : fgB.get());
                 }
             };
-            drawSubInput(pairAddrBox, m_androidPairAddr, L"配对 IP:端口（首次配对）", editingPairAddr);
-            drawSubInput(pairCodeBox, m_androidPairCode, L"6位配对码", editingPairCode);
+            drawSubInput(pairAddrBox, m_androidPairAddr, L"IP:puerto vinculación", editingPairAddr);
+            drawSubInput(pairCodeBox, m_androidPairCode, L"Código 6 dígitos", editingPairCode);
 
             paintButton(pairBtn, HitId::AndroidPairBtn);
             if (m_smallFmt) {
-                ctx->DrawTextW(L"无线配对", static_cast<UINT32>(wcslen(L"无线配对")), m_smallFmt.get(),
+                ctx->DrawTextW(L"Vincular", static_cast<UINT32>(wcslen(L"Vincular")), m_smallFmt.get(),
                     D2D1::RectF(pairBtn.left * s, pairBtn.top * s, pairBtn.right * s, pairBtn.bottom * s),
                     fgB.get());
             }
@@ -1834,9 +1834,9 @@ void IPhoneMirrorWindow::Redraw() {
             const wchar_t* label;
             const wchar_t* key;
         } modes[3] = {
-            {HitId::ModeQuality, isScrcpy ? L"120Hz 超清" : L"超清原画", L"quality"},
-            {HitId::ModeBalanced, isScrcpy ? L"60Hz 均衡" : L"均衡流畅", L"balanced"},
-            {HitId::ModePerf, L"极速低延迟", L"performance"},
+            {HitId::ModeQuality, isScrcpy ? L"120Hz Alta" : L"Alta calidad", L"quality"},
+            {HitId::ModeBalanced, isScrcpy ? L"60Hz Medio" : L"Equilibrado", L"balanced"},
+            {HitId::ModePerf, L"Baja latencia", L"performance"},
         };
         for (int i = 0; i < 3; ++i) {
             const float x0 = 18.0f + i * (segW + 6.0f);
@@ -1878,7 +1878,7 @@ void IPhoneMirrorWindow::Redraw() {
                 const bool emptyDirect = m_directInputText.empty() && m_directInputImeComp.empty();
                 std::wstring dispTxt;
                 if (emptyDirect) {
-                    dispTxt = editingDirect ? L"|" : L"⌨ 电脑键盘直输手机（支持中文拼音 · 回车即发）";
+                    dispTxt = editingDirect ? L"|" : L"⌨ Escribir al móvil desde el PC (Enter envía)";
                 } else {
                     dispTxt = m_directInputText;
                     if (!m_directInputImeComp.empty()) {
@@ -1896,10 +1896,10 @@ void IPhoneMirrorWindow::Redraw() {
             const bool isUhid = (android_mirror::NormalizeAndroidKeyboardMode(m_cfg.androidKeyboardMode) == L"uhid");
             paintButton(kbModeBtn, HitId::AndroidKeyboardModeBtn);
             if (m_smallFmt) {
-                ctx->DrawTextW(L"发送", static_cast<UINT32>(wcslen(L"发送")), m_smallFmt.get(),
+                ctx->DrawTextW(L"Enviar", static_cast<UINT32>(wcslen(L"Enviar")), m_smallFmt.get(),
                     D2D1::RectF(kbSendBtn.left * s, kbSendBtn.top * s, kbSendBtn.right * s, kbSendBtn.bottom * s),
                     (!m_directInputText.empty()) ? whiteB.get() : fgB.get());
-                const wchar_t* modeLbl = isUhid ? L"HID键盘" : L"兼容键";
+                const wchar_t* modeLbl = isUhid ? L"Teclado HID" : L"Compatible";
                 ctx->DrawTextW(
                     modeLbl, static_cast<UINT32>(wcslen(modeLbl)), m_smallFmt.get(),
                     D2D1::RectF(kbModeBtn.left * s, kbModeBtn.top * s, kbModeBtn.right * s, kbModeBtn.bottom * s),
@@ -1916,11 +1916,11 @@ void IPhoneMirrorWindow::Redraw() {
             const bool scOff = isHarmony ? m_cfg.harmonyTurnScreenOff : m_cfg.androidTurnScreenOff;
             const std::wstring txt1 =
                 isScrcpy
-                    ? (scOff ? L"  ✓ 投屏时自动熄灭手机屏幕（省电防窥 · 电脑照常操控）"
-                             : L"    投屏时保持手机屏幕点亮（点击可开启自动息屏）")
+                    ? (scOff ? L"  ✓ Apagar pantalla del móvil al duplicar (control sigue activo)"
+                             : L"    Mantener pantalla del móvil encendida (clic para apagar)")
                     : (!m_cfg.iphoneMirrorAutoCrop
-                           ? L"  ✓ 竖屏保留完整长手机页面（不自动裁剪） · 横屏适配横向显示"
-                           : L"  ✓ 仅横屏时自动去黑边适配横向显示（竖屏完整保留长页面）");
+                           ? L"  ✓ Vertical conserva pantalla completa · Horizontal adapta formato"
+                           : L"  ✓ Recortar bordes negros solo en horizontal");
             ctx->DrawTextW(txt1.c_str(), static_cast<UINT32>(txt1.size()), m_bodyFmt.get(),
                            D2D1::RectF(opt1Rc.left * s, opt1Rc.top * s, opt1Rc.right * s, opt1Rc.bottom * s),
                            fgB.get());
@@ -1935,10 +1935,10 @@ void IPhoneMirrorWindow::Redraw() {
             const bool stayTop = isHarmony ? m_cfg.harmonyStayOnTop : m_cfg.androidStayOnTop;
             const std::wstring txt2 =
                 isScrcpy
-                    ? (stayTop ? L"  ✓ 投屏画面窗口置顶 & 上屏自动折叠为导航悬浮条"
-                               : L"    投屏画面普通层级显示（不强制置顶）")
-                    : (m_cfg.iphoneMirrorAutoFold ? L"  ✓ 画面上屏后自动收起为精简悬浮条（防挡画面）"
-                                                  : L"    画面上屏后保持完整面板展开（不自动折叠）");
+                    ? (stayTop ? L"  ✓ Ventana siempre encima y contraer barra al conectar"
+                               : L"    Nivel de ventana normal (no siempre encima)")
+                    : (m_cfg.iphoneMirrorAutoFold ? L"  ✓ Contraer panel en barra flotante al conectar"
+                                                  : L"    Mantener panel completo abierto al conectar");
             ctx->DrawTextW(txt2.c_str(), static_cast<UINT32>(txt2.size()), m_bodyFmt.get(),
                            D2D1::RectF(opt2Rc.left * s, opt2Rc.top * s, opt2Rc.right * s, opt2Rc.bottom * s),
                            fgB.get());
@@ -1951,9 +1951,9 @@ void IPhoneMirrorWindow::Redraw() {
         paintButton(mainBtn, HitId::StartStopBtn, running ? redB.get() : brandB);
         if (m_btnFmt) {
             const wchar_t* btnTxt =
-                isHarmony ? (running ? L"■ 停止鸿蒙手机屏幕镜像" : L"▶ 立即启动鸿蒙 120Hz / 无线投屏")
-                          : (isAndroid ? (running ? L"■ 停止安卓手机屏幕镜像" : L"▶ 立即启动安卓 120Hz 触控镜像")
-                                       : (running ? L"■ 停止 iPhone 屏幕镜像服务" : L"▶ 启动无线 / USB 屏幕镜像服务"));
+                isHarmony ? (running ? L"■ Detener espejo HarmonyOS" : L"▶ Iniciar espejo HarmonyOS 120Hz / Wi-Fi")
+                          : (isAndroid ? (running ? L"■ Detener espejo Android" : L"▶ Iniciar espejo Android 120Hz")
+                                       : (running ? L"■ Detener espejo iPhone" : L"▶ Iniciar receptor Wi-Fi / USB"));
             ctx->DrawTextW(btnTxt, static_cast<UINT32>(wcslen(btnTxt)), m_btnFmt.get(),
                            D2D1::RectF(mainBtn.left * s, mainBtn.top * s, mainBtn.right * s, mainBtn.bottom * s),
                            whiteB.get());
@@ -1973,10 +1973,10 @@ void IPhoneMirrorWindow::Redraw() {
         paintButton(leftAux, leftHit);
         paintButton(rightAux, rightHit);
         if (m_smallFmt) {
-            const wchar_t* lTxt = isHarmony ? L"📡 纯血鸿蒙 5 无线投屏接收"
-                                            : (isAndroid ? L"⇄ USB 一键转无线投屏" : L"配置 USB 有线镜像驱动");
-            const wchar_t* rTxt = isHarmony ? L"↻ 扫描鸿蒙设备 (ADB/HDC)"
-                                            : (isAndroid ? L"↻ 重新扫描安卓设备" : L"放行局域网防火墙");
+            const wchar_t* lTxt = isHarmony ? L"📡 Receptor Wi-Fi HarmonyOS 5"
+                                            : (isAndroid ? L"⇄ Pasar USB a Wi-Fi" : L"Instalar driver USB");
+            const wchar_t* rTxt = isHarmony ? L"↻ Escanear HarmonyOS"
+                                            : (isAndroid ? L"↻ Escanear Android" : L"Permitir en firewall");
             ctx->DrawTextW(lTxt, static_cast<UINT32>(wcslen(lTxt)), m_smallFmt.get(),
                            D2D1::RectF(leftAux.left * s, leftAux.top * s, leftAux.right * s, leftAux.bottom * s),
                            fgB.get());
@@ -1990,13 +1990,13 @@ void IPhoneMirrorWindow::Redraw() {
         if (m_guideFmt) {
             const wchar_t* guide =
                 isHarmony
-                    ? L"① 鸿蒙 2/3/4：开启「USB 调试」与「仅充电模式下允许 ADB 调试」，支持画面内 HID 物理键盘直打与上方中文直输栏\n"
-                      L"② 纯血鸿蒙 5 / HarmonyOS NEXT：点左侧「📡 无线投屏接收」，手机下拉控制中心选「无线投屏」即刻上屏！"
+                    ? L"① HarmonyOS 2/3/4: activa Depuración USB y ADB solo carga; usa teclado HID o la barra superior\n"
+                      L"② HarmonyOS 5 / NEXT: pulsa «📡 Receptor Wi-Fi» y elige «Proyección inalámbrica» en tu móvil"
                     : (isAndroid
-                           ? L"① 电脑打字支持双模式：直接在投屏画面用 HID 物理键盘输入，或在上方「⌨ 电脑键盘直输栏」用电脑中文输入法回车直发\n"
-                             L"② 小米澎湃OS / vivo / OPPO 若无法键盘输入或鼠标点击，请在手机开发者选项开启「USB 调试（安全设置）/ 模拟点击」"
-                           : L"① 确保 iPhone 与电脑连接同一 Wi-Fi（或 USB 线）→ 下拉控制中心点「屏幕镜像」选「MacDock AirPlay」\n"
-                             L"② 键鼠边界说明：Apple AirPlay 为单向音视频协议，Windows 不支持经 AirPlay 反向注入打字；如需电脑键盘输入请通过蓝牙连接 iPhone");
+                           ? L"① Dos modos de teclado: HID directo en la pantalla o mediante la barra de texto superior\n"
+                             L"② Xiaomi/vivo/OPPO: activa «Depuración USB (ajustes de seguridad)» si el mouse o teclado no responden"
+                           : L"① Conecta iPhone y PC a la misma Wi-Fi (o USB) → abre «Duplicar pantalla» y elige «MacDock AirPlay»\n"
+                             L"② AirPlay en Windows es unidireccional (audio/video). Para usar teclado en iPhone conéctalo por Bluetooth");
             ctx->DrawTextW(guide, static_cast<UINT32>(wcslen(guide)), m_guideFmt.get(),
                            D2D1::RectF(20.0f * s, curY * s, (W - 20.0f) * s, (H - 10.0f) * s), dimB.get());
         }
@@ -2024,7 +2024,7 @@ LRESULT IPhoneMirrorWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LP
             if (IsEngineRunning() && m_runningPlatform == MirrorPlatform::IPhone) {
                 const std::wstring srvName =
                     m_cfg.iphoneMirrorName.empty() ? L"MacDock AirPlay" : m_cfg.iphoneMirrorName;
-                m_statusMsg = L"正在广播「" + srvName + L"」（IP: " + m_cachedLocalIp + L"）";
+                m_statusMsg = L"Emitiendo «" + srvName + L"» (IP: " + m_cachedLocalIp + L")";
                 if (m_visible) Redraw();
             }
         }
@@ -2036,8 +2036,8 @@ LRESULT IPhoneMirrorWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LP
         const bool userTriggered = (lParam != 0);
         m_firewallConfigured = ok;
         if (userTriggered) {
-            m_statusMsg = ok ? L"✓ 已通过管理员权限放行 Windows 局域网镜像防火墙规则！"
-                             : L"未能配置防火墙放行规则（已取消 UAC 授权或系统拦截）";
+            m_statusMsg = ok ? L"✓ Reglas de firewall de Windows configuradas correctamente"
+                             : L"No se pudo configurar el firewall (UAC cancelado o bloqueado)";
             if (m_visible) Redraw();
         }
         return 0;
@@ -2069,8 +2069,8 @@ LRESULT IPhoneMirrorWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LP
             } else if (!IsEngineRunning() || m_runningPlatform != payload->originTab) {
                 if (m_adbDevices.empty()) {
                     stRef = originIsHarmony
-                                ? L"未检测到 USB 鸿蒙设备 · 纯血鸿蒙 5 可直接点下方「📡 无线投屏接收」"
-                                : L"未检测到安卓手机 · 请插入 USB 数据线（开启 USB 调试）或输入无线 IP";
+                                ? L"No se detectó HarmonyOS por USB · Para HarmonyOS 5 pulsa «📡 Receptor Wi-Fi»"
+                                : L"No se detectó Android · Conecta por USB (depuración USB) o ingresa IP Wi-Fi";
                 } else {
                     stRef = BestDeviceLabelForUi();
                 }
@@ -2547,11 +2547,11 @@ LRESULT IPhoneMirrorWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LP
             } else if (hit == HitId::HarmonyWirelessDisplayBtn) {
                 LaunchWindowsWirelessDisplayReceiver();
                 m_harmonyStatusMsg =
-                    L"📡 已开启 Windows 无线投屏接收 · 请在鸿蒙手机下拉控制中心点「无线投屏」选择本电脑";
+                    L"📡 Receptor inalámbrico activo · En HarmonyOS abre «Proyección inalámbrica» y elige este PC";
                 Redraw();
             } else if (hit == HitId::AndroidRefreshDevicesBtn) {
-                if (IsHarmonyTab()) m_harmonyStatusMsg = L"正在扫描 USB / 局域网鸿蒙设备 (ADB & HDC)…";
-                else m_androidStatusMsg = L"正在扫描 USB 与局域网安卓设备…";
+                if (IsHarmonyTab()) m_harmonyStatusMsg = L"Escaneando dispositivos HarmonyOS (ADB & HDC)…";
+                else m_androidStatusMsg = L"Escaneando dispositivos Android por USB y Wi-Fi…";
                 Redraw();
                 RefreshAndroidDevicesAsync(false);
             } else if (hit == HitId::AndroidNavBack) {
@@ -2592,8 +2592,8 @@ LRESULT IPhoneMirrorWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LP
                 if (m_callbacks.onConfigChanged) m_callbacks.onConfigChanged(m_cfg, true);
                 std::wstring& stRef = IsHarmonyTab() ? m_harmonyStatusMsg : m_androidStatusMsg;
                 stRef = (m_cfg.androidKeyboardMode == L"uhid")
-                            ? L"已切换为 HID 物理硬件键盘模式（下次启动或重连投屏时模拟真实外接键盘）"
-                            : L"已切换为 SDK 系统兼容键盘模式（配合直输栏支持任意中文输入法打字）";
+                            ? L"Modo de teclado cambiado a HID físico (se aplica al reconectar)"
+                            : L"Modo de teclado cambiado a compatible (usa la barra superior para enviar texto)";
                 if (IsEngineRunning() && (m_runningPlatform == ActivePlatform())) {
                     StartEngine(m_cfg);
                 } else {
@@ -2612,7 +2612,7 @@ LRESULT IPhoneMirrorWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LP
             } else if (hit == HitId::FirewallBtn) {
                 const std::wstring exe = LocateMirrorEngineExe();
                 if (exe.empty()) {
-                    m_statusMsg = L"未找到镜像引擎程序，无法配置防火墙规则";
+                    m_statusMsg = L"No se encontró el motor de espejo; no se pudo configurar el firewall";
                     Redraw();
                 } else {
                     ConfigureFirewallRuleElevatedAsync(hwnd, exe);

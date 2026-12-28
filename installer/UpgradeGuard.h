@@ -81,11 +81,11 @@ inline bool AllowStartupMutation(const std::wstring& target,const std::wstring& 
 inline const wchar_t* Explain(Stop status) {
     switch(status) {
         case Stop::Ready: return L"";
-        case Stop::EnumerationFailed:return L"无法确认正在运行的程序窗口。请关闭目标版本后重试。";
-        case Stop::Changed:return L"目标窗口已变化，没有向其他窗口发送关闭请求。请关闭目标版本后重试。";
-        case Stop::Denied:return L"未能送达正常关闭请求。请保存工作，手动关闭目标版本后重试。";
-        case Stop::Pending:return L"目标进程仍在退出或等待确认，没有强制结束。请先保存工作并关闭目标版本。";
-        default:return L"无法确认目标进程是否已退出。请手动关闭目标版本后重试。";
+        case Stop::EnumerationFailed:return L"No se pudieron verificar las ventanas en ejecución. Cierra la versión anterior e inténtalo de nuevo.";
+        case Stop::Changed:return L"La ventana objetivo cambió. Cierra la versión anterior e inténtalo de nuevo.";
+        case Stop::Denied:return L"No se pudo enviar la solicitud de cierre. Guarda tu trabajo, cierra la versión anterior y reintenta.";
+        case Stop::Pending:return L"El proceso sigue cerrándose. Guarda tu trabajo y espera a que termine antes de continuar.";
+        default:return L"No se pudo confirmar si el proceso terminó. Ciérralo manualmente e inténtalo de nuevo.";
     }
 }
 

@@ -1281,6 +1281,9 @@ DockConfig DockConfig::LoadOrCreateDefault() {
     cfg.widgetOpacity = ReadFloatOr(root, L"widgetOpacity", 0.36f, 0.00f, 0.85f);
     cfg.desktopBoxesEnabled = ReadBoolOr(root, L"desktopBoxesEnabled", false);
     cfg.weatherCity = ReadStringOr(root, L"weatherCity", L"");
+    cfg.holidayCountry = ReadStringOr(root, L"holidayCountry", L"auto");
+    cfg.clipboardMaxItems = std::clamp(
+        static_cast<int>(ReadFloatOr(root, L"clipboardMaxItems", 200.0f, 50.0f, 1000.0f)), 50, 1000);
     cfg.quickNote = ReadStringOr(root, L"quickNote", CreateDefaultConfig().quickNote);
     cfg.docWidgetFolderPath = ReadStringOr(root, L"docWidgetFolderPath", L"");
 
@@ -1814,6 +1817,8 @@ bool DockConfig::SaveWithStatus(unsigned long& error) const try {
         root.Insert(L"desktopBoxes", bArr);
     }
     root.Insert(L"weatherCity", JsonValue::CreateStringValue(weatherCity));
+    root.Insert(L"holidayCountry", JsonValue::CreateStringValue(holidayCountry));
+    root.Insert(L"clipboardMaxItems", JsonValue::CreateNumberValue(std::clamp(clipboardMaxItems, 50, 1000)));
     root.Insert(L"quickNote", JsonValue::CreateStringValue(quickNote));
     root.Insert(L"docWidgetFolderPath", JsonValue::CreateStringValue(docWidgetFolderPath));
 
@@ -2102,12 +2107,12 @@ std::string DockConfig::ExportSanitizedJson() const {
 bool DockConfig::ExportSanitizedToFile(const std::wstring& filePath, std::wstring& outError) const {
     outError.clear();
     if (filePath.empty()) {
-        outError = L"导出文件路径为空";
+        outError = L"La ruta de exportación está vacía";
         return false;
     }
     const std::string json = ExportSanitizedJson();
     if (json.size() < 16) {
-        outError = L"序列化配置预设失败";
+        outError = L"No se pudo serializar el perfil de configuración";
         return false;
     }
     const std::wstring parentDir = Str::ParentDirectory(filePath);
@@ -2115,7 +2120,7 @@ bool DockConfig::ExportSanitizedToFile(const std::wstring& filePath, std::wstrin
         SHCreateDirectoryExW(nullptr, parentDir.c_str(), nullptr);
     }
     if (!atomic_file::Write(filePath, json)) {
-        outError = L"无法写入预设，请检查文件是否被占用、目录权限和磁盘空间。原文件未被覆盖。";
+        outError = L"No se pudo escribir el perfil. Revisa si está abierto, los permisos o el espacio en disco. El archivo original no se sobrescribió.";
         return false;
     }
     return true;
@@ -2131,13 +2136,13 @@ bool DockConfig::ImportSanitizedJson(const std::string& utf8Json, DockConfig& io
         raw.erase(0, 3);
     }
     if (raw.size() < 2) {
-        outError = L"配置文件内容为空或格式不正确";
+        outError = L"El archivo de configuración está vacío o tiene un formato no válido";
         return false;
     }
 
     JsonObject root{nullptr};
     if (!JsonObject::TryParse(Str::FromUtf8(raw), root) || root == nullptr) {
-        outError = L"JSON 解析失败，请确认导入的是有效的 MacDock 预设文件";
+        outError = L"Error al leer JSON. Asegúrate de importar un perfil válido de MacDock";
         return false;
     }
 
@@ -2385,7 +2390,7 @@ bool DockConfig::ImportSanitizedJson(const std::string& utf8Json, DockConfig& io
 
     if (stats) *stats = result;
     if (!result.accepted) {
-        outError = L"没有可用的主题或布局设置，请检查字段名称、类型和取值。";
+        outError = L"No hay ajustes de tema o diseño válidos. Revisa los nombres, tipos y valores de los campos.";
         return false;
     }
     ioTarget = std::move(next);
@@ -2397,24 +2402,24 @@ bool DockConfig::ImportSanitizedFromFile(const std::wstring& filePath, DockConfi
     if (stats) *stats = {};
     outError.clear();
     if (filePath.empty()) {
-        outError = L"导入文件路径为空";
+        outError = L"La ruta de importación está vacía";
         return false;
     }
     std::error_code ec;
     const auto sz = std::filesystem::file_size(std::filesystem::path(filePath), ec);
     if (ec || sz == 0 || sz > 4ULL * 1024 * 1024) {
-        outError = L"预设文件不存在、为空或体积超出安全限制（4 MB）";
+        outError = L"El archivo de perfil no existe, está vacío o supera el límite de seguridad (4 MB)";
         return false;
     }
     std::ifstream ifs(std::filesystem::path(filePath), std::ios::binary);
     if (!ifs.is_open()) {
-        outError = L"无法打开所选预设文件";
+        outError = L"No se pudo abrir el archivo de perfil seleccionado";
         return false;
     }
     std::string raw(static_cast<size_t>(sz), '\0');
     if (!ifs.read(raw.data(), static_cast<std::streamsize>(sz)) ||
         ifs.peek() != std::char_traits<char>::eof() || ifs.bad()) {
-        outError = L"预设文件读取失败或内容已变化，请重新选择文件";
+        outError = L"No se pudo leer el archivo de perfil o cambió durante la lectura. Inténtalo de nuevo";
         return false;
     }
     return ImportSanitizedJson(raw, ioTarget, outError, stats);

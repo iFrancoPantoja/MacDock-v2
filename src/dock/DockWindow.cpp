@@ -30,6 +30,7 @@
 #include "shell/TrayWakeLogic.h"
 #include "shell/WatchdogGuard.h"
 #include "shell/WorkAreaLogic.h"
+#include "ui/ColombiaHolidays.h"
 #include "ui/MacAppIcons.h"
 #include "ui/NotificationLayout.h"
 #include "ui/WidgetLayoutLogic.h"
@@ -1276,6 +1277,8 @@ void DockWindow::Create(HINSTANCE hInst, const DockConfig& config, WakeCallback 
         m_desktopWidgets.RefreshClipboardWidgets();
         m_quickSearch.NotifyClipboardChanged();
     });
+    m_clipboardService.SetMaxItems(static_cast<size_t>(std::clamp(m_config.clipboardMaxItems, 50, 1000)));
+    colombia_holidays::SetCountryCode(m_config.holidayCountry);
     UpdateClipboardCaptureGate();
 
     m_quickSearch.Initialize(hInst, m_comp, m_gfx, &m_fileIndex, &m_clipboardService, {
@@ -2594,6 +2597,8 @@ bool DockWindow::ApplyLiveConfig(const DockConfig& updated, bool persist, bool i
         RefreshSecondaryDockConfig();
     }
     if (hideChanged) CheckOcclusion();
+    colombia_holidays::SetCountryCode(m_config.holidayCountry);
+    m_clipboardService.SetMaxItems(static_cast<size_t>(std::clamp(m_config.clipboardMaxItems, 50, 1000)));
     m_genie.UpdatePreSuppressedForegroundWindow(
         GetForegroundWindow(), m_config.enableMinimizeAnim && !m_gameModeActive && !m_fullscreenActive);
     if (persist && !saveNow) EnqueueConfigSave(m_config);
@@ -11304,10 +11309,10 @@ LRESULT DockWindow::HandleRenderMessage(HWND hwnd, UINT msg, WPARAM wParam, LPAR
                 for (const auto& bug : pushes) {
                     SystemNotificationItem pushNotif;
                     pushNotif.appId = L"macdock";
-                    pushNotif.appName = L"MacDock 管理员反馈推送";
+                    pushNotif.appName = L"Comentarios de MacDock";
                     pushNotif.launchUri = L"macdock://bugs";
                     pushNotif.title =
-                        L"🐛 收到新反馈 #" + std::to_wstring(bug.seq) + L" [" + bug.category + L"]";
+                        L"🐛 Nuevo comentario #" + std::to_wstring(bug.seq) + L" [" + bug.category + L"]";
                     pushNotif.body = bug.title +
                                      ((!bug.description.empty() && bug.description != bug.title)
                                           ? (L" — " + bug.description)
@@ -11333,23 +11338,23 @@ LRESULT DockWindow::HandleRenderMessage(HWND hwnd, UINT msg, WPARAM wParam, LPAR
             if (!m_fullscreenActive && !m_gameModeActive) {
                 for (const auto& bug : replies) {
                     const std::wstring replyText =
-                        bug.adminReply.empty() ? L"BUG已修复" : bug.adminReply;
+                        bug.adminReply.empty() ? L"Error corregido" : bug.adminReply;
                     SystemNotificationItem repNotif;
                     repNotif.appId = L"macdock";
-                    repNotif.appName = L"MacDock 开发者回复";
+                    repNotif.appName = L"Respuesta del desarrollador";
                     repNotif.launchUri = L"macdock://bugs";
                     repNotif.title =
-                        L"✅ 您反馈的 #" + std::to_wstring(bug.seq) + L"：" + replyText;
+                        L"✅ Reporte #" + std::to_wstring(bug.seq) + L": " + replyText;
                     repNotif.body = bug.title;
                     if (!bug.fixedVersion.empty()) {
-                        repNotif.body += L"（修复版本 v" + bug.fixedVersion + L"）";
+                        repNotif.body += L" (corregido en v" + bug.fixedVersion + L")";
                     }
                     m_notificationFeed.RecordHistoryItem(repNotif);
                     if (m_config.showNotificationBanners) {
                         m_notificationCenter.ShowBanner(repNotif, m_monitor, m_dpiScale, m_theme);
                     }
                     IslandHubService::WriteIslandLiveEventJson(
-                        L"bug", L"macdock_bug_reply", L"开发者回复", L"", repNotif.title, repNotif.body, 0);
+                        L"bug", L"macdock_bug_reply", L"Respuesta", L"", repNotif.title, repNotif.body, 0);
                 }
             }
             Wake();
@@ -11362,10 +11367,10 @@ LRESULT DockWindow::HandleRenderMessage(HWND hwnd, UINT msg, WPARAM wParam, LPAR
                 if (st.hasUpdate && st.latestVersion != m_config.ignoredUpdateVersion) {
                     SystemNotificationItem updNotif;
                     updNotif.appId = L"macdock";
-                    updNotif.appName = L"MacDock 官网更新推送";
+                    updNotif.appName = L"Actualización de MacDock v2";
                     updNotif.launchUri = L"macdock://updates";
-                    updNotif.title = L"官方网站已发布新版本 MacDock v" + st.latestVersion;
-                    updNotif.body = L"点击此通知即可直达「版本更新与日志」一键无缝下载升级。";
+                    updNotif.title = L"Nueva versión disponible: MacDock v" + st.latestVersion;
+                    updNotif.body = L"Haz clic aquí para abrir «Acerca de y versión» y descargar la actualización.";
                     m_notificationFeed.RecordHistoryItem(updNotif);
                     if (m_config.showNotificationBanners) {
                         m_notificationCenter.ShowBanner(updNotif, m_monitor, m_dpiScale, m_theme);
@@ -12444,7 +12449,7 @@ LRESULT DockWindow::HandleInputMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARA
                 if (wParam == 2) {
                     SystemNotificationItem item;
                     item.appName = std::wstring(L"MacDock ") + kMacDockVersionW;
-                    item.title = L"右上角液态玻璃通知";
+                    item.title = L"Notificación Liquid Glass";
                     item.body = L"Notificaciones Liquid Glass activadas.";
                     m_notificationCenter.ShowBanner(item, m_monitor, m_dpiScale, m_theme);
                 }
@@ -12471,7 +12476,7 @@ LRESULT DockWindow::HandleInputMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARA
                 // 触发右上角液态玻璃通知横幅测试
                 SystemNotificationItem testItem;
                 testItem.appName = L"Antigravity";
-                testItem.title = std::wstring(L"MacDock v") + kMacDockVersionW + L" 右上角通知已生效";
+                testItem.title = std::wstring(L"MacDock v") + kMacDockVersionW + L" · Notificación activa";
                 testItem.body = L"Notificaciones Liquid Glass activas arriba a la derecha.";
                 m_notificationCenter.ShowBanner(testItem, m_monitor, m_dpiScale, m_theme);
                 return 1;

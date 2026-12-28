@@ -192,13 +192,13 @@ inline bool Deploy(const fs::path& stage, const fs::path& target, const fs::path
     std::error_code ec;
     if (!stage.is_absolute() || !target.is_absolute() || !backup.is_absolute() ||
         stage==target || stage==backup || target==backup) {
-        error=L"安装目录与暂存目录未隔离。";
+        error=L"La carpeta de instalación y la carpeta temporal no están aisladas.";
         return false;
     }
     for (fs::recursive_directory_iterator i(stage, ec), end; !ec && i != end; i.increment(ec)) {
         const auto attr=GetFileAttributesW(i->path().c_str());
         if (attr==INVALID_FILE_ATTRIBUTES || (attr&FILE_ATTRIBUTE_REPARSE_POINT)) {
-            error=L"安装组件路径不可用。"; return false;
+            error=L"Ruta de componente de instalación no disponible."; return false;
         }
         if (attr&FILE_ATTRIBUTE_DIRECTORY) continue;
         const auto rel=i->path().lexically_relative(stage);
@@ -206,7 +206,7 @@ inline bool Deploy(const fs::path& stage, const fs::path& target, const fs::path
         if (!detail::PlainParents(f.from,stage) || !detail::PlainParents(f.to,target) ||
             !detail::Observe(f.from,f.candidate) || !f.candidate.present ||
             (extracted && !extracted->Matches(f.from,f.candidate)) || !detail::Observe(f.to,f.original)) {
-            error=L"安装位置存在同名目录、重定向或不可用文件。\n"+f.to.wstring();
+            error=L"La ubicación de instalación contiene una carpeta, redirección o archivo no disponible.\n"+f.to.wstring();
             return false;
         }
         // A cooperative close can take seconds. Do not adopt an intervening
@@ -216,7 +216,7 @@ inline bool Deploy(const fs::path& stage, const fs::path& target, const fs::path
             if (old!=priorComponents->end()) {
                 if (old->second.present!=f.original.present ||
                     (f.original.present && !detail::Same(old->second,f.original))) {
-                    error=L"等待关闭期间程序组件发生变化，未替换程序文件。请核对版本后重试。";
+                    error=L"Los componentes cambiaron mientras se esperaba el cierre. No se reemplazaron los archivos.";
                     return false;
                 }
                 ++priorChecked;
@@ -224,14 +224,14 @@ inline bool Deploy(const fs::path& stage, const fs::path& target, const fs::path
         }
         files.push_back(std::move(f));
     }
-    if (ec || files.empty() || (extracted && extracted->size()!=files.size())) { error=L"安装文件不完整，请重新获取安装包。";return false; }
+    if (ec || files.empty() || (extracted && extracted->size()!=files.size())) { error=L"Archivos de instalación incompletos. Vuelve a descargar el paquete.";return false; }
     if (priorComponents && priorChecked!=priorComponents->size()) {
-        error=L"安装包与已核对的程序组件路径不一致，未替换程序文件。";
+        error=L"El paquete no coincide con las rutas de los componentes verificados. No se reemplazaron los archivos.";
         return false;
     }
     std::sort(files.begin(),files.end(),[](const File& a,const File& b){return a.to<b.to;});
     if (!fs::create_directory(backup,ec)) {
-        error=L"无法建立升级备份。若有上次中断的备份，请先核对并恢复，勿直接删除。\n"+backup.wstring();
+        error=L"No se pudo crear la copia de respaldo. Si existe una copia anterior interrumpida, revísala antes de eliminarla.\n"+backup.wstring();
         return false;
     }
     auto removeEmptyFolders=[&]() {
@@ -260,9 +260,9 @@ inline bool Deploy(const fs::path& stage, const fs::path& target, const fs::path
         }
         if (restored) {
             removeEmptyFolders();
-            error+=L"\n本次文件更改已撤销。";
+            error+=L"\nLos cambios de archivos fueron revertidos.";
         } else {
-            error+=L"\n部分文件已被占用或另行修改，未覆盖。请先保留并核对原备份：\n"+backup.wstring();
+            error+=L"\nAlgunos archivos estaban en uso o modificados y no se sobrescribieron. Conserva y revisa la copia de respaldo:\n"+backup.wstring();
         }
         return false;
     };
@@ -270,7 +270,7 @@ inline bool Deploy(const fs::path& stage, const fs::path& target, const fs::path
         size_t done=0;
         for (auto& f:files) {
             if (!detail::PlainParents(f.from,stage) || !detail::PlainParents(f.to,target) || !detail::PlainParents(f.saved,backup)) {
-                error=L"安装目录已变化。"; return revert();
+                error=L"El directorio de instalación cambió."; return revert();
             }
             fs::create_directories(f.to.parent_path(),ec);
             if (!ec && f.original.present) {
@@ -282,24 +282,24 @@ inline bool Deploy(const fs::path& stage, const fs::path& target, const fs::path
             }
             if (ec || !detail::MoveOwned(f.from,f.candidate,f.to)) {
                 const auto code=ec?static_cast<DWORD>(ec.value()):GetLastError();
-                error=L"文件已变动或无法替换，请关闭占用程序并核对权限。\n"+f.to.wstring()+
-                      L"\n错误码 "+std::to_wstring(code);
+                error=L"El archivo cambió o no se pudo reemplazar. Cierra las apps que lo usen y verifica permisos.\n"+f.to.wstring()+
+                      L"\nCódigo de error "+std::to_wstring(code);
                 return revert();
             }
             f.placed=true;
             ++done;
             if (progress) progress(done,files.size());
         }
-        if (!verify()) {error=L"新版组件校验失败。"; return revert();}
+        if (!verify()) {error=L"Falló la verificación de los nuevos componentes."; return revert();}
         for(const auto& f:files){
             detail::Stamp stamp{};
             if (!detail::PlainParents(f.to,target) || !detail::Observe(f.to,stamp) ||
                 !detail::Same(f.candidate,stamp)) {
-                error=L"已部署的组件在校验期间发生变化。";return revert();
+                error=L"Los componentes instalados cambiaron durante la verificación.";return revert();
             }
         }
     } catch (...) {
-        error=L"部署组件时发生异常。";
+        error=L"Ocurrió un error al desplegar los componentes.";
         return revert();
     }
     // Never recursively remove a backup tree: a new or changed file might
@@ -309,7 +309,7 @@ inline bool Deploy(const fs::path& stage, const fs::path& target, const fs::path
         if(f.backed && (!detail::PlainParents(f.saved,backup) || !detail::MoveOwned(f.saved,f.original))) tidy=false;
     removeEmptyFolders();
     if (!tidy || fs::exists(backup,ec) || ec)
-        error=L"程序文件已更新，部分备份被保留，请核对后再做后续升级。\n"+backup.wstring();
+        error=L"Archivos actualizados; parte del respaldo se conservó para revisión.\n"+backup.wstring();
     return true;
 }
 } // namespace install_tx

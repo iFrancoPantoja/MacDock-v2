@@ -89,6 +89,8 @@ private:
     bool CopyClipboardEntry(const std::wstring& id);
     void ExecuteSelectedClipboard(int index, bool autoPaste);
     void ShowFileContextMenu(int index, POINT screenPt);
+    void ShowClipboardContextMenu(int index, POINT screenPt);
+    void ShowClipboardClearMenu(POINT screenPt);
     bool OriginalTargetValid() const;
     void PrepareAutoPaste();
     void PerformDeferredAutoPaste();
@@ -163,8 +165,11 @@ private:
     int m_hoverPillId = -1;
     int m_hoverModeBtn = -1;
     int m_hoverHelpIdx = -1;
+    bool m_hoverClipClear = false;
+    int m_hoverRowAction = 0;  // 0=none, 1=pin, 2=delete
 
     std::vector<PillRect> m_categoryPills;
+    PillRect m_clipClearPill{};
     PillRect m_modeFilePill{};
     PillRect m_modeClipPill{};
     std::vector<PillRect> m_helpExamplePills;

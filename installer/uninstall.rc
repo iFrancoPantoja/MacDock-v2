@@ -17,11 +17,11 @@ BEGIN
     BEGIN
         BLOCK "080404b0"
         BEGIN
-            VALUE "CompanyName", "爱运动的Cc"
-            VALUE "FileDescription", "MacDock v4.3.1 内部测试候选 独立轻量卸载程序"
+            VALUE "CompanyName", "Franco Pantoja"
+            VALUE "FileDescription", "Desinstalador de MacDock v2"
             VALUE "FileVersion", "4.3.1.0"
             VALUE "InternalName", "MacDock-Uninstall"
-            VALUE "LegalCopyright", "Copyright (C) 2026 爱运动的Cc"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Franco Pantoja"
             VALUE "OriginalFilename", "MacDock-Uninstall.exe"
             VALUE "ProductName", "MacDock"
             VALUE "ProductVersion", "4.3.1.0"

@@ -945,7 +945,32 @@ void QuickSearchWindow::Redraw() {
                 }
                 pillX += pw + 8.0f;
             }
+            if (clipTotal > 0) {
+                const float cw = 72.0f;
+                m_clipClearPill = {pillX + 4.0f, kPillsY, cw, kPillsH, 99};
+                const D2D1_RECT_F crc = D2D1::RectF(m_clipClearPill.x * s, m_clipClearPill.y * s,
+                                                    (m_clipClearPill.x + m_clipClearPill.w) * s,
+                                                    (m_clipClearPill.y + m_clipClearPill.h) * s);
+                winrt::com_ptr<ID2D1SolidColorBrush> clrBg, clrFg;
+                ctx->CreateSolidColorBrush(
+                    m_hoverClipClear ? D2D1::ColorF(0.96f, 0.30f, 0.28f, 0.26f)
+                                     : D2D1::ColorF(0.96f, 0.30f, 0.28f, dark ? 0.14f : 0.10f),
+                    clrBg.put());
+                ctx->CreateSolidColorBrush(
+                    dark ? D2D1::ColorF(1.0f, 0.52f, 0.48f, 0.96f)
+                         : D2D1::ColorF(0.84f, 0.18f, 0.18f, 0.96f),
+                    clrFg.put());
+                ctx->FillRoundedRectangle(D2D1::RoundedRect(crc, 15.0f * s, 15.0f * s), clrBg.get());
+                if (m_pillFmt) {
+                    const wchar_t* clrTxt = L"Limpiar";
+                    ctx->DrawTextW(clrTxt, static_cast<UINT32>(wcslen(clrTxt)), m_pillFmt.get(), crc,
+                                   clrFg.get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+                }
+            } else {
+                m_clipClearPill = {};
+            }
         }
+        if (isFiles) m_clipClearPill = {};
 
         // Right-side segmented toggle capsule (Archivos | Portapapeles)
         const float segW = 196.0f;
@@ -1278,7 +1303,7 @@ void QuickSearchWindow::Redraw() {
                         ctx->CreateSolidColorBrush(badgeCol, bCol.put());
                         ctx->FillRoundedRectangle(D2D1::RoundedRect(icoRc, 8.5f * s, 8.5f * s), bCol.get());
                         if (m_pillFmt) {
-                            ctx->DrawTextW(tagCh, 1, m_pillFmt.get(), icoRc, sel ? whiteB.get() : textB.get());
+                            ctx->DrawTextW(tagCh, static_cast<UINT32>(wcslen(tagCh)), m_pillFmt.get(), icoRc, sel ? whiteB.get() : textB.get());
                         }
                     }
 
@@ -1300,8 +1325,10 @@ void QuickSearchWindow::Redraw() {
                         if (c == L'\r' || c == L'\n' || c == L'\t') c = L' ';
                     }
 
+                    const bool showRowActions = (sel || hov);
+                    const float actionReserveDip = showRowActions ? 58.0f : 0.0f;
                     const float textLeft = 68.0f * s;
-                    const float textRight = (rowRightDip - 128.0f) * s;
+                    const float textRight = (rowRightDip - 128.0f - actionReserveDip) * s;
                     if (m_rowTitleFmt) {
                         ctx->DrawTextW(dispTitle.c_str(), static_cast<UINT32>(dispTitle.size()), m_rowTitleFmt.get(),
                                        D2D1::RectF(textLeft, (ryDip + 5.0f) * s, textRight, (ryDip + 26.0f) * s),
@@ -1313,8 +1340,8 @@ void QuickSearchWindow::Redraw() {
                                        sel ? selSubB.get() : subB.get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
                     }
 
-                    const float metaLeft = (rowRightDip - 124.0f) * s;
-                    const float metaRight = (rowRightDip - 14.0f) * s;
+                    const float metaLeft = (rowRightDip - 124.0f - actionReserveDip) * s;
+                    const float metaRight = (rowRightDip - 14.0f - actionReserveDip) * s;
                     const wchar_t* catLbl = clipboard_logic::CategoryLabel(item.category);
                     const std::wstring timeStr = FormatClipboardTimeSmart(item.timestampMs, nowLocal);
                     if (m_rowMetaTopFmt) {
@@ -1328,6 +1355,33 @@ void QuickSearchWindow::Redraw() {
                         ctx->DrawTextW(timeStr.c_str(), static_cast<UINT32>(timeStr.size()), m_rowMetaSubFmt.get(),
                                        D2D1::RectF(metaLeft, (ryDip + 26.0f) * s, metaRight, (ryDip + 44.0f) * s),
                                        sel ? selSubB.get() : mutedB.get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+                    }
+                    if (showRowActions) {
+                        const float btnSz = 22.0f * s;
+                        const float btnY = (ryDip + (kRowH - 4.0f - 22.0f) * 0.5f) * s;
+                        const float delX = (rowRightDip - 32.0f) * s;
+                        const float pinX = (rowRightDip - 58.0f) * s;
+                        const bool hovPin = hov && (m_hoverRowAction == 1);
+                        const bool hovDel = hov && (m_hoverRowAction == 2);
+                        winrt::com_ptr<ID2D1SolidColorBrush> actBg, delBg, actFg;
+                        ctx->CreateSolidColorBrush(
+                            hovPin ? D2D1::ColorF(1.0f, 0.78f, 0.22f, 0.34f)
+                                   : D2D1::ColorF(1.0f, 1.0f, 1.0f, sel ? 0.18f : (dark ? 0.10f : 0.07f)),
+                            actBg.put());
+                        ctx->CreateSolidColorBrush(
+                            hovDel ? D2D1::ColorF(0.96f, 0.30f, 0.28f, 0.38f)
+                                   : D2D1::ColorF(1.0f, 1.0f, 1.0f, sel ? 0.18f : (dark ? 0.10f : 0.07f)),
+                            delBg.put());
+                        const D2D1_RECT_F pinRc = D2D1::RectF(pinX, btnY, pinX + btnSz, btnY + btnSz);
+                        const D2D1_RECT_F delRc = D2D1::RectF(delX, btnY, delX + btnSz, btnY + btnSz);
+                        ctx->FillRoundedRectangle(D2D1::RoundedRect(pinRc, 6.0f * s, 6.0f * s), actBg.get());
+                        ctx->FillRoundedRectangle(D2D1::RoundedRect(delRc, 6.0f * s, 6.0f * s), delBg.get());
+                        if (m_pillFmt) {
+                            ctx->DrawTextW(L"★", 1, m_pillFmt.get(), pinRc,
+                                           item.pinned ? pinGoldB.get() : (sel ? whiteB.get() : subB.get()));
+                            ctx->DrawTextW(L"×", 1, m_pillFmt.get(), delRc,
+                                           hovDel ? whiteB.get() : (sel ? whiteB.get() : subB.get()));
+                        }
                     }
                 }
 
@@ -1372,7 +1426,10 @@ void QuickSearchWindow::Redraw() {
             hint(L"↵",isFiles ? L"Abrir" : L"Pegar");
             if (isFiles) hint(L"Ctrl ↵",L"Abrir ubicación");
             hint(L"Ctrl C",isFiles ? L"Copiar ruta" : L"Solo copiar");
-            if (!isFiles) hint(L"Ctrl P",L"Fijar");
+            if (!isFiles) {
+                hint(L"Ctrl P",L"Fijar");
+                hint(L"Supr",L"Borrar");
+            }
         } else if (isFiles && m_query.empty() && !m_helpExamplePills.empty()) {
             hint(L"Clic",L"Ejemplos");
         }
@@ -1520,6 +1577,83 @@ void QuickSearchWindow::PerformDeferredAutoPaste() {
     }
 }
 
+void QuickSearchWindow::ShowClipboardClearMenu(POINT screenPt) {
+    if (!m_clipboard) return;
+    std::vector<ContextMenuItem> items = {
+        {1, L"🧹 Borrar no fijados (esta categoría)", true, false, false, false},
+        {2, L"🗑 Borrar todo el historial (incluso fijados)", true, false, false, false},
+    };
+    m_suppressDeactivate = true;
+    m_ctxMenu.Show(screenPt.x, screenPt.y, items, m_theme, m_dpiScale, [this](int cmdId) {
+        m_suppressDeactivate = false;
+        if (m_clipboard) {
+            if (cmdId == 1) {
+                m_clipboard->ClearCategory(m_clipCategory, false);
+                RebuildClipboardResults();
+                SetToast(L"Elementos no fijados eliminados");
+            } else if (cmdId == 2) {
+                m_clipboard->ClearCategory(clipboard_logic::ClipboardCategory::All, true);
+                RebuildClipboardResults();
+                SetToast(L"Historial del portapapeles borrado");
+            }
+        }
+        if (m_visible && m_hwnd) {
+            SetForegroundWindow(m_hwnd);
+            SetFocus(m_hwnd);
+        }
+    });
+}
+
+void QuickSearchWindow::ShowClipboardContextMenu(int index, POINT screenPt) {
+    if (!m_clipboard || index < 0 || static_cast<size_t>(index) >= m_clipHits.size()) return;
+    const auto item = m_clipHits[static_cast<size_t>(index)];
+    m_selectedIndex = index + (HasCalcRow() ? 1 : 0);
+    Redraw();
+    std::vector<ContextMenuItem> items = {
+        {1, L"Pegar", true, false, false, false},
+        {2, L"Solo copiar", true, false, false, false},
+        ContextMenuItem::Separator(),
+        {3, item.pinned ? L"Desfijar elemento" : L"Fijar arriba (★)", true, false, false, false},
+        {4, L"Eliminar este elemento", true, false, false, false},
+        ContextMenuItem::Separator(),
+        {5, L"🧹 Borrar no fijados", true, false, false, false},
+        {6, L"🗑 Borrar todo (incluso fijados)", true, false, false, false},
+    };
+    m_suppressDeactivate = true;
+    m_ctxMenu.Show(screenPt.x, screenPt.y, items, m_theme, m_dpiScale, [this, item](int cmdId) {
+        m_suppressDeactivate = false;
+        if (!m_clipboard) return;
+        if (cmdId == 1 || cmdId == 2) {
+            int liveIdx = -1;
+            for (size_t i = 0; i < m_clipHits.size(); ++i) {
+                if (m_clipHits[i].id == item.id) { liveIdx = static_cast<int>(i); break; }
+            }
+            if (liveIdx >= 0) ExecuteSelectedClipboard(liveIdx, cmdId == 1);
+            return;
+        } else if (cmdId == 3) {
+            m_clipboard->TogglePin(item.id);
+            RebuildClipboardResults();
+            SetToast(item.pinned ? L"Elemento desfijado" : L"Elemento fijado arriba");
+        } else if (cmdId == 4) {
+            m_clipboard->RemoveItem(item.id);
+            RebuildClipboardResults();
+            SetToast(L"Elemento eliminado");
+        } else if (cmdId == 5) {
+            m_clipboard->ClearCategory(m_clipCategory, false);
+            RebuildClipboardResults();
+            SetToast(L"Elementos no fijados eliminados");
+        } else if (cmdId == 6) {
+            m_clipboard->ClearCategory(clipboard_logic::ClipboardCategory::All, true);
+            RebuildClipboardResults();
+            SetToast(L"Historial del portapapeles borrado");
+        }
+        if (m_visible && m_hwnd) {
+            SetForegroundWindow(m_hwnd);
+            SetFocus(m_hwnd);
+        }
+    });
+}
+
 void QuickSearchWindow::ShowFileContextMenu(int index, POINT screenPt) {
     if (index < 0 || static_cast<size_t>(index) >= m_fileHits.size()) return;
     // 模块7 #1：右键回调按稳定完整路径而非易变数组下标执行，避免异步刷新期间错操作文件
@@ -1575,16 +1709,30 @@ LRESULT QuickSearchWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPA
         const float right = kCardW - (TotalRowCount() > kVisibleRows ? 22.0f : 14.0f);
         return result_row::Grid{12, right, kListTopY, kRowH, kRowH - 4, kVisibleRows}.Hit(x, y);
     };
-    constexpr int clearAction=1, filesAction=2, clipAction=3, categoryAction=100, helpAction=300;
+    constexpr int clearAction=1, filesAction=2, clipAction=3, clipClearAction=4, categoryAction=100, helpAction=300;
     const auto hitCommand = [&](float x,float y) -> int {
         if (!m_query.empty() && PointInRect(x,y,kCardW-254,24,24,26)) return clearAction;
         const auto hit=[&](const PillRect& p){return PointInRect(x,y,p.x,p.y,p.w,p.h);};
         if (hit(m_modeFilePill)) return filesAction;
         if (hit(m_modeClipPill)) return clipAction;
+        if (m_mode == file_search_logic::QuickSearchMode::Clipboard && m_clipClearPill.w > 0.0f &&
+            hit(m_clipClearPill)) return clipClearAction;
         for (const auto& pr:m_categoryPills) if (hit(pr))
             return categoryAction+pr.id+(m_mode==file_search_logic::QuickSearchMode::Clipboard ? 100 : 0);
         for (const auto& pr:m_helpExamplePills) if (hit(pr)) return helpAction+pr.id;
         return -1;
+    };
+    const auto hitRowAction = [&](int slot, float x, float y) -> int {
+        if (slot < 0 || m_mode != file_search_logic::QuickSearchMode::Clipboard) return 0;
+        const int idx = m_scrollOffset + slot;
+        const int clipIdx = idx - (HasCalcRow() ? 1 : 0);
+        if (clipIdx < 0 || static_cast<size_t>(clipIdx) >= m_clipHits.size()) return 0;
+        const float rowRightDip = kCardW - (TotalRowCount() > kVisibleRows ? 22.0f : 14.0f);
+        const float ryDip = kListTopY + slot * kRowH;
+        const float btnY = ryDip + (kRowH - 4.0f - 22.0f) * 0.5f;
+        if (PointInRect(x, y, rowRightDip - 58.0f, btnY, 22.0f, 22.0f)) return 1;
+        if (PointInRect(x, y, rowRightDip - 32.0f, btnY, 22.0f, 22.0f)) return 2;
+        return 0;
     };
     auto scheduleSearch = [&]() {
         m_pressedCommand=-1;
@@ -2077,20 +2225,29 @@ LRESULT QuickSearchWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPA
             }
 
             int nextHoverRow = -1;
+            int nextRowAction = 0;
             if (const int slot = hitResult(lx, ly); slot >= 0) {
                 const int idx = m_scrollOffset + slot;
                 const int total = TotalRowCount();
                 if (slot >= 0 && slot < kVisibleRows && idx >= 0 && idx < total) {
                     nextHoverRow = idx;
+                    nextRowAction = hitRowAction(slot, lx, ly);
                 }
             }
 
+            const bool nextClipClear =
+                (m_mode == file_search_logic::QuickSearchMode::Clipboard && m_clipClearPill.w > 0.0f &&
+                 PointInRect(lx, ly, m_clipClearPill.x, m_clipClearPill.y, m_clipClearPill.w, m_clipClearPill.h));
+
             if (nextPill != m_hoverPillId || nextModeBtn != m_hoverModeBtn || nextHelp != m_hoverHelpIdx ||
-                nextHoverRow != m_hoverIndex) {
+                nextHoverRow != m_hoverIndex || nextRowAction != m_hoverRowAction ||
+                nextClipClear != m_hoverClipClear) {
                 m_hoverPillId = nextPill;
                 m_hoverModeBtn = nextModeBtn;
                 m_hoverHelpIdx = nextHelp;
                 m_hoverIndex = nextHoverRow;
+                m_hoverRowAction = nextRowAction;
+                m_hoverClipClear = nextClipClear;
                 Redraw();
             }
             return 0;
@@ -2127,6 +2284,12 @@ LRESULT QuickSearchWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPA
 
             if (action==filesAction || action==clipAction) {
                 SwitchMode(action==filesAction ? file_search_logic::QuickSearchMode::Files : file_search_logic::QuickSearchMode::Clipboard);
+                return 0;
+            }
+            if (action == clipClearAction) {
+                POINT pt{};
+                GetCursorPos(&pt);
+                ShowClipboardClearMenu(pt);
                 return 0;
             }
 
@@ -2173,7 +2336,19 @@ LRESULT QuickSearchWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPA
                 } else {
                     const int clipIdx = idx - calcOff;
                     if (clipIdx >= 0 && static_cast<size_t>(clipIdx) < m_clipHits.size()) {
-                        ExecuteSelectedClipboard(clipIdx, !ctrl);
+                        const int rowAct = hitRowAction(slot, lx, ly);
+                        if (rowAct == 1 && m_clipboard) {
+                            const bool willPin = !m_clipHits[static_cast<size_t>(clipIdx)].pinned;
+                            m_clipboard->TogglePin(m_clipHits[static_cast<size_t>(clipIdx)].id);
+                            RebuildClipboardResults();
+                            SetToast(willPin ? L"Elemento fijado arriba" : L"Elemento desfijado");
+                        } else if (rowAct == 2 && m_clipboard) {
+                            m_clipboard->RemoveItem(m_clipHits[static_cast<size_t>(clipIdx)].id);
+                            RebuildClipboardResults();
+                            SetToast(L"Elemento eliminado");
+                        } else {
+                            ExecuteSelectedClipboard(clipIdx, !ctrl);
+                        }
                     }
                 }
             }
@@ -2195,15 +2370,24 @@ LRESULT QuickSearchWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPA
             const auto identity=std::exchange(m_rightIdentity,{});
             if (GetCapture()==hwnd) ReleaseCapture();
             if (identity.empty()) return 0;
-            if (const int slot = hitResult(lx, ly); slot >= 0 && m_mode == file_search_logic::QuickSearchMode::Files) {
+            if (const int slot = hitResult(lx, ly); slot >= 0) {
                 const int idx = m_scrollOffset + slot;
                 if (identity!=RowIdentity(idx)) return 0;
                 const int calcOff = HasCalcRow() ? 1 : 0;
-                const int fileIdx = idx - calcOff;
-                if (fileIdx >= 0 && static_cast<size_t>(fileIdx) < m_fileHits.size()) {
-                    POINT pt{};
-                    GetCursorPos(&pt);
-                    ShowFileContextMenu(fileIdx, pt);
+                if (m_mode == file_search_logic::QuickSearchMode::Files) {
+                    const int fileIdx = idx - calcOff;
+                    if (fileIdx >= 0 && static_cast<size_t>(fileIdx) < m_fileHits.size()) {
+                        POINT pt{};
+                        GetCursorPos(&pt);
+                        ShowFileContextMenu(fileIdx, pt);
+                    }
+                } else {
+                    const int clipIdx = idx - calcOff;
+                    if (clipIdx >= 0 && static_cast<size_t>(clipIdx) < m_clipHits.size()) {
+                        POINT pt{};
+                        GetCursorPos(&pt);
+                        ShowClipboardContextMenu(clipIdx, pt);
+                    }
                 }
             }
             return 0;

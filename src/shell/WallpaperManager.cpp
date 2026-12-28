@@ -28,58 +28,58 @@ struct OfficialCloudDef {
 // 官方 50 款纯静态真 4K (3840×2160) 云端壁纸目录：
 // 规则：每次新增壁纸均排在最前面并标记 isNew = true（界面标注「新」角标），已全面移除动态壁纸。
 constexpr OfficialCloudDef kOfficialCloudCatalog[] = {
-    // 新增 11 款（置顶 · 标注「新」）：1 张用户定制伦敦雨窗 + 10 款 Google Flow 原创设计 4K 壁纸
-    {L"45_london_rain_window", L"城市 · 伦敦雨窗泰晤士", true},
-    {L"46_flow_fuji_dawn", L"风景 · 富士晨岚湖影", true},
-    {L"47_flow_swiss_ridge", L"风景 · 瑞雪云脊暮光", true},
-    {L"48_flow_kyoto_rain", L"城市 · 古都烟雨青瓦", true},
-    {L"49_flow_santorini_blue", L"建筑 · 爱琴海蔚蓝白崖", true},
-    {L"50_flow_desert_ribbon", L"风景 · 鎏金沙浪晨光", true},
-    {L"51_flow_nordic_fjord", L"风景 · 挪威峡湾镜湖", true},
-    {L"52_flow_sequoia_silk", L"抽象 · 原生流韵琉璃", true},
-    {L"53_flow_obsidian_wave", L"抽象 · 深空曜石微光", true},
-    {L"54_flow_forest_sunbeam", L"自然 · 秘境森光晨曦", true},
-    {L"55_flow_coastal_lighthouse", L"海岸 · 海角灯塔晚霞", true},
-    // 保留全部 39 款经典官方真 4K 静态壁纸
-    {L"01_tahoe_lake", L"太浩湖光 · Tahoe", false},
-    {L"02_sequoia_dawn", L"红杉晨曦 · Sequoia", false},
-    {L"03_liquid_glass", L"液态流光 · iOS 26", false},
-    {L"04_bigsur_dusk", L"海岸暮色 · Big Sur", false},
-    {L"05_aurora_night", L"极光星夜 · Aurora", false},
-    {L"06_sonoma_horizon", L"索诺玛天际 · Sonoma", false},
-    {L"07_ventura_bloom", L"文图拉流霞 · Ventura", false},
-    {L"08_monterey_canyon", L"蒙特雷峡谷 · Monterey", false},
-    {L"09_catalina_island", L"卡塔利娜岛 · Catalina", false},
-    {L"10_mojave_dunes", L"莫哈韦沙丘 · Mojave", false},
-    {L"16_anime_starlight_train", L"动漫 · 星铁银河列车", false},
-    {L"17_anime_sakura_harbor", L"动漫 · 樱花海港晴空", false},
-    {L"18_anime_cyber_rain", L"动漫 · 霓虹雨夜天台", false},
-    {L"19_anime_cloud_sanctuary", L"动漫 · 云端浮空圣殿", false},
-    {L"20_portrait_golden_breeze", L"人物 · 落日金风剪影", false},
-    {L"21_portrait_neon_silhouette", L"人物 · 赛博都市霓虹", false},
-    {L"22_portrait_snow_lantern", L"人物 · 冬夜雪灯微光", false},
-    {L"23_landscape_dolomites_alpenglow", L"风景 · 多洛米蒂日照金山", false},
-    {L"24_landscape_iceland_aurora", L"风景 · 冰岛极光冰河", false},
-    {L"25_landscape_turquoise_fjord", L"风景 · 翡翠峡湾晨雾", false},
-    {L"26_landscape_nyc_bridge_night", L"风景 · 纽约大桥霓虹夜", false},
-    {L"27_landscape_alpine_snow_peak", L"风景 · 阿尔卑斯雪峰", false},
-    {L"28_landscape_snow_panorama", L"风景 · 雪域群峰全景", false},
-    {L"29_landscape_milky_way_dunes", L"风景 · 沙海银河星穹", false},
-    {L"30_landscape_antarctica_ice", L"风景 · 南极冰原极境", false},
-    {L"31_landscape_storm_lake", L"风景 · 风暴云海静湖", false},
-    {L"32_landscape_polar_glacier", L"风景 · 极地蓝冰冰川", false},
-    {L"33_landscape_kyoto_autumn", L"风景 · 京都红叶古寺", false},
-    {L"34_landscape_amalfi_sunset", L"风景 · 阿马尔菲海岸暮色", false},
-    {L"35_arch_minimal_concrete", L"建筑 · 极简光影清水建筑", false},
-    {L"36_arch_marina_bay_glass", L"建筑 · 滨海湾未来天际线", false},
-    {L"37_arch_nordic_opera", L"建筑 · 北欧奥斯陆纯白歌剧院", false},
-    {L"38_nature_pine_mist", L"自然 · 苍翠冷杉晨雾山峦", false},
-    {L"39_nature_basalt_waterfall", L"自然 · 冰岛玄武岩秘境飞瀑", false},
-    {L"40_nature_bamboo_mist", L"自然 · 幽谷翠竹云海晨光", false},
-    {L"41_abstract_liquid_silk", L"抽象 · 液态钛金丝绸波纹", false},
-    {L"42_abstract_obsidian_prism", L"抽象 · 黑曜石光学折射棱镜", false},
-    {L"43_beach_shell_shore", L"海滩 · 翡翠阳光贝壳海滩", false},
-    {L"44_beach_sunset_shells", L"海滩 · 落日鎏金贝壳海滩", false},
+    // 11 nuevos fondos destacados (4K estáticos)
+    {L"45_london_rain_window", L"Ciudad · Ventana lluviosa en Londres", true},
+    {L"46_flow_fuji_dawn", L"Paisaje · Amanecer en el monte Fuji", true},
+    {L"47_flow_swiss_ridge", L"Paisaje · Cresta alpina al atardecer", true},
+    {L"48_flow_kyoto_rain", L"Ciudad · Lluvia en Kioto antiguo", true},
+    {L"49_flow_santorini_blue", L"Arquitectura · Santorini azul y blanco", true},
+    {L"50_flow_desert_ribbon", L"Paisaje · Dunas doradas al amanecer", true},
+    {L"51_flow_nordic_fjord", L"Paisaje · Fiordo noruego espejo", true},
+    {L"52_flow_sequoia_silk", L"Abstracto · Cristal fluido Sequoia", true},
+    {L"53_flow_obsidian_wave", L"Abstracto · Onda obsidiana oscura", true},
+    {L"54_flow_forest_sunbeam", L"Naturaleza · Rayos de sol en el bosque", true},
+    {L"55_flow_coastal_lighthouse", L"Costa · Faro al atardecer", true},
+    // 39 fondos clásicos 4K estáticos
+    {L"01_tahoe_lake", L"Lago Tahoe · Tahoe", false},
+    {L"02_sequoia_dawn", L"Amanecer en Sequoia · Sequoia", false},
+    {L"03_liquid_glass", L"Liquid Glass · iOS 26", false},
+    {L"04_bigsur_dusk", L"Atardecer en la costa · Big Sur", false},
+    {L"05_aurora_night", L"Noche de aurora · Aurora", false},
+    {L"06_sonoma_horizon", L"Horizonte Sonoma · Sonoma", false},
+    {L"07_ventura_bloom", L"Floración Ventura · Ventura", false},
+    {L"08_monterey_canyon", L"Cañón Monterey · Monterey", false},
+    {L"09_catalina_island", L"Isla Catalina · Catalina", false},
+    {L"10_mojave_dunes", L"Dunas de Mojave · Mojave", false},
+    {L"16_anime_starlight_train", L"Anime · Tren estelar galáctico", false},
+    {L"17_anime_sakura_harbor", L"Anime · Puerto de cerezos", false},
+    {L"18_anime_cyber_rain", L"Anime · Azotea neón bajo lluvia", false},
+    {L"19_anime_cloud_sanctuary", L"Anime · Santuario en las nubes", false},
+    {L"20_portrait_golden_breeze", L"Retrato · Silueta al atardecer", false},
+    {L"21_portrait_neon_silhouette", L"Retrato · Neón urbano ciberpunk", false},
+    {L"22_portrait_snow_lantern", L"Retrato · Farol en noche nevada", false},
+    {L"23_landscape_dolomites_alpenglow", L"Paisaje · Dolomitas al amanecer", false},
+    {L"24_landscape_iceland_aurora", L"Paisaje · Aurora en Islandia", false},
+    {L"25_landscape_turquoise_fjord", L"Paisaje · Fiordo turquesa con niebla", false},
+    {L"26_landscape_nyc_bridge_night", L"Paisaje · Puente de Nueva York nocturno", false},
+    {L"27_landscape_alpine_snow_peak", L"Paisaje · Cima nevada alpina", false},
+    {L"28_landscape_snow_panorama", L"Paisaje · Panorama de cumbres nevadas", false},
+    {L"29_landscape_milky_way_dunes", L"Paisaje · Vía Láctea en el desierto", false},
+    {L"30_landscape_antarctica_ice", L"Paisaje · Hielo antártico", false},
+    {L"31_landscape_storm_lake", L"Paisaje · Lago sereno de tormenta", false},
+    {L"32_landscape_polar_glacier", L"Paisaje · Glaciar polar azul", false},
+    {L"33_landscape_kyoto_autumn", L"Paisaje · Otoño y templo en Kioto", false},
+    {L"34_landscape_amalfi_sunset", L"Paisaje · Atardecer en Amalfi", false},
+    {L"35_arch_minimal_concrete", L"Arquitectura · Hormigón minimalista", false},
+    {L"36_arch_marina_bay_glass", L"Arquitectura · Marina Bay futurista", false},
+    {L"37_arch_nordic_opera", L"Arquitectura · Ópera de Oslo", false},
+    {L"38_nature_pine_mist", L"Naturaleza · Pinos y niebla matinal", false},
+    {L"39_nature_basalt_waterfall", L"Naturaleza · Cascada de basalto", false},
+    {L"40_nature_bamboo_mist", L"Naturaleza · Bosque de bambú y niebla", false},
+    {L"41_abstract_liquid_silk", L"Abstracto · Seda líquida titanio", false},
+    {L"42_abstract_obsidian_prism", L"Abstracto · Prisma de obsidiana", false},
+    {L"43_beach_shell_shore", L"Playa · Costa turquesa y conchas", false},
+    {L"44_beach_sunset_shells", L"Playa · Atardecer dorado en la playa", false},
 };
 
 std::atomic<uint64_t> g_applyWallpaperSeq{0};
@@ -914,7 +914,7 @@ void WallpaperManager::StartCloudDownloadAsync(const std::wstring& entryId, cons
                 break;
             }
         }
-        state->statusText = L"☁ 正在从云端服务器下载真 4K 原画「" + displayName + L"」(2%)…";
+        state->statusText = L"☁ Descargando fondo 4K «" + displayName + L"» (2%)…";
     }
     state->NotifyUiChanged();
 
@@ -936,7 +936,7 @@ void WallpaperManager::StartCloudDownloadAsync(const std::wstring& entryId, cons
                         }
                         if (state->mode == L"off" || state->requestedApplyId != entryId ||
                             state->requestedApplyPath != dstPath) return;
-                        state->statusText = L"☁ 正在从云端服务器下载真 4K 原画「" + displayName + L"」(" +
+                        state->statusText = L"☁ Descargando fondo 4K «" + displayName + L"» (" +
                                             std::to_wstring(pct) + L"%)…";
                     }
                     state->NotifyUiChanged();
@@ -967,9 +967,9 @@ void WallpaperManager::StartCloudDownloadAsync(const std::wstring& entryId, cons
                         if (verifiedOk) {
                             seq = state->requestedApplySeq;
                             state->applying = true;
-                            state->statusText = L"原画已下载，正在请求切换壁纸。";
+                            state->statusText = L"Fondo descargado. Aplicando al escritorio…";
                         } else {
-                            state->statusText = L"壁纸下载失败，请检查网络连接后重试。";
+                            state->statusText = L"Error al descargar el fondo. Revisa tu conexión e inténtalo de nuevo.";
                         }
                     }
                     break;
@@ -989,7 +989,7 @@ void WallpaperManager::StartCloudDownloadAsync(const std::wstring& entryId, cons
                 }
             }
             if (state->mode != L"off" && state->requestedApplyId == entryId &&
-                state->requestedApplyPath == dstPath) state->statusText = L"无法开始下载，请稍后重试。";
+                state->requestedApplyPath == dstPath) state->statusText = L"No se pudo iniciar la descarga. Inténtalo más tarde.";
         }
         state->NotifyUiChanged();
     }
@@ -1099,7 +1099,7 @@ void WallpaperManager::FinishWallpaperApply(const std::shared_ptr<SharedState>& 
             g_applyWallpaperSeq.load(std::memory_order_acquire) != seq) return;
         state->applying = false;
         if (applied) state->lastAppliedPath = path;
-        state->statusText = applied ? L"✓ 系统已接受壁纸切换。" : L"壁纸切换未成功，请确认文件可用后重试。";
+        state->statusText = applied ? L"✓ Fondo aplicado correctamente." : L"No se pudo aplicar el fondo. Verifica que el archivo sea válido.";
     }
     state->NotifyUiChanged();
 }
@@ -1213,7 +1213,7 @@ void WallpaperManager::Configure(const std::wstring& mode, int selectedIndex, co
                     }
                 }
                 if (legacyMatch < 0) {
-                    decline(L"未找到上次选中的壁纸，已保留当前桌面。");
+                    decline(L"No se encontró el último fondo seleccionado. Se conservó el escritorio actual.");
                     return;
                 }
                 selectedIndex = legacyMatch;
@@ -1222,7 +1222,7 @@ void WallpaperManager::Configure(const std::wstring& mode, int selectedIndex, co
             if (m_state->mode == L"rotate" && !RotationAllowsLocked(m_state->currentIndex)) {
                 const int next = PickNextRotationIndexLocked(m_state->currentIndex);
                 if (next < 0) {
-                    decline(L"没有可用的已勾选壁纸，已暂停轮换。");
+                    decline(L"No hay fondos seleccionados disponibles. Se pausó la rotación.");
                     return;
                 }
                 m_state->currentIndex = next;

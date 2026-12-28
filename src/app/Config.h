@@ -243,6 +243,8 @@ struct DockConfig {
     bool desktopBoxesEnabled = false;
     std::vector<DesktopBoxConfig> desktopBoxes;
     std::wstring weatherCity;
+    std::wstring holidayCountry = L"auto";  // "auto" | "CO" | "MX" | "US" | "ES" | "AR" | "CL" | "PE" | "EC" | "NONE"
+    int clipboardMaxItems = 200;            // Historial persistente del portapapeles (50..1000)
     std::vector<WidgetConfig> widgets;
     std::wstring quickNote;
     std::wstring docWidgetFolderPath;       // 文档映射小组件绑定的文件夹路径（留空默认映射用户「文档」目录）

@@ -52,7 +52,9 @@ public:
 
     void TogglePin(const std::wstring& itemId);
     void RemoveItem(const std::wstring& itemId);
-    void ClearCategory(clipboard_logic::ClipboardCategory cat);
+    void ClearCategory(clipboard_logic::ClipboardCategory cat, bool includePinned = false);
+    void SetMaxItems(size_t maxItems);
+    size_t MaxItems() const { return m_maxItems.load(std::memory_order_acquire); }
 
     // 获取图片条目缩略图（懒加载 WIC 解码缓存，最大边 128px）
     IconBitmap GetThumbnailForItem(const clipboard_logic::ClipboardItem& item);
@@ -91,6 +93,7 @@ private:
     uint64_t m_imageGeneration = 0;  // m_mutex 保护，清空后丢弃已在编码的旧截图
     std::atomic<uint64_t> m_revision{1};
     std::atomic<bool> m_captureEnabled{true};
+    std::atomic<size_t> m_maxItems{200};
 
     std::mutex m_ioMutex;
     std::condition_variable m_ioCv;

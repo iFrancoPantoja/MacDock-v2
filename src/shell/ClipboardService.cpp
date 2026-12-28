@@ -194,6 +194,10 @@ void ClipboardService::SetCaptureEnabled(bool enabled) {
     m_captureEnabled.store(enabled, std::memory_order_release);
 }
 
+void ClipboardService::SetMaxItems(size_t maxItems) {
+    m_maxItems.store(std::clamp<size_t>(maxItems, 50, 1000), std::memory_order_release);
+}
+
 void ClipboardService::StartWorkerLocked() {
     if (m_ioThread.joinable()) return;
     m_ioStop = false;
@@ -357,7 +361,7 @@ void ClipboardService::WorkerLoop() {
                             continue;
                         }
                         m_history.uncommittedImage = true;
-                        const auto evicted = clipboard_logic::UpsertClipboardItem(m_items, std::move(item), 80);
+                        const auto evicted = clipboard_logic::UpsertClipboardItem(m_items, std::move(item), m_maxItems.load(std::memory_order_acquire));
                         CleanupEvictedClipboardItemsLocked(m_items, evicted, m_thumbCache, m_pruneAfterSave);
                         EnforceDiskQuotaLocked();
                         m_revision.fetch_add(1, std::memory_order_acq_rel);
@@ -571,7 +575,7 @@ void ClipboardService::CaptureCurrentClipboard() {
 
     {
         std::lock_guard<std::mutex> lk(m_mutex);
-        const auto evicted = clipboard_logic::UpsertClipboardItem(m_items, std::move(item), 80);
+        const auto evicted = clipboard_logic::UpsertClipboardItem(m_items, std::move(item), m_maxItems.load(std::memory_order_acquire));
         CleanupEvictedClipboardItemsLocked(m_items, evicted, m_thumbCache, m_pruneAfterSave);
         m_revision.fetch_add(1, std::memory_order_acq_rel);
     }
@@ -617,7 +621,7 @@ void ClipboardService::AddDroppedFiles(const std::vector<std::wstring>& paths, s
 
     {
         std::lock_guard<std::mutex> lk(m_mutex);
-        const auto evicted = clipboard_logic::UpsertClipboardItem(m_items, std::move(item), 80);
+        const auto evicted = clipboard_logic::UpsertClipboardItem(m_items, std::move(item), m_maxItems.load(std::memory_order_acquire));
         CleanupEvictedClipboardItemsLocked(m_items, evicted, m_thumbCache, m_pruneAfterSave);
         m_revision.fetch_add(1, std::memory_order_acq_rel);
     }
@@ -812,7 +816,7 @@ void ClipboardService::RemoveItem(const std::wstring& itemId) {
     NotifyChanged();
 }
 
-void ClipboardService::ClearCategory(clipboard_logic::ClipboardCategory cat) {
+void ClipboardService::ClearCategory(clipboard_logic::ClipboardCategory cat, bool includePinned) {
     {
         std::lock_guard<std::mutex> lk(m_mutex);
         if (cat == clipboard_logic::ClipboardCategory::All || cat == clipboard_logic::ClipboardCategory::Image) {
@@ -821,7 +825,7 @@ void ClipboardService::ClearCategory(clipboard_logic::ClipboardCategory cat) {
         std::vector<clipboard_logic::ClipboardItem> removed;
         for (auto it = m_items.begin(); it != m_items.end();) {
             const bool match = (cat == clipboard_logic::ClipboardCategory::All || it->category == cat);
-            if (match && !it->pinned) {
+            if (match && (includePinned || !it->pinned)) {
                 removed.push_back(std::move(*it));
                 it = m_items.erase(it);
             } else {
