@@ -565,13 +565,13 @@ BOOL CALLBACK EnumTopWindowProc(HWND hwnd, LPARAM lParam) {
     }
     if (title.empty()) {
         if (isLolGameWin) {
-            title = L"英雄联盟 (游戏窗口)";
+            title = L"League of Legends (Partida)";
         } else if (isLolClientWin) {
-            title = L"英雄联盟 (主页)";
+            title = L"League of Legends (Cliente)";
         } else {
             title = !meta.exePath.empty()
                         ? AppResolver::FriendlyNameForPath(meta.exePath)
-                        : (!effectiveAumid.empty() ? effectiveAumid : (L"应用 #" + std::to_wstring(pid)));
+                        : (!effectiveAumid.empty() ? effectiveAumid : (L"Aplicación #" + std::to_wstring(pid)));
         }
     }
 
@@ -628,9 +628,9 @@ BOOL CALLBACK EnumTopWindowProc(HWND hwnd, LPARAM lParam) {
         // 仅真 PWA 优先采用 RelaunchDisplayNameResource（非 @ 资源路径时）再回退窗口标题；普通浏览器始终用浏览器友好名；
         // 英雄联盟双窗口（主页大厅 + 对局游戏窗）清晰标注中文角色，彻底消除识别混淆！
         if (isLolGameWin) {
-            app.displayName = L"英雄联盟 · 游戏窗口";
+            app.displayName = L"League of Legends · Partida";
         } else if (isLolClientWin) {
-            app.displayName = L"英雄联盟 · 主页";
+            app.displayName = L"League of Legends · Cliente";
         } else if (app.isBrowserPwa && !winProps.relaunchDisplayName.empty() && winProps.relaunchDisplayName[0] != L'@') {
             app.displayName = winProps.relaunchDisplayName;
         } else {
@@ -1034,7 +1034,7 @@ std::wstring WindowTracker::ForegroundAppName() const {
             if (app.HasForeground()) return app.displayName;
         }
     }
-    return L"桌面";
+    return L"Escritorio";
 }
 
 HWND WindowTracker::TakeLastMinimizedHwnd() {
