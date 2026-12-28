@@ -18,6 +18,7 @@ using winrt::Windows::Data::Json::JsonValueType;
 constexpr wchar_t kClipboardListenerClass[] = L"MacDockClipboardListenerWnd";
 constexpr UINT kMsgClipboardWorkerNotify = WM_APP + 77;
 constexpr uint64_t kMaxClipboardImageDiskBytes = 20ULL * 1024ULL * 1024ULL;  // 剪贴板截图目录 20 MB 配额上限
+constexpr size_t kMaxClipboardTextChars = 2000000;  // ~50,000 lines max per clipboard text entry
 
 std::wstring ClipboardDir() {
     return Str::LocalDataDir() + L"\\clipboard";
@@ -516,7 +517,7 @@ void ClipboardService::CaptureCurrentClipboard() {
             // UX-12：从 Excel / Word / 浏览器复制单元格或富文本时，系统剪贴板会同时放入 CF_UNICODETEXT 与 CF_BITMAP 预览图；
             // 必须优先采集非空文本，仅在无文本时才作为纯截图/位图保存，防止文字复制被劫持成 PNG 图片！
             if (IsClipboardFormatAvailable(CF_UNICODETEXT)) {
-                clipText = clipboard_io::ReadTextLocked(65536, clipboard_io::TextMode::Raw);
+                clipText = clipboard_io::ReadTextLocked(kMaxClipboardTextChars + 1, clipboard_io::TextMode::Raw);
             }
             const bool hasNonWhitespaceText = std::any_of(clipText.begin(), clipText.end(), [](wchar_t ch) {
                 return ch != L' ' && ch != L'\t' && ch != L'\r' && ch != L'\n';
@@ -563,7 +564,7 @@ void ClipboardService::CaptureCurrentClipboard() {
     clipboard_logic::ClipboardItem item;
     item.id = L"cb_txt_" + std::to_wstring(nowMs);
     item.category = cat;
-    item.text = (clipText.size() > 16384) ? clipText.substr(0, 16384) : clipText;
+    item.text = (clipText.size() > kMaxClipboardTextChars) ? clipText.substr(0, kMaxClipboardTextChars) : clipText;
     if (!item.text.empty() && IS_HIGH_SURROGATE(item.text.back())) item.text.pop_back();
     item.title = CollapseSingleLine(trimmed, 72);
     item.subtitle = std::wstring(clipboard_logic::CategoryLabel(cat)) + L" · " +
