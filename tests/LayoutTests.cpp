@@ -2635,6 +2635,31 @@ void TestV355FourCriticalFixes() {
         DeleteFileW(testFile.c_str());
         DeleteFileW(badFile.c_str());
 
+        // VerifyDownloadedZip: valid PK header + size + SHA-256 accepted; bad header / mismatch rejected
+        {
+            const std::wstring zipFile = g_sandboxDir + L"\\macdock_test_pkg.zip";
+            std::string fakeZip(kFakeLen, '\0');
+            fakeZip[0] = 'P';
+            fakeZip[1] = 'K';
+            {
+                std::ofstream ofs(std::filesystem::path(zipFile), std::ios::binary | std::ios::trunc);
+                ofs.write(fakeZip.data(), static_cast<std::streamsize>(fakeZip.size()));
+            }
+            const std::wstring zipSha = UpdateChecker::ComputeFileSha256Hex(zipFile);
+            CHECK(UpdateChecker::VerifyDownloadedZip(zipFile, kFakeLen, zipSha, reason));
+            CHECK(!UpdateChecker::VerifyDownloadedZip(
+                zipFile, kFakeLen, L"0000000000000000000000000000000000000000000000000000000000000000", reason));
+            CHECK(!UpdateChecker::VerifyDownloadedZip(zipFile, kFakeLen + 16, zipSha, reason));
+            {
+                std::ofstream ofs(std::filesystem::path(zipFile), std::ios::binary | std::ios::trunc);
+                fakeZip[0] = 'X';
+                ofs.write(fakeZip.data(), static_cast<std::streamsize>(fakeZip.size()));
+            }
+            const std::wstring badZipSha = UpdateChecker::ComputeFileSha256Hex(zipFile);
+            CHECK(!UpdateChecker::VerifyDownloadedZip(zipFile, kFakeLen, badZipSha, reason));
+            DeleteFileW(zipFile.c_str());
+        }
+
         // 6 路并发分片区间无重叠无缝隙覆盖
         const auto ranges = UpdateChecker::ComputeParallelByteRanges(19605504ULL, 6);
         CHECK(ranges.size() == 6);
@@ -4980,6 +5005,43 @@ void TestV403RoadmapUpgradesAndRegressions() {
         }
         CHECK(UpdateChecker::CompareSemver(L"4.2.1-rc.99999999999999999999",L"4.2.1-rc.100000000000000000000")<0);
         CHECK(cfManifest.baiduUrl == L"https://pan.baidu.com/s/xyz789?pwd=abcd");
+
+        // Silent ZIP updater manifest + SHA256SUMS.txt + VerifyDownloadedZip
+        const std::string zipGhJson =
+            "{\n"
+            "  \"tag_name\": \"v4.3.6\",\n"
+            "  \"html_url\": \"https://github.com/iFrancoPantoja/MacDock-v2/releases/tag/v4.3.6\",\n"
+            "  \"body\": \"Silent ZIP updater\",\n"
+            "  \"assets\": [\n"
+            "    {\n"
+            "      \"name\": \"MacDock-v4.3.6-Windows-x64.zip\",\n"
+            "      \"size\": 4500000,\n"
+            "      \"digest\": \"sha256:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789\",\n"
+            "      \"browser_download_url\": \"https://github.com/iFrancoPantoja/MacDock-v2/releases/download/v4.3.6/MacDock-v4.3.6-Windows-x64.zip\"\n"
+            "    },\n"
+            "    {\n"
+            "      \"name\": \"SHA256SUMS.txt\",\n"
+            "      \"size\": 260,\n"
+            "      \"browser_download_url\": \"https://github.com/iFrancoPantoja/MacDock-v2/releases/download/v4.3.6/SHA256SUMS.txt\"\n"
+            "    }\n"
+            "  ]\n"
+            "}\n";
+        ParsedReleaseManifest zipManifest{};
+        CHECK(UpdateChecker::ParseReleaseManifestJson(zipGhJson, zipManifest));
+        CHECK(zipManifest.downloadIsZip);
+        CHECK(zipManifest.downloadAssetName == L"MacDock-v4.3.6-Windows-x64.zip");
+        CHECK(zipManifest.expectedSetupBytes == 4500000ULL);
+        CHECK(zipManifest.expectedSetupSha256 ==
+              L"ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789");
+        CHECK(zipManifest.sha256SumsUrl ==
+              L"https://github.com/iFrancoPantoja/MacDock-v2/releases/download/v4.3.6/SHA256SUMS.txt");
+
+        const std::wstring sumsSample =
+            L"abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789  MacDock-v4.3.6-Windows-x64.zip\r\n"
+            L"1111111111111111111111111111111111111111111111111111111111111111 *MacDock.exe\r\n";
+        CHECK(UpdateChecker::ParseSha256SumsText(sumsSample, L"MacDock-v4.3.6-Windows-x64.zip") ==
+              L"ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789");
+        CHECK(UpdateChecker::ParseSha256SumsText(sumsSample, L"missing.zip").empty());
     }
 
     // 4) 内置 miniz 纯内存同步解压 + Zip-Slip 路径穿越安全拦截

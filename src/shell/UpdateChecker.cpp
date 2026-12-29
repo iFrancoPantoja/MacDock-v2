@@ -4,6 +4,11 @@
 #include <bcrypt.h>
 #include <wincrypt.h>
 
+#ifndef MINIZ_NO_STDIO
+#define MINIZ_NO_STDIO
+#endif
+#include "miniz.h"
+
 #include "app/Config.h"
 #include "app/PersonalRepoConfig.h"
 #include "core/PackageVersion.h"
@@ -53,6 +58,353 @@ std::wstring NormalizeUpperHex(std::wstring s) {
         }
     }
     return out;
+}
+
+bool EndsWithCaseInsensitive(const std::wstring& s, const wchar_t* suffix) {
+    if (!suffix) return false;
+    const size_t n = wcslen(suffix);
+    if (s.size() < n) return false;
+    return _wcsicmp(s.c_str() + (s.size() - n), suffix) == 0;
+}
+
+bool ContainsCaseInsensitive(const std::wstring& s, const wchar_t* needle) {
+    if (!needle || !needle[0]) return true;
+    std::wstring ls = s;
+    std::wstring ln = needle;
+    for (wchar_t& ch : ls) ch = static_cast<wchar_t>(towlower(ch));
+    for (wchar_t& ch : ln) ch = static_cast<wchar_t>(towlower(ch));
+    return ls.find(ln) != std::wstring::npos;
+}
+
+bool HasInvalidArgChars(const std::wstring& s) {
+    for (wchar_t ch : s) {
+        if (ch == L'"' || ch < 0x20 || ch == 0x7F) return true;
+    }
+    return false;
+}
+
+std::wstring DecodeZipEntryUtf8(const char* rawUtf8) {
+    if (!rawUtf8 || !rawUtf8[0]) return {};
+    int needed = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, rawUtf8, -1, nullptr, 0);
+    UINT cp = CP_UTF8;
+    DWORD fl = MB_ERR_INVALID_CHARS;
+    if (needed <= 0) {
+        cp = CP_ACP;
+        fl = 0;
+        needed = MultiByteToWideChar(cp, fl, rawUtf8, -1, nullptr, 0);
+    }
+    if (needed <= 1) return {};
+    std::wstring out(static_cast<size_t>(needed - 1), L'\0');
+    if (MultiByteToWideChar(cp, fl, rawUtf8, -1, out.data(), needed) <= 0) return {};
+    return out;
+}
+
+bool SanitizeZipEntryRelativePath(const std::wstring& rawEntry, std::wstring& outSafeRel) {
+    outSafeRel.clear();
+    if (rawEntry.empty()) return false;
+    if (rawEntry[0] == L'/' || rawEntry[0] == L'\\') return false;
+    if (rawEntry.find(L':') != std::wstring::npos) return false;
+    std::wstring norm = rawEntry;
+    for (wchar_t& ch : norm) {
+        if (ch == L'/') ch = L'\\';
+        if (ch < 32 || ch == L'<' || ch == L'>' || ch == L'"' || ch == L'|' || ch == L'?' || ch == L'*') {
+            return false;
+        }
+    }
+    while (!norm.empty() && norm.back() == L'\\') norm.pop_back();
+    if (norm.empty()) return false;
+    size_t pos = 0;
+    std::wstring rebuilt;
+    while (pos <= norm.size()) {
+        const size_t slash = norm.find(L'\\', pos);
+        const size_t end = (slash == std::wstring::npos) ? norm.size() : slash;
+        if (end > pos) {
+            const std::wstring seg = norm.substr(pos, end - pos);
+            if (seg == L"." || seg == L"..") return false;
+            if (!rebuilt.empty()) rebuilt.push_back(L'\\');
+            rebuilt.append(seg);
+        }
+        if (slash == std::wstring::npos) break;
+        pos = slash + 1;
+    }
+    if (rebuilt.empty()) return false;
+    outSafeRel = std::move(rebuilt);
+    return true;
+}
+
+bool ExtractZipFileToDir(const std::wstring& zipPath, const std::wstring& destDir, std::wstring& outError) {
+    outError.clear();
+    std::error_code ec;
+    const auto sz = std::filesystem::file_size(zipPath, ec);
+    if (ec || sz < 22 || sz > 256ULL * 1024ULL * 1024ULL) {
+        outError = L"El paquete ZIP tiene un tamaño no válido";
+        return false;
+    }
+    std::vector<BYTE> zipBuf(static_cast<size_t>(sz));
+    {
+        std::ifstream ifs(zipPath, std::ios::binary);
+        if (!ifs.is_open() || !ifs.read(reinterpret_cast<char*>(zipBuf.data()), static_cast<std::streamsize>(sz))) {
+            outError = L"No se pudo leer el archivo ZIP descargado";
+            return false;
+        }
+    }
+    mz_zip_archive zip{};
+    if (!mz_zip_reader_init_mem(&zip, zipBuf.data(), zipBuf.size(), 0)) {
+        outError = L"El archivo ZIP descargado está dañado";
+        return false;
+    }
+    struct ZipCloser {
+        mz_zip_archive* z = nullptr;
+        ~ZipCloser() { if (z) mz_zip_reader_end(z); }
+    } closer{&zip};
+
+    const mz_uint numFiles = mz_zip_reader_get_num_files(&zip);
+    if (numFiles == 0) {
+        outError = L"El archivo ZIP descargado está vacío";
+        return false;
+    }
+    const std::filesystem::path baseDir = std::filesystem::path(destDir).lexically_normal();
+    std::filesystem::remove_all(baseDir, ec);
+    ec.clear();
+    std::filesystem::create_directories(baseDir, ec);
+    if (ec) {
+        outError = L"No se pudo crear la carpeta temporal de extracción";
+        return false;
+    }
+
+    struct WriteCtx {
+        HANDLE hFile = INVALID_HANDLE_VALUE;
+        bool err = false;
+    };
+    auto writeCb = [](void* opaque, mz_uint64, const void* buf, size_t n) -> size_t {
+        auto* ctx = static_cast<WriteCtx*>(opaque);
+        if (!ctx || ctx->hFile == INVALID_HANDLE_VALUE || ctx->err) return 0;
+        if (n == 0) return 0;
+        const auto* p = static_cast<const BYTE*>(buf);
+        size_t rem = n;
+        while (rem > 0) {
+            const DWORD chunk = static_cast<DWORD>(rem > 0x40000000u ? 0x40000000u : rem);
+            DWORD written = 0;
+            if (!WriteFile(ctx->hFile, p, chunk, &written, nullptr) || written == 0) {
+                ctx->err = true;
+                return 0;
+            }
+            p += written;
+            rem -= written;
+        }
+        return n;
+    };
+
+    for (mz_uint i = 0; i < numFiles; ++i) {
+        mz_zip_archive_file_stat st{};
+        if (!mz_zip_reader_file_stat(&zip, i, &st)) {
+            outError = L"No se pudieron leer las entradas del archivo ZIP";
+            return false;
+        }
+        const std::wstring entryName = DecodeZipEntryUtf8(st.m_filename);
+        std::wstring safeRel;
+        if (!SanitizeZipEntryRelativePath(entryName, safeRel)) {
+            outError = L"Se bloqueó una ruta no segura dentro del paquete ZIP";
+            return false;
+        }
+        const std::filesystem::path dstPath = (baseDir / safeRel).lexically_normal();
+        if (mz_zip_reader_is_file_a_directory(&zip, i)) {
+            std::filesystem::create_directories(dstPath, ec);
+            if (ec) {
+                outError = L"No se pudo crear subcarpeta temporal durante la extracción";
+                return false;
+            }
+            continue;
+        }
+        std::filesystem::create_directories(dstPath.parent_path(), ec);
+        if (ec) {
+            outError = L"No se pudo crear carpeta destino durante la extracción";
+            return false;
+        }
+        const std::wstring dstStr = dstPath.wstring();
+        HANDLE hFile = CreateFileW(dstStr.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                                   FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (hFile == INVALID_HANDLE_VALUE) {
+            outError = L"No se pudo escribir archivo extraído";
+            return false;
+        }
+        WriteCtx wctx{hFile, false};
+        const mz_bool ok = mz_zip_reader_extract_to_callback(&zip, i, writeCb, &wctx, 0);
+        CloseHandle(hFile);
+        if (!ok || wctx.err) {
+            DeleteFileW(dstStr.c_str());
+            outError = L"Error al extraer el paquete ZIP";
+            return false;
+        }
+    }
+    return true;
+}
+
+bool CanWriteToDirectory(const std::wstring& dir) {
+    if (dir.empty()) return false;
+    const std::wstring probe = (std::filesystem::path(dir) /
+                                (L".macdock_upd_probe_" + std::to_wstring(GetCurrentProcessId()) + L".tmp")).wstring();
+    HANDLE h = CreateFileW(probe.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                           FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    CloseHandle(h);
+    return true;
+}
+
+bool WriteUtf8BomFile(const std::wstring& path, const std::wstring& content) {
+    const std::string utf8 = Str::ToUtf8(content);
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                           FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    const BYTE bom[3]{0xEF, 0xBB, 0xBF};
+    DWORD written = 0;
+    const bool okBom = WriteFile(h, bom, 3, &written, nullptr) && written == 3;
+    bool okBody = okBom;
+    if (okBody && !utf8.empty()) {
+        written = 0;
+        okBody = WriteFile(h, utf8.data(), static_cast<DWORD>(utf8.size()), &written, nullptr) &&
+                 written == utf8.size();
+    }
+    CloseHandle(h);
+    if (!okBody) DeleteFileW(path.c_str());
+    return okBody;
+}
+
+bool LaunchSilentZipSwapper(DWORD parentPid, const std::wstring& stageDir, const std::wstring& targetDir,
+                            bool needElevation, HANDLE& outProcess, DWORD& outErr) {
+    outProcess = nullptr;
+    outErr = 0;
+    if (parentPid == 0 || stageDir.empty() || targetDir.empty() ||
+        HasInvalidArgChars(stageDir) || HasInvalidArgChars(targetDir)) {
+        outErr = ERROR_INVALID_PARAMETER;
+        return false;
+    }
+    std::vector<wchar_t> tmpBuf(32768);
+    const DWORD tmpLen = GetTempPathW(static_cast<DWORD>(tmpBuf.size()), tmpBuf.data());
+    if (!tmpLen || tmpLen >= tmpBuf.size()) {
+        outErr = ERROR_PATH_NOT_FOUND;
+        return false;
+    }
+    const std::wstring scriptPath =
+        std::wstring(tmpBuf.data(), tmpLen) + L"MacDock-Apply-" + std::to_wstring(parentPid) + L".ps1";
+    if (HasInvalidArgChars(scriptPath)) {
+        outErr = ERROR_INVALID_PARAMETER;
+        return false;
+    }
+
+    const std::wstring script =
+        L"param(\r\n"
+        L"    [int]$ParentPid,\r\n"
+        L"    [string]$StageDir,\r\n"
+        L"    [string]$TargetDir\r\n"
+        L")\r\n"
+        L"$ErrorActionPreference = 'SilentlyContinue'\r\n"
+        L"for ($i = 0; $i -lt 60; $i++) {\r\n"
+        L"    $p = Get-Process -Id $ParentPid -ErrorAction SilentlyContinue\r\n"
+        L"    if (-not $p) { break }\r\n"
+        L"    Start-Sleep -Milliseconds 250\r\n"
+        L"}\r\n"
+        L"$p = Get-Process -Id $ParentPid -ErrorAction SilentlyContinue\r\n"
+        L"if ($p) { Stop-Process -Id $ParentPid -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 400 }\r\n"
+        L"$normTarget = [IO.Path]::GetFullPath($TargetDir).TrimEnd('\\')\r\n"
+        L"Get-Process -Name 'MacDockIsland' -ErrorAction SilentlyContinue | ForEach-Object {\r\n"
+        L"    try {\r\n"
+        L"        $ep = $_.Path\r\n"
+        L"        if ($ep -and [IO.Path]::GetFullPath($ep).StartsWith($normTarget, [StringComparison]::OrdinalIgnoreCase)) {\r\n"
+        L"            Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue\r\n"
+        L"        }\r\n"
+        L"    } catch {}\r\n"
+        L"}\r\n"
+        L"Start-Sleep -Milliseconds 200\r\n"
+        L"$srcExe = Join-Path $StageDir 'MacDock.exe'\r\n"
+        L"$dstExe = Join-Path $TargetDir 'MacDock.exe'\r\n"
+        L"$copied = $false\r\n"
+        L"if (Test-Path -LiteralPath $srcExe) {\r\n"
+        L"    for ($i = 0; $i -lt 20; $i++) {\r\n"
+        L"        try {\r\n"
+        L"            Copy-Item -LiteralPath $srcExe -Destination $dstExe -Force -ErrorAction Stop\r\n"
+        L"            $copied = $true\r\n"
+        L"            break\r\n"
+        L"        } catch {\r\n"
+        L"            Start-Sleep -Milliseconds 250\r\n"
+        L"        }\r\n"
+        L"    }\r\n"
+        L"}\r\n"
+        L"$srcIsl = Join-Path $StageDir 'MacDockIsland.exe'\r\n"
+        L"if (Test-Path -LiteralPath $srcIsl) {\r\n"
+        L"    $dstIsl = Join-Path $TargetDir 'MacDockIsland.exe'\r\n"
+        L"    for ($i = 0; $i -lt 10; $i++) {\r\n"
+        L"        try { Copy-Item -LiteralPath $srcIsl -Destination $dstIsl -Force -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 200 }\r\n"
+        L"    }\r\n"
+        L"    $toolsIslDir = Join-Path $TargetDir 'tools\\DynamicIsland'\r\n"
+        L"    if (Test-Path -LiteralPath $toolsIslDir) {\r\n"
+        L"        $dstToolsIsl = Join-Path $toolsIslDir 'MacDockIsland.exe'\r\n"
+        L"        try { Copy-Item -LiteralPath $srcIsl -Destination $dstToolsIsl -Force -ErrorAction SilentlyContinue } catch {}\r\n"
+        L"    }\r\n"
+        L"}\r\n"
+        L"foreach ($doc in @('CHANGELOG.md','LICENSE','LEEME.txt')) {\r\n"
+        L"    $s = Join-Path $StageDir $doc\r\n"
+        L"    if (Test-Path -LiteralPath $s) {\r\n"
+        L"        Copy-Item -LiteralPath $s -Destination (Join-Path $TargetDir $doc) -Force -ErrorAction SilentlyContinue\r\n"
+        L"    }\r\n"
+        L"}\r\n"
+        L"if (Test-Path -LiteralPath $dstExe) {\r\n"
+        L"    Start-Process -FilePath $dstExe -WorkingDirectory $TargetDir\r\n"
+        L"}\r\n"
+        L"if ($StageDir -and (Test-Path -LiteralPath $StageDir)) {\r\n"
+        L"    Remove-Item -LiteralPath $StageDir -Recurse -Force -ErrorAction SilentlyContinue\r\n"
+        L"}\r\n"
+        L"if ($PSCommandPath) {\r\n"
+        L"    Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue\r\n"
+        L"}\r\n";
+
+    if (!WriteUtf8BomFile(scriptPath, script)) {
+        outErr = GetLastError();
+        return false;
+    }
+
+    const std::wstring psExe = Str::ExpandEnv(L"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe");
+    const std::wstring args =
+        L"-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File \"" + scriptPath +
+        L"\" -ParentPid " + std::to_wstring(parentPid) +
+        L" -StageDir \"" + stageDir +
+        L"\" -TargetDir \"" + targetDir + L"\"";
+
+    if (!needElevation) {
+        std::wstring cmdLine = L"\"" + psExe + L"\" " + args;
+        std::vector<wchar_t> mutableCmd(cmdLine.begin(), cmdLine.end());
+        mutableCmd.push_back(L'\0');
+        STARTUPINFOW si{};
+        si.cb = sizeof(si);
+        si.dwFlags = STARTF_USESHOWWINDOW;
+        si.wShowWindow = SW_HIDE;
+        PROCESS_INFORMATION pi{};
+        if (!CreateProcessW(psExe.c_str(), mutableCmd.data(), nullptr, nullptr, FALSE,
+                            CREATE_NO_WINDOW | DETACHED_PROCESS, nullptr, tmpBuf.data(), &si, &pi)) {
+            outErr = GetLastError();
+            DeleteFileW(scriptPath.c_str());
+            return false;
+        }
+        CloseHandle(pi.hThread);
+        outProcess = pi.hProcess;
+        return true;
+    }
+
+    SHELLEXECUTEINFOW sei{};
+    sei.cbSize = sizeof(sei);
+    sei.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI | SEE_MASK_NOCLOSEPROCESS;
+    sei.lpVerb = L"runas";
+    sei.lpFile = psExe.c_str();
+    sei.lpParameters = args.c_str();
+    sei.lpDirectory = tmpBuf.data();
+    sei.nShow = SW_HIDE;
+    if (!ShellExecuteExW(&sei)) {
+        outErr = GetLastError();
+        DeleteFileW(scriptPath.c_str());
+        return false;
+    }
+    outProcess = sei.hProcess;
+    return true;
 }
 
 bool IsStrictSha256Hex(const std::wstring& raw) {
@@ -980,6 +1332,89 @@ bool UpdateChecker::VerifyDownloadedSetup(const std::wstring& filePath, uint64_t
     return true;
 }
 
+bool UpdateChecker::VerifyDownloadedZip(const std::wstring& filePath, uint64_t expectedBytes,
+                                        const std::wstring& expectedSha256, std::wstring& outReason) {
+    WIN32_FILE_ATTRIBUTE_DATA fad{};
+    if (!GetFileAttributesExW(filePath.c_str(), GetFileExInfoStandard, &fad)) {
+        outReason = L"El archivo ZIP descargado no existe";
+        return false;
+    }
+    const uint64_t actualBytes =
+        (static_cast<uint64_t>(fad.nFileSizeHigh) << 32) | static_cast<uint64_t>(fad.nFileSizeLow);
+    if (expectedBytes > 0) {
+        if (actualBytes != expectedBytes) {
+            outReason = L"Tamaño del paquete ZIP incompleto (" + FormatDownloadSizeMb(actualBytes) + L" de " +
+                        FormatDownloadSizeMb(expectedBytes) + L")";
+            return false;
+        }
+    } else if (actualBytes < 512 * 1024) {
+        outReason = L"El paquete ZIP es demasiado pequeño; la descarga pudo haberse interrumpido";
+        return false;
+    }
+
+    {
+        HANDLE h = CreateFileW(filePath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                               OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (h == INVALID_HANDLE_VALUE) {
+            outReason = L"No se pudo leer el paquete ZIP para verificar su integridad";
+            return false;
+        }
+        char sig[2]{};
+        DWORD got = 0;
+        const bool sigOk = (ReadFile(h, sig, 2, &got, nullptr) && got == 2 && sig[0] == 'P' && sig[1] == 'K');
+        CloseHandle(h);
+        if (!sigOk) {
+            outReason = L"El archivo descargado no es un paquete ZIP válido";
+            return false;
+        }
+    }
+
+    const std::wstring trimmedExpect = Str::Trim(expectedSha256);
+    const std::wstring normExpect = NormalizeUpperHex(trimmedExpect);
+    if (trimmedExpect.size() != 64 || normExpect.size() != 64) {
+        outReason = L"Falta la suma SHA-256 de 64 caracteres; actualización automática cancelada";
+        return false;
+    }
+    const std::wstring actualHash = ComputeFileSha256Hex(filePath);
+    if (actualHash.size() != 64 || actualHash != normExpect) {
+        outReason = L"Error de verificación SHA-256 del paquete ZIP";
+        return false;
+    }
+    outReason.clear();
+    return true;
+}
+
+std::wstring UpdateChecker::ParseSha256SumsText(const std::wstring& text, const std::wstring& fileName) {
+    if (text.empty() || fileName.empty()) return {};
+    size_t start = 0;
+    while (start <= text.size()) {
+        const size_t end = text.find(L'\n', start);
+        std::wstring line = (end == std::wstring::npos) ? text.substr(start) : text.substr(start, end - start);
+        if (!line.empty() && line.back() == L'\r') line.pop_back();
+        line = Str::Trim(line);
+        if (line.size() > 65) {
+            const std::wstring hashPart = line.substr(0, 64);
+            const wchar_t sep = line[64];
+            if ((sep == L' ' || sep == L'\t') && IsStrictSha256Hex(hashPart)) {
+                std::wstring namePart = Str::Trim(line.substr(65));
+                if (!namePart.empty() && namePart.front() == L'*') {
+                    namePart.erase(namePart.begin());
+                }
+                const size_t slash = namePart.find_last_of(L"\\/");
+                if (slash != std::wstring::npos) {
+                    namePart = namePart.substr(slash + 1);
+                }
+                if (_wcsicmp(namePart.c_str(), fileName.c_str()) == 0) {
+                    return NormalizeUpperHex(hashPart);
+                }
+            }
+        }
+        if (end == std::wstring::npos) break;
+        start = end + 1;
+    }
+    return {};
+}
+
 std::vector<ByteRangeSlice> UpdateChecker::ComputeParallelByteRanges(uint64_t totalBytes, size_t maxParts) {
     std::vector<ByteRangeSlice> out;
     if (totalBytes == 0) return out;
@@ -1097,7 +1532,16 @@ bool UpdateChecker::ParseReleaseManifestJson(const std::string& jsonUtf8, Parsed
 
     if (obj.HasKey(L"download_url") && obj.Lookup(L"download_url").ValueType() == JsonValueType::String) {
         const std::wstring cand = std::wstring(obj.Lookup(L"download_url").GetString());
-        if (IsAllowedDownloadUrlImpl(cand)) out.downloadUrl = cand;
+        if (IsAllowedDownloadUrlImpl(cand)) {
+            out.downloadUrl = cand;
+            if (EndsWithCaseInsensitive(cand, L".zip")) {
+                out.downloadIsZip = true;
+                const size_t slash = cand.find_last_of(L'/');
+                if (slash != std::wstring::npos && slash + 1 < cand.size()) {
+                    out.downloadAssetName = cand.substr(slash + 1);
+                }
+            }
+        }
     }
     if (obj.HasKey(L"setupSizeBytes") && obj.Lookup(L"setupSizeBytes").ValueType() == JsonValueType::Number) {
         const double v = obj.Lookup(L"setupSizeBytes").GetNumber();
@@ -1138,8 +1582,17 @@ bool UpdateChecker::ParseReleaseManifestJson(const std::string& jsonUtf8, Parsed
     }
 
     // 兼容 GitHub Releases API assets 数组（作为官网主源不可达时的容灾回退源）
-    if (out.downloadUrl.empty() && obj.HasKey(L"assets") &&
-        obj.Lookup(L"assets").ValueType() == JsonValueType::Array) {
+    if (obj.HasKey(L"assets") && obj.Lookup(L"assets").ValueType() == JsonValueType::Array) {
+        struct AssetCandidate {
+            std::wstring name;
+            std::wstring url;
+            uint64_t size = 0;
+            std::wstring sha256;
+        };
+        AssetCandidate exeCand{};
+        AssetCandidate zipCand{};
+        bool zipIsMacDock = false;
+
         for (const auto& elem : obj.Lookup(L"assets").GetArray()) {
             if (elem.ValueType() != JsonValueType::Object) continue;
             const auto ao = elem.GetObject();
@@ -1151,25 +1604,55 @@ bool UpdateChecker::ParseReleaseManifestJson(const std::string& jsonUtf8, Parsed
                 ao.Lookup(L"browser_download_url").ValueType() == JsonValueType::String) {
                 burl = std::wstring(ao.Lookup(L"browser_download_url").GetString());
             }
-            if (!burl.empty() && IsAllowedDownloadUrlImpl(burl) &&
-                (name.empty() || name.find(L".exe") != std::wstring::npos)) {
-                out.downloadUrl = burl;
-                if (out.expectedSetupBytes == 0 && ao.HasKey(L"size") &&
-                    ao.Lookup(L"size").ValueType() == JsonValueType::Number) {
-                    const double sv = ao.Lookup(L"size").GetNumber();
-                    if (sv > 0) out.expectedSetupBytes = static_cast<uint64_t>(sv);
+            if (burl.empty() || !IsAllowedDownloadUrlImpl(burl)) continue;
+
+            if (_wcsicmp(name.c_str(), L"SHA256SUMS.txt") == 0) {
+                out.sha256SumsUrl = burl;
+                continue;
+            }
+
+            uint64_t assetSize = 0;
+            if (ao.HasKey(L"size") && ao.Lookup(L"size").ValueType() == JsonValueType::Number) {
+                const double sv = ao.Lookup(L"size").GetNumber();
+                if (sv > 0) assetSize = static_cast<uint64_t>(sv);
+            }
+            std::wstring assetSha;
+            if (ao.HasKey(L"digest") && ao.Lookup(L"digest").ValueType() == JsonValueType::String) {
+                std::wstring digest = Str::Trim(std::wstring(ao.Lookup(L"digest").GetString()));
+                if (_wcsnicmp(digest.c_str(), L"sha256:", 7) == 0) {
+                    digest = digest.substr(7);
                 }
-                if (out.expectedSetupSha256.empty() && ao.HasKey(L"digest") &&
-                    ao.Lookup(L"digest").ValueType() == JsonValueType::String) {
-                    std::wstring digest = Str::Trim(std::wstring(ao.Lookup(L"digest").GetString()));
-                    if (_wcsnicmp(digest.c_str(), L"sha256:", 7) == 0) {
-                        digest = digest.substr(7);
-                    }
-                    if (IsStrictSha256Hex(digest)) {
-                        out.expectedSetupSha256 = NormalizeUpperHex(digest);
-                    }
+                if (IsStrictSha256Hex(digest)) {
+                    assetSha = NormalizeUpperHex(digest);
                 }
-                break;
+            }
+
+            if (name.empty() || EndsWithCaseInsensitive(name, L".exe")) {
+                if (exeCand.url.empty()) {
+                    exeCand = {name, burl, assetSize, assetSha};
+                }
+            } else if (EndsWithCaseInsensitive(name, L".zip")) {
+                const bool matchesName = ContainsCaseInsensitive(name, L"macdock");
+                if (zipCand.url.empty() || (matchesName && !zipIsMacDock)) {
+                    zipCand = {name, burl, assetSize, assetSha};
+                    zipIsMacDock = matchesName;
+                }
+            }
+        }
+
+        if (out.downloadUrl.empty()) {
+            if (!exeCand.url.empty()) {
+                out.downloadUrl = exeCand.url;
+                out.downloadIsZip = false;
+                out.downloadAssetName = exeCand.name;
+                if (out.expectedSetupBytes == 0) out.expectedSetupBytes = exeCand.size;
+                if (out.expectedSetupSha256.empty()) out.expectedSetupSha256 = exeCand.sha256;
+            } else if (!zipCand.url.empty()) {
+                out.downloadUrl = zipCand.url;
+                out.downloadIsZip = true;
+                out.downloadAssetName = zipCand.name;
+                if (out.expectedSetupBytes == 0) out.expectedSetupBytes = zipCand.size;
+                if (out.expectedSetupSha256.empty()) out.expectedSetupSha256 = zipCand.sha256;
             }
         }
     }
@@ -1352,6 +1835,9 @@ void UpdateChecker::CheckAsync(HWND notifyHwnd, UINT notifyMsg, bool manualTrigg
                     state->status.latestVersion = manifest.version;
                     state->status.releaseUrl = manifest.htmlUrl;
                     state->status.downloadUrl = manifest.downloadUrl;
+                    state->status.downloadIsZip = manifest.downloadIsZip;
+                    state->status.downloadAssetName = manifest.downloadAssetName;
+                    state->status.sha256SumsUrl = manifest.sha256SumsUrl;
                     state->status.expectedSetupBytes = manifest.expectedSetupBytes;
                     state->status.expectedSetupSha256 = manifest.expectedSetupSha256;
                     state->status.quarkUrl.clear();
@@ -1412,6 +1898,9 @@ void UpdateChecker::DownloadAndUpgradeAsync(HWND notifyHwnd, UINT notifyMsg) {
     std::wstring htmlUrl;
     std::wstring quarkUrl;
     std::wstring targetVer;
+    bool downloadIsZip = false;
+    std::wstring downloadAssetName;
+    std::wstring sha256SumsUrl;
     uint64_t expectedBytes = 0;
     std::wstring expectedSha256;
     {
@@ -1441,6 +1930,9 @@ void UpdateChecker::DownloadAndUpgradeAsync(HWND notifyHwnd, UINT notifyMsg) {
         htmlUrl = m_state->status.releaseUrl;
         quarkUrl = m_state->status.quarkUrl;
         targetVer = m_state->status.latestVersion;
+        downloadIsZip = m_state->status.downloadIsZip;
+        downloadAssetName = m_state->status.downloadAssetName;
+        sha256SumsUrl = m_state->status.sha256SumsUrl;
         expectedBytes = m_state->status.expectedSetupBytes;
         expectedSha256 = m_state->status.expectedSetupSha256;
     }
@@ -1467,8 +1959,8 @@ void UpdateChecker::DownloadAndUpgradeAsync(HWND notifyHwnd, UINT notifyMsg) {
     }
 
     try {
-    std::thread([state, dlUrl, htmlUrl, quarkUrl, targetVer, expectedBytes, expectedSha256, notifyHwnd,
-                 notifyMsg]() {
+    std::thread([state, dlUrl, htmlUrl, quarkUrl, targetVer, downloadIsZip, downloadAssetName, sha256SumsUrl,
+                 expectedBytes, expectedSha256, notifyHwnd, notifyMsg]() mutable {
         bool verifiedOk = false;
         bool launchedInstaller = false;
         bool uncertainSubmission = false;
@@ -1498,6 +1990,134 @@ void UpdateChecker::DownloadAndUpgradeAsync(HWND notifyHwnd, UINT notifyMsg) {
                 failReason = L"Formato de versión remota no válido";
             } else if (CompareSemver(kMacDockVersionStr,targetVer)>=0) {
                 failReason=L"La versión remota no es superior a la instalada";
+            } else if (downloadIsZip) {
+                if (!IsStrictSha256Hex(expectedSha256) && !sha256SumsUrl.empty() &&
+                    IsAllowedDownloadUrlImpl(sha256SumsUrl)) {
+                    const std::wstring sumsPath =
+                        std::wstring(tmpDir) + L"MacDock-SHA256SUMS-" + std::to_wstring(GetCurrentProcessId()) + L".txt";
+                    DeleteFileW(sumsPath.c_str());
+                    if (DownloadHttpsToFile(sha256SumsUrl, sumsPath, 0, {})) {
+                        std::error_code ec;
+                        const auto sumsSz = std::filesystem::file_size(sumsPath, ec);
+                        if (!ec && sumsSz > 0 && sumsSz <= 65536) {
+                            std::string raw(static_cast<size_t>(sumsSz), '\0');
+                            std::ifstream ifs(sumsPath, std::ios::binary);
+                            if (ifs.is_open() && ifs.read(raw.data(), static_cast<std::streamsize>(raw.size()))) {
+                                const std::wstring parsed = ParseSha256SumsText(Str::FromUtf8(raw), downloadAssetName);
+                                if (IsStrictSha256Hex(parsed)) {
+                                    expectedSha256 = parsed;
+                                }
+                            }
+                        }
+                    }
+                    DeleteFileW(sumsPath.c_str());
+                }
+                if (!IsStrictSha256Hex(expectedSha256)) {
+                    failReason = L"Falta la suma SHA-256 de 64 caracteres; actualización automática cancelada";
+                } else {
+                    setupPath = std::wstring(tmpDir) + L"MacDock-Update-" + safeVer + L"-x64.zip";
+                    const std::wstring partPath = setupPath + L".part";
+                    std::wstring reuseReason;
+                    verifiedOk = VerifyDownloadedZip(setupPath, expectedBytes, expectedSha256, reuseReason);
+                    bool downloadedOk = verifiedOk;
+
+                    if (!verifiedOk) {
+                        DeleteFileW(partPath.c_str());
+                        downloadedOk = DownloadHttpsToFile(dlUrl, partPath, expectedBytes, [&](const DownloadProgressInfo& info) {
+                            {
+                                std::lock_guard<std::mutex> lk(state->mutex);
+                                state->status.downloadProgressPct = info.pct;
+                                std::wstring msg = L"Descargando " + std::to_wstring(info.pct) + L"%";
+                                if (info.total > 0) {
+                                    msg += L" (" + FormatDownloadSizeMb(info.downloaded) + L" / " +
+                                           FormatDownloadSizeMb(info.total) + L" · " +
+                                           FormatDownloadSpeed(info.bytesPerSec) + L")";
+                                } else if (info.downloaded > 0) {
+                                    msg += L" (" + FormatDownloadSizeMb(info.downloaded) + L" · " +
+                                           FormatDownloadSpeed(info.bytesPerSec) + L")";
+                                }
+                                state->status.statusText = std::move(msg);
+                            }
+                            if (!state->shuttingDown.load() && notifyHwnd && IsWindow(notifyHwnd)) {
+                                NotifyUpdateWindow(notifyHwnd, notifyMsg, 2, info.pct);
+                            }
+                        });
+
+                        if (downloadedOk) {
+                            {
+                                std::lock_guard<std::mutex> lk(state->mutex);
+                                state->status.statusText = L"Descarga completada. Verificando SHA-256...";
+                            }
+                            if (!state->shuttingDown.load() && notifyHwnd && IsWindow(notifyHwnd)) {
+                                NotifyUpdateWindow(notifyHwnd, notifyMsg, 2, 100);
+                            }
+                            verifiedOk = VerifyDownloadedZip(partPath, expectedBytes, expectedSha256, failReason);
+                            if (verifiedOk && !MoveFileExW(partPath.c_str(), setupPath.c_str(),
+                                                           MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+                                verifiedOk = false;
+                                failReason = L"No se pudo guardar el paquete temporal";
+                            }
+                            if (!verifiedOk) DeleteFileW(partPath.c_str());
+                        } else {
+                            DeleteFileW(partPath.c_str());
+                            failReason = L"Descarga interrumpida por error de red";
+                        }
+                    }
+
+                    if (verifiedOk) {
+                        {
+                            std::lock_guard<std::mutex> lk(state->mutex);
+                            state->status.statusText = L"Descomprimiendo actualización...";
+                        }
+                        if (!state->shuttingDown.load() && notifyHwnd && IsWindow(notifyHwnd)) {
+                            NotifyUpdateWindow(notifyHwnd, notifyMsg, 2, 100);
+                        }
+                        const std::wstring stageDir =
+                            std::wstring(tmpDir) + L"MacDock-Stage-" + safeVer + L"-" + std::to_wstring(GetCurrentProcessId());
+                        if (!ExtractZipFileToDir(setupPath, stageDir, failReason)) {
+                            verifiedOk = false;
+                        } else {
+                            const std::wstring stageExe = (std::filesystem::path(stageDir) / L"MacDock.exe").wstring();
+                            if (!std::filesystem::exists(stageExe) || !package_version::MatchesFile(stageExe, targetVer)) {
+                                std::error_code ec;
+                                std::filesystem::remove_all(stageDir, ec);
+                                verifiedOk = false;
+                                failReason = L"La versión extraída no coincide con el release";
+                            } else {
+                                const std::wstring curDir = executable.parent_path().wstring();
+                                const bool needElevation = !CanWriteToDirectory(curDir);
+                                const bool validRecipient = UpdateRequestsAllowed(notifyHwnd);
+                                bool submit = false;
+                                {
+                                    std::lock_guard<std::mutex> lk(state->mutex);
+                                    submit = validRecipient && !state->shuttingDown.load();
+                                    state->submitting = submit;
+                                }
+                                if (!submit) {
+                                    std::error_code ec;
+                                    std::filesystem::remove_all(stageDir, ec);
+                                    verifiedOk = false;
+                                    failReason = L"La aplicación se cerró; actualización automática cancelada";
+                                } else {
+                                    HANDLE hSwapper = nullptr;
+                                    launchedInstaller = LaunchSilentZipSwapper(
+                                        GetCurrentProcessId(), stageDir, curDir, needElevation, hSwapper, launchErr);
+                                    std::lock_guard<std::mutex> lk(state->mutex);
+                                    state->submitting = false;
+                                    if (launchedInstaller) {
+                                        state->installer = hSwapper;
+                                        state->submittedWithoutHandle = (hSwapper == nullptr);
+                                    }
+                                    if (!launchedInstaller) {
+                                        std::error_code ec;
+                                        std::filesystem::remove_all(stageDir, ec);
+                                        Log::Write(L"UpdateChecker LaunchSilentZipSwapper failed err=%lu", launchErr);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             } else if (!IsStrictSha256Hex(expectedSha256)) {
                 failReason = L"Falta la suma SHA-256 de 64 caracteres; ejecución automática cancelada";
             } else {
@@ -1640,7 +2260,9 @@ void UpdateChecker::DownloadAndUpgradeAsync(HWND notifyHwnd, UINT notifyMsg) {
                 state->status.statusText=L"No se pudo confirmar el proceso de instalación. Revisa la ventana del instalador.";
             } else if (launchedInstaller) {
                 state->status.downloadProgressPct=100;
-                state->status.statusText=L"Instalador iniciado. Cerrará esta versión tras verificar los archivos.";
+                state->status.statusText=downloadIsZip
+                    ? L"Actualización lista. Reiniciando MacDock..."
+                    : L"Instalador iniciado. Cerrará esta versión tras verificar los archivos.";
             } else if (verifiedOk) {
                 state->status.statusText=L"No se pudo iniciar el instalador (código "+std::to_wstring(launchErr)+
                     (fallbackSent?L"). Se mostró el archivo en el Explorador.":L").");
@@ -1652,7 +2274,7 @@ void UpdateChecker::DownloadAndUpgradeAsync(HWND notifyHwnd, UINT notifyMsg) {
         }
         state->busy.store(false);
         if (!state->shuttingDown.load())
-            NotifyUpdateWindow(notifyHwnd,notifyMsg,launchedInstaller?4:3,0);
+            NotifyUpdateWindow(notifyHwnd,notifyMsg,launchedInstaller?(downloadIsZip?5:4):3,0);
     }).detach();
     } catch (const std::system_error&) {
         {

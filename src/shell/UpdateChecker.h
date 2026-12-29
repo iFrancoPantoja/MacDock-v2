@@ -23,6 +23,9 @@ struct UpdateCheckStatus {
     std::wstring latestVersion = kMacDockVersionStr;
     std::wstring releaseUrl = personal_repo::IsConfigured() ? personal_repo::ReleasesPageUrl() : L"";
     std::wstring downloadUrl;
+    bool downloadIsZip = false;
+    std::wstring downloadAssetName;
+    std::wstring sha256SumsUrl;
     std::wstring releaseNotes;
     std::wstring statusText = std::wstring(L"Versión actual: v") + kMacDockVersionStr + L" (Edición personal)";
 };
@@ -36,6 +39,9 @@ struct ParsedReleaseManifest {
     std::wstring version;
     std::wstring htmlUrl;
     std::wstring downloadUrl;
+    bool downloadIsZip = false;
+    std::wstring downloadAssetName;
+    std::wstring sha256SumsUrl;
     uint64_t expectedSetupBytes = 0;
     std::wstring expectedSetupSha256;
     std::wstring quarkUrl;
@@ -79,6 +85,13 @@ public:
     // 校验已下载安装包完整性（存在性 + PE MZ 头 + 字节大小 + SHA-256）
     static bool VerifyDownloadedSetup(const std::wstring& filePath, uint64_t expectedBytes,
                                       const std::wstring& expectedSha256, std::wstring& outReason);
+
+    // Verify downloaded ZIP package integrity (exists + PK header + byte size + SHA-256)
+    static bool VerifyDownloadedZip(const std::wstring& filePath, uint64_t expectedBytes,
+                                    const std::wstring& expectedSha256, std::wstring& outReason);
+
+    // Parse a SHA256SUMS.txt file and return the uppercase 64-hex hash matching fileName
+    static std::wstring ParseSha256SumsText(const std::wstring& text, const std::wstring& fileName);
 
     // 读取当前版本的完整开发者日志（优先读取 changelogs/CHANGELOG-v3.4.0.md，内置完整兜底文本）
     static std::vector<std::wstring> LoadDeveloperChangelogLines();

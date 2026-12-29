@@ -1,5 +1,14 @@
 # Historial de cambios · MacDock v2
 
+## v4.3.6 (2026-12-28)
+
+### Actualizador automático silencioso en segundo plano
+- **Actualización directa desde `.zip` con un solo clic:** al pulsar *Descargar e instalar*, MacDock descarga `MacDock-vX.Y.Z-Windows-x64.zip` en segundo plano con progreso real sin abrir el navegador ni asistentes de instalación.
+- **Verificación de integridad antes de aplicar:** comprueba el tamaño y el hash **SHA-256** (desde el `digest` de GitHub Releases o `SHA256SUMS.txt` como respaldo), extrae los archivos en memoria con `miniz` con protección contra Zip-Slip y valida la versión PE de `MacDock.exe` antes de tocar la instalación actual.
+- **Reemplazo y reinicio automático sin ventanas extra:** cierra MacDock y Dynamic Island limpiamente guardando la configuración, actualiza `MacDock.exe`, `MacDockIsland.exe` y documentación, y relanza la nueva versión automáticamente (solo solicita permisos de administrador si está instalada en una carpeta protegida).
+
+---
+
 ## v4.3.5 (2026-12-28)
 
 ### Pantalla completa, traducciones, periféricos y rendimiento

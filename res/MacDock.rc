@@ -10,8 +10,8 @@ IDR_ONBOARDING_SLIDE_4 RCDATA "onboarding/slide_4.jpg"
 IDR_ONBOARDING_SLIDE_5 RCDATA "onboarding/slide_5.jpg"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 4,3,5,0
- PRODUCTVERSION 4,3,5,0
+ FILEVERSION 4,3,6,0
+ PRODUCTVERSION 4,3,6,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS VOS_NT_WINDOWS32
@@ -23,13 +23,13 @@ BEGIN
         BLOCK "080404b0"
         BEGIN
             VALUE "CompanyName", "Franco Pantoja (@iFrancoPantoja)"
-            VALUE "FileDescription", "MacDock v4.3.5 - Edición en español para Windows"
-            VALUE "FileVersion", "4.3.5.0"
+            VALUE "FileDescription", "MacDock v4.3.6 - Edición en español para Windows"
+            VALUE "FileVersion", "4.3.6.0"
             VALUE "InternalName", "MacDock"
             VALUE "LegalCopyright", "Copyright (C) 2026 Franco Pantoja"
             VALUE "OriginalFilename", "MacDock.exe"
             VALUE "ProductName", "MacDock"
-            VALUE "ProductVersion", "4.3.5.0"
+            VALUE "ProductVersion", "4.3.6.0"
         END
     END
     BLOCK "VarFileInfo"

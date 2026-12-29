@@ -11385,6 +11385,9 @@ LRESULT DockWindow::HandleRenderMessage(HWND hwnd, UINT msg, WPARAM wParam, LPAR
                 // Shell receipt only. The installer may already have sent
                 // WM_CLOSE, or its preflight may still fail. This notification
                 // refreshes status above and is not a save/close trigger.
+            } else if (wParam == 5) {
+                // Silent ZIP swapper is waiting for this process to save config and exit cleanly.
+                PostMessageW(hwnd, WM_CLOSE, 0, 0);
             }
             return 0;
         }
