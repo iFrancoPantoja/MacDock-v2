@@ -6306,6 +6306,11 @@ MenuBarWindow::Callbacks DockWindow::MakeMenuBarCallbacks() {
                 m_floatingTip.ShowPeripheralCard(info, m_monitor, m_theme, m_config.useAppleFont);
             }
         },
+        [this]() {
+            if (m_renderHwnd && IsWindow(m_renderHwnd) && !m_closingDisplays) {
+                SetTimer(m_renderHwnd, kTimerOcclusion, 15, nullptr);
+            }
+        },
     };
 }
 

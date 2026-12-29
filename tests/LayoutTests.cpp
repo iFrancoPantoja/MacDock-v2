@@ -5677,6 +5677,23 @@ void TestV407TwentyOneItemsAndProactiveAuditRegressions() {
             true, true, WS_OVERLAPPEDWINDOW | WS_MAXIMIZE, f11FullRc, RECT{-8, -8, 2568, 1448}, monRc, monRc));
         CHECK(!workarea_logic::IsMaximizedWindowActuallyFullscreen(
             true, false, WS_POPUP | WS_VISIBLE | WS_MAXIMIZE, f11FullRc, f11FullRc, monRc, monRc));
+
+        // UWP / video host class recognition (e.g. Netflix ApplicationFrameWindow / CoreWindow)
+        CHECK(workarea_logic::IsBrowserOrVideoHostClass(L"Chrome_WidgetWin_1"));
+        CHECK(workarea_logic::IsBrowserOrVideoHostClass(L"MozillaWindowClass"));
+        CHECK(workarea_logic::IsBrowserOrVideoHostClass(L"ApplicationFrameWindow"));
+        CHECK(workarea_logic::IsBrowserOrVideoHostClass(L"Windows.UI.Core.CoreWindow"));
+        CHECK(!workarea_logic::IsBrowserOrVideoHostClass(L"CabinetWClass"));
+        CHECK(!workarea_logic::IsBrowserOrVideoHostClass(L"Notepad"));
+        CHECK(!workarea_logic::IsBrowserOrVideoHostClass(nullptr));
+
+        // Fullscreen UWP app keeping WS_OVERLAPPEDWINDOW | WS_MAXIMIZE with exact raw monitor fit vs normal maximized overhang
+        CHECK(workarea_logic::IsMaximizedWindowActuallyFullscreen(
+            true, workarea_logic::IsBrowserOrVideoHostClass(L"ApplicationFrameWindow"),
+            WS_OVERLAPPEDWINDOW | WS_MAXIMIZE, f11FullRc, f11FullRc, monRc, monRc));
+        CHECK(!workarea_logic::IsMaximizedWindowActuallyFullscreen(
+            true, workarea_logic::IsBrowserOrVideoHostClass(L"ApplicationFrameWindow"),
+            WS_OVERLAPPEDWINDOW | WS_MAXIMIZE, f11FullRc, RECT{-8, -8, 2568, 1448}, monRc, monRc));
     }
 
     // 2) 【5】临时显示原生任务栏时，裁剪程序坞输入窗重叠矩形，彻底放行鼠标穿透给原生任务栏

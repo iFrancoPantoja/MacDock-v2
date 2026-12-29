@@ -69,6 +69,7 @@ public:
         std::function<bool()> isTrayDrawerOpen;
         std::function<void()> onQuit;
         std::function<void(const PeripheralBatteryInfo&)> onPeripheralAlert;
+        std::function<void()> onFullscreenAppNotify;
     };
 
     MenuBarWindow() = default;

@@ -1,5 +1,17 @@
 # Historial de cambios · MacDock v2
 
+## v4.3.5 (2026-12-28)
+
+### Pantalla completa, traducciones, periféricos y rendimiento
+- **Pantalla completa en YouTube y Netflix:** corrección del bug donde la barra superior permanecía visible cubriendo títulos y controles (detección por monitor en orden Z cuando el foco cambia a otro monitor o popup, soporte para apps UWP como Netflix `ApplicationFrameWindow` / `Windows.UI.Core.CoreWindow`, respuesta inmediata a `ABN_FULLSCREENAPP` y consistencia en Dynamic Island).
+- **Portapapeles ampliado:** límite de texto aumentado de 16K a 2M caracteres y mejoras en el historial.
+- **Traducción completa al español y festivos:** traducciones en app, instalador, notificaciones, Dock, atajos, clima, correo, barra superior (`Escritorio` y nombres desde `WindowTracker`) y mensajes de sistema; soporte de festivos por país.
+- **Periféricos y batería:** nueva tarjeta Liquid Glass estilo AirPods para batería y detección rápida de encendido/apagado de auriculares Corsair por dongle 2.4 GHz.
+- **Rendimiento, modo juego y actualizador:** optimizaciones en hooks, timers, EcoQoS y GDI; relanzamiento desacoplado tras actualizar mediante tarea programada o WMI; compilación de `MacDockIsland` con `-SkipTests` y mejoras en el workflow de Release.
+- **Documentación y licencia:** nuevas capturas en `README.md` y actualización de copyright en `LICENSE`.
+
+---
+
 ## v4.3.4 (2026-12-27)
 
 ### Seguridad, traducciones y pulido visual

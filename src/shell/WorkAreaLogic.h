@@ -143,12 +143,21 @@ inline bool IsImWithBuiltinScreenshotProcessName(const wchar_t* exeNameLower) {
            _wcsicmp(base, L"telegram.exe") == 0;
 }
 
+inline bool IsBrowserOrVideoHostClass(const wchar_t* cls) {
+    if (!cls || !cls[0]) return false;
+    return wcscmp(cls, L"Chrome_WidgetWin_1") == 0 ||
+           wcscmp(cls, L"MozillaWindowClass") == 0 ||
+           wcscmp(cls, L"ApplicationFrameWindow") == 0 ||
+           wcscmp(cls, L"Windows.UI.Core.CoreWindow") == 0;
+}
+
 // 精确区分「贴合工作区的普通最大化窗口」与「保留了 WS_MAXIMIZE 样式位但实际已进入 F11 / HTML5 视频全屏的真全屏窗口」：
 // Chromium (Edge / Chrome) 与 Firefox 在最大化态按 F11 或点击网页视频全屏时，会剥离 WS_CAPTION 并将窗口铺满物理屏 monRc，
 // 但故意保留 GWL_STYLE 中的 WS_MAXIMIZE 位（IsZoomed == TRUE），导致旧逻辑将其误判为普通桌面最大化而漏隐藏 Dock 与 Finder 栏。
 inline bool IsMaximizedWindowActuallyFullscreen(bool zoomed, bool isBrowserLikeClass, LONG_PTR style,
                                                 const RECT& visualRc, const RECT& rawWinRc,
                                                 const RECT& monRc, const RECT& workRc) {
+    (void)style;
     const bool coversMonitor = (visualRc.left <= monRc.left + 2 && visualRc.top <= monRc.top + 2 &&
                                 visualRc.right >= monRc.right - 2 && visualRc.bottom >= monRc.bottom - 2);
     if (!coversMonitor) return false;
@@ -164,14 +173,13 @@ inline bool IsMaximizedWindowActuallyFullscreen(bool zoomed, bool isBrowserLikeC
     }
 
     // 情形 B：当前屏幕无任何工作区预留（workRc == monRc）。
-    // 普通最大化浏览器保留 WS_CAPTION 且系统最大化会将 rawWinRc 向屏幕外扩缩放边框（通常 6~11px）；
-    // 进入 F11 / 网页视频全屏时则会剥离 WS_CAPTION 且 rawWinRc 零外扩精确贴齐 monRc。
+    // 普通最大化浏览器或 UWP 窗口系统最大化会将 rawWinRc 向屏幕外扩缩放边框（通常 6~16px）；
+    // 进入 F11 / 网页视频全屏或 UWP 全屏（如 Netflix）时 rawWinRc 零外扩精确贴齐 monRc。
     if (isBrowserLikeClass) {
-        const bool captionStripped = ((style & WS_CAPTION) != WS_CAPTION);
         const bool exactRawMonitorFit =
             (std::abs(rawWinRc.left - monRc.left) <= 2 && std::abs(rawWinRc.top - monRc.top) <= 2 &&
              std::abs(rawWinRc.right - monRc.right) <= 2 && std::abs(rawWinRc.bottom - monRc.bottom) <= 2);
-        if (captionStripped && exactRawMonitorFit) {
+        if (exactRawMonitorFit) {
             return true;
         }
     }

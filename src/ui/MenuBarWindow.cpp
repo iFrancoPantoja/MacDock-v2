@@ -3864,6 +3864,12 @@ LRESULT MenuBarWindow::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 }
                 return 0;
             }
+            if (msg == kTopAppBarCallbackMsg && wParam == ABN_FULLSCREENAPP) {
+                if (m_callbacks.onFullscreenAppNotify) {
+                    m_callbacks.onFullscreenAppNotify();
+                }
+                return 0;
+            }
             break;
     }
     return DefWindowProcW(hwnd, msg, wParam, lParam);

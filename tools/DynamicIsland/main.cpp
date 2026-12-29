@@ -3019,8 +3019,7 @@ private:
             RECT zrc{};
             MONITORINFO zmi{sizeof(zmi)};
             const LONG_PTR fgStyle = GetWindowLongPtrW(fg, GWL_STYLE);
-            const bool isBrowserCls =
-                (wcscmp(cls, L"Chrome_WidgetWin_1") == 0 || wcscmp(cls, L"MozillaWindowClass") == 0);
+            const bool isBrowserCls = workarea_logic::IsBrowserOrVideoHostClass(cls);
             if (GetWindowRect(fg, &zrc) && GetMonitorInfoW(islMon, &zmi)) {
                 RECT visualRc = zrc;
                 if (!SUCCEEDED(DwmGetWindowAttribute(fg, DWMWA_EXTENDED_FRAME_BOUNDS, &visualRc, sizeof(visualRc)))) {
