@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Build MacDock v2 (Release x64)
         shell: pwsh
@@ -53,10 +55,75 @@ jobs:
             "$hIsl  MacDockIsland.exe"
           ) | Set-Content -Path "dist\SHA256SUMS.txt" -Encoding ASCII
 
+      - name: Generate Release Notes
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $repo = "${{ github.repository }}"
+          $tags = @(git tag -l 'v*' --sort=-v:refname)
+          $prevTag = ""
+          $foundCurrent = $false
+          foreach ($t in $tags) {
+            if ($t -eq $tag) {
+              $foundCurrent = $true
+              continue
+            }
+            if ($foundCurrent) {
+              $prevTag = $t
+              break
+            }
+          }
+          if (-not $prevTag) {
+            foreach ($t in $tags) {
+              if ($t -ne $tag) {
+                $prevTag = $t
+                break
+              }
+            }
+          }
+
+          $lines = Get-Content -Path "CHANGELOG.md" -Encoding UTF8
+          $bodyLines = New-Object System.Collections.Generic.List[string]
+          $inSection = $false
+          foreach ($line in $lines) {
+            if (-not $inSection) {
+              if ($line -match "^##\s+$([regex]::Escape($tag))(\s|\(|$)") {
+                $inSection = $true
+              }
+              continue
+            }
+            if ($line -match '^---\s*$' -or $line -match '^##\s+') {
+              break
+            }
+            $bodyLines.Add($line)
+          }
+          $sectionBody = ($bodyLines -join "`n").Trim()
+
+          $out = New-Object System.Collections.Generic.List[string]
+          if ($prevTag) {
+            $out.Add("Full Changelog: [$prevTag...$tag](https://github.com/$repo/compare/$prevTag...$tag)")
+            $out.Add("")
+          }
+          $out.Add("## Novedades y mejoras en MacDock v2 ($tag)")
+          if ($sectionBody) {
+            $out.Add("")
+            $out.Add($sectionBody)
+          }
+          $out.Add("")
+          $out.Add("### Cómo instalar o actualizar")
+          $out.Add("1. Descarga **``MacDock-$tag-Windows-x64.zip``** abajo.")
+          $out.Add("2. Descomprime la carpeta donde prefieras y ejecuta **``MacDock.exe``**.")
+          $out.Add("3. Si usas Dynamic Island, mantén **``MacDockIsland.exe``** en la misma carpeta.")
+
+          $notesPath = "dist\RELEASE_NOTES.md"
+          New-Item -ItemType Directory -Force "dist" | Out-Null
+          Set-Content -Path $notesPath -Value ($out -join "`n") -Encoding UTF8
+
       - name: Upload Release Assets
         uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/MacDock-${{ github.ref_name }}-Windows-x64.zip
             dist/SHA256SUMS.txt
-          generate_release_notes: true
+          body_path: dist/RELEASE_NOTES.md
+          generate_release_notes: false
