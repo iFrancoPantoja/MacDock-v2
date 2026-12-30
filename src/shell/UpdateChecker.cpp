@@ -251,23 +251,15 @@ bool CanWriteToDirectory(const std::wstring& dir) {
     return true;
 }
 
-bool WriteUtf8BomFile(const std::wstring& path, const std::wstring& content) {
-    const std::string utf8 = Str::ToUtf8(content);
-    HANDLE h = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
-                           FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (h == INVALID_HANDLE_VALUE) return false;
-    const BYTE bom[3]{0xEF, 0xBB, 0xBF};
-    DWORD written = 0;
-    const bool okBom = WriteFile(h, bom, 3, &written, nullptr) && written == 3;
-    bool okBody = okBom;
-    if (okBody && !utf8.empty()) {
-        written = 0;
-        okBody = WriteFile(h, utf8.data(), static_cast<DWORD>(utf8.size()), &written, nullptr) &&
-                 written == utf8.size();
+std::wstring TrimTrailingBackslashes(std::wstring s) {
+    while (s.size() > 3 && (s.back() == L'\\' || s.back() == L'/')) {
+        s.pop_back();
     }
-    CloseHandle(h);
-    if (!okBody) DeleteFileW(path.c_str());
-    return okBody;
+    if (s.size() == 3 && s[1] == L':' && (s[2] == L'\\' || s[2] == L'/')) {
+        // Avoid trailing backslash before closing quote in CommandLineToArgvW.
+        s.pop_back();
+    }
+    return s;
 }
 
 bool LaunchSilentZipSwapper(DWORD parentPid, const std::wstring& stageDir, const std::wstring& targetDir,
@@ -279,99 +271,20 @@ bool LaunchSilentZipSwapper(DWORD parentPid, const std::wstring& stageDir, const
         outErr = ERROR_INVALID_PARAMETER;
         return false;
     }
-    std::vector<wchar_t> tmpBuf(32768);
-    const DWORD tmpLen = GetTempPathW(static_cast<DWORD>(tmpBuf.size()), tmpBuf.data());
-    if (!tmpLen || tmpLen >= tmpBuf.size()) {
-        outErr = ERROR_PATH_NOT_FOUND;
-        return false;
-    }
-    const std::wstring scriptPath =
-        std::wstring(tmpBuf.data(), tmpLen) + L"MacDock-Apply-" + std::to_wstring(parentPid) + L".ps1";
-    if (HasInvalidArgChars(scriptPath)) {
-        outErr = ERROR_INVALID_PARAMETER;
+    const std::wstring cleanStage = TrimTrailingBackslashes(stageDir);
+    const std::wstring cleanTarget = TrimTrailingBackslashes(targetDir);
+    const std::wstring helperExe = (std::filesystem::path(stageDir) / L"MacDock.exe").wstring();
+    if (HasInvalidArgChars(helperExe) || GetFileAttributesW(helperExe.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        outErr = ERROR_FILE_NOT_FOUND;
         return false;
     }
 
-    const std::wstring script =
-        L"param(\r\n"
-        L"    [int]$ParentPid,\r\n"
-        L"    [string]$StageDir,\r\n"
-        L"    [string]$TargetDir\r\n"
-        L")\r\n"
-        L"$ErrorActionPreference = 'SilentlyContinue'\r\n"
-        L"for ($i = 0; $i -lt 60; $i++) {\r\n"
-        L"    $p = Get-Process -Id $ParentPid -ErrorAction SilentlyContinue\r\n"
-        L"    if (-not $p) { break }\r\n"
-        L"    Start-Sleep -Milliseconds 250\r\n"
-        L"}\r\n"
-        L"$p = Get-Process -Id $ParentPid -ErrorAction SilentlyContinue\r\n"
-        L"if ($p) { Stop-Process -Id $ParentPid -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 400 }\r\n"
-        L"$normTarget = [IO.Path]::GetFullPath($TargetDir).TrimEnd('\\')\r\n"
-        L"Get-Process -Name 'MacDockIsland' -ErrorAction SilentlyContinue | ForEach-Object {\r\n"
-        L"    try {\r\n"
-        L"        $ep = $_.Path\r\n"
-        L"        if ($ep -and [IO.Path]::GetFullPath($ep).StartsWith($normTarget, [StringComparison]::OrdinalIgnoreCase)) {\r\n"
-        L"            Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue\r\n"
-        L"        }\r\n"
-        L"    } catch {}\r\n"
-        L"}\r\n"
-        L"Start-Sleep -Milliseconds 200\r\n"
-        L"$srcExe = Join-Path $StageDir 'MacDock.exe'\r\n"
-        L"$dstExe = Join-Path $TargetDir 'MacDock.exe'\r\n"
-        L"$copied = $false\r\n"
-        L"if (Test-Path -LiteralPath $srcExe) {\r\n"
-        L"    for ($i = 0; $i -lt 20; $i++) {\r\n"
-        L"        try {\r\n"
-        L"            Copy-Item -LiteralPath $srcExe -Destination $dstExe -Force -ErrorAction Stop\r\n"
-        L"            $copied = $true\r\n"
-        L"            break\r\n"
-        L"        } catch {\r\n"
-        L"            Start-Sleep -Milliseconds 250\r\n"
-        L"        }\r\n"
-        L"    }\r\n"
-        L"}\r\n"
-        L"$srcIsl = Join-Path $StageDir 'MacDockIsland.exe'\r\n"
-        L"if (Test-Path -LiteralPath $srcIsl) {\r\n"
-        L"    $dstIsl = Join-Path $TargetDir 'MacDockIsland.exe'\r\n"
-        L"    for ($i = 0; $i -lt 10; $i++) {\r\n"
-        L"        try { Copy-Item -LiteralPath $srcIsl -Destination $dstIsl -Force -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 200 }\r\n"
-        L"    }\r\n"
-        L"    $toolsIslDir = Join-Path $TargetDir 'tools\\DynamicIsland'\r\n"
-        L"    if (Test-Path -LiteralPath $toolsIslDir) {\r\n"
-        L"        $dstToolsIsl = Join-Path $toolsIslDir 'MacDockIsland.exe'\r\n"
-        L"        try { Copy-Item -LiteralPath $srcIsl -Destination $dstToolsIsl -Force -ErrorAction SilentlyContinue } catch {}\r\n"
-        L"    }\r\n"
-        L"}\r\n"
-        L"foreach ($doc in @('CHANGELOG.md','LICENSE','LEEME.txt')) {\r\n"
-        L"    $s = Join-Path $StageDir $doc\r\n"
-        L"    if (Test-Path -LiteralPath $s) {\r\n"
-        L"        Copy-Item -LiteralPath $s -Destination (Join-Path $TargetDir $doc) -Force -ErrorAction SilentlyContinue\r\n"
-        L"    }\r\n"
-        L"}\r\n"
-        L"if (Test-Path -LiteralPath $dstExe) {\r\n"
-        L"    Start-Process -FilePath $dstExe -WorkingDirectory $TargetDir\r\n"
-        L"}\r\n"
-        L"if ($StageDir -and (Test-Path -LiteralPath $StageDir)) {\r\n"
-        L"    Remove-Item -LiteralPath $StageDir -Recurse -Force -ErrorAction SilentlyContinue\r\n"
-        L"}\r\n"
-        L"if ($PSCommandPath) {\r\n"
-        L"    Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue\r\n"
-        L"}\r\n";
-
-    if (!WriteUtf8BomFile(scriptPath, script)) {
-        outErr = GetLastError();
-        return false;
-    }
-
-    const std::wstring psExe = Str::ExpandEnv(L"%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe");
     const std::wstring args =
-        L"-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File \"" + scriptPath +
-        L"\" -ParentPid " + std::to_wstring(parentPid) +
-        L" -StageDir \"" + stageDir +
-        L"\" -TargetDir \"" + targetDir + L"\"";
+        L"--apply-update " + std::to_wstring(parentPid) +
+        L" \"" + cleanStage + L"\" \"" + cleanTarget + L"\"";
 
     if (!needElevation) {
-        std::wstring cmdLine = L"\"" + psExe + L"\" " + args;
+        std::wstring cmdLine = L"\"" + helperExe + L"\" " + args;
         std::vector<wchar_t> mutableCmd(cmdLine.begin(), cmdLine.end());
         mutableCmd.push_back(L'\0');
         STARTUPINFOW si{};
@@ -379,10 +292,9 @@ bool LaunchSilentZipSwapper(DWORD parentPid, const std::wstring& stageDir, const
         si.dwFlags = STARTF_USESHOWWINDOW;
         si.wShowWindow = SW_HIDE;
         PROCESS_INFORMATION pi{};
-        if (!CreateProcessW(psExe.c_str(), mutableCmd.data(), nullptr, nullptr, FALSE,
-                            CREATE_NO_WINDOW | DETACHED_PROCESS, nullptr, tmpBuf.data(), &si, &pi)) {
+        if (!CreateProcessW(helperExe.c_str(), mutableCmd.data(), nullptr, nullptr, FALSE,
+                            DETACHED_PROCESS, nullptr, stageDir.c_str(), &si, &pi)) {
             outErr = GetLastError();
-            DeleteFileW(scriptPath.c_str());
             return false;
         }
         CloseHandle(pi.hThread);
@@ -394,13 +306,12 @@ bool LaunchSilentZipSwapper(DWORD parentPid, const std::wstring& stageDir, const
     sei.cbSize = sizeof(sei);
     sei.fMask = SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI | SEE_MASK_NOCLOSEPROCESS;
     sei.lpVerb = L"runas";
-    sei.lpFile = psExe.c_str();
+    sei.lpFile = helperExe.c_str();
     sei.lpParameters = args.c_str();
-    sei.lpDirectory = tmpBuf.data();
+    sei.lpDirectory = stageDir.c_str();
     sei.nShow = SW_HIDE;
     if (!ShellExecuteExW(&sei)) {
         outErr = GetLastError();
-        DeleteFileW(scriptPath.c_str());
         return false;
     }
     outProcess = sei.hProcess;
@@ -2286,4 +2197,161 @@ void UpdateChecker::DownloadAndUpgradeAsync(HWND notifyHwnd, UINT notifyMsg) {
         state->busy.store(false);
         if (!state->shuttingDown.load()) NotifyUpdateWindow(notifyHwnd,notifyMsg,3,0);
     }
+}
+
+bool UpdateChecker::TryHandleApplyUpdateCommandLine(const wchar_t* cmdLine, int& outExitCode) {
+    outExitCode = 1;
+    if (!cmdLine || wcsstr(cmdLine, L"--apply-update") == nullptr) {
+        return false;
+    }
+
+    int argc = 0;
+    LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (!argv) {
+        return true;
+    }
+    struct ArgvGuard {
+        LPWSTR* p = nullptr;
+        ~ArgvGuard() {
+            if (p) LocalFree(p);
+        }
+    } argvGuard{argv};
+
+    int idx = -1;
+    for (int i = 1; i < argc; ++i) {
+        if (wcscmp(argv[i], L"--apply-update") == 0) {
+            idx = i;
+            break;
+        }
+    }
+    if (idx < 0 || idx + 3 >= argc) {
+        return true;
+    }
+
+    wchar_t* endPtr = nullptr;
+    const unsigned long parentPidRaw = wcstoul(argv[idx + 1], &endPtr, 10);
+    if (parentPidRaw == 0 || !endPtr || *endPtr != L'\0') {
+        return true;
+    }
+    const DWORD parentPid = static_cast<DWORD>(parentPidRaw);
+    const std::wstring stageDir = argv[idx + 2];
+    const std::wstring targetDir = argv[idx + 3];
+    if (stageDir.empty() || targetDir.empty() ||
+        HasInvalidArgChars(stageDir) || HasInvalidArgChars(targetDir)) {
+        return true;
+    }
+
+    // 1. Wait for parent MacDock process to exit cleanly (or terminate on timeout).
+    if (HANDLE hParent = OpenProcess(SYNCHRONIZE | PROCESS_TERMINATE, FALSE, parentPid)) {
+        const DWORD waitRc = WaitForSingleObject(hParent, 15000);
+        if (waitRc == WAIT_TIMEOUT) {
+            TerminateProcess(hParent, 0);
+            WaitForSingleObject(hParent, 2000);
+        }
+        CloseHandle(hParent);
+    }
+
+    // 2. Terminate any MacDockIsland.exe running from inside targetDir.
+    std::error_code ec;
+    std::wstring normTarget = std::filesystem::path(targetDir).lexically_normal().wstring();
+    while (!normTarget.empty() && (normTarget.back() == L'\\' || normTarget.back() == L'/')) {
+        normTarget.pop_back();
+    }
+    const std::wstring normTargetPrefix = normTarget + L"\\";
+
+    HANDLE hSnap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (hSnap != INVALID_HANDLE_VALUE) {
+        PROCESSENTRY32W pe{};
+        pe.dwSize = sizeof(pe);
+        if (Process32FirstW(hSnap, &pe)) {
+            do {
+                if (_wcsicmp(pe.szExeFile, L"MacDockIsland.exe") != 0) continue;
+                HANDLE hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE, FALSE, pe.th32ProcessID);
+                if (!hProc) continue;
+                wchar_t procPath[MAX_PATH * 2]{};
+                DWORD procPathLen = ARRAYSIZE(procPath);
+                if (QueryFullProcessImageNameW(hProc, 0, procPath, &procPathLen) && procPathLen > 0) {
+                    const std::wstring full = std::filesystem::path(std::wstring(procPath, procPathLen)).lexically_normal().wstring();
+                    if (full.size() > normTargetPrefix.size() &&
+                        _wcsnicmp(full.c_str(), normTargetPrefix.c_str(), normTargetPrefix.size()) == 0) {
+                        TerminateProcess(hProc, 0);
+                    }
+                }
+                CloseHandle(hProc);
+            } while (Process32NextW(hSnap, &pe));
+        }
+        CloseHandle(hSnap);
+    }
+    Sleep(200);
+
+    const std::filesystem::path stagePath(stageDir);
+    const std::filesystem::path targetPath(targetDir);
+
+    // 3. Copy MacDock.exe with retry.
+    const std::wstring srcExe = (stagePath / L"MacDock.exe").wstring();
+    const std::wstring dstExe = (targetPath / L"MacDock.exe").wstring();
+    if (GetFileAttributesW(srcExe.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        for (int i = 0; i < 20; ++i) {
+            if (CopyFileW(srcExe.c_str(), dstExe.c_str(), FALSE)) break;
+            Sleep(250);
+        }
+    }
+
+    // 4. Copy MacDockIsland.exe if present.
+    const std::wstring srcIsl = (stagePath / L"MacDockIsland.exe").wstring();
+    if (GetFileAttributesW(srcIsl.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        const std::wstring dstIsl = (targetPath / L"MacDockIsland.exe").wstring();
+        for (int i = 0; i < 10; ++i) {
+            if (CopyFileW(srcIsl.c_str(), dstIsl.c_str(), FALSE)) break;
+            Sleep(200);
+        }
+        const std::filesystem::path toolsIslDir = targetPath / L"tools" / L"DynamicIsland";
+        if (std::filesystem::is_directory(toolsIslDir, ec)) {
+            const std::wstring dstToolsIsl = (toolsIslDir / L"MacDockIsland.exe").wstring();
+            CopyFileW(srcIsl.c_str(), dstToolsIsl.c_str(), FALSE);
+        }
+    }
+
+    // 5. Copy companion docs if present.
+    for (const wchar_t* doc : {L"CHANGELOG.md", L"LICENSE", L"LEEME.txt"}) {
+        const std::wstring s = (stagePath / doc).wstring();
+        if (GetFileAttributesW(s.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            const std::wstring d = (targetPath / doc).wstring();
+            CopyFileW(s.c_str(), d.c_str(), FALSE);
+        }
+    }
+
+    // 6. Relaunch the updated MacDock.exe from targetDir.
+    if (GetFileAttributesW(dstExe.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        std::wstring cmdLineLaunch = L"\"" + dstExe + L"\"";
+        std::vector<wchar_t> mutableCmd(cmdLineLaunch.begin(), cmdLineLaunch.end());
+        mutableCmd.push_back(L'\0');
+        STARTUPINFOW si{};
+        si.cb = sizeof(si);
+        PROCESS_INFORMATION pi{};
+        if (CreateProcessW(dstExe.c_str(), mutableCmd.data(), nullptr, nullptr, FALSE,
+                           0, nullptr, targetDir.c_str(), &si, &pi)) {
+            CloseHandle(pi.hThread);
+            CloseHandle(pi.hProcess);
+        }
+    }
+
+    // 7. Best-effort cleanup of non-locked staged files.
+    ec.clear();
+    if (std::filesystem::is_directory(stagePath, ec)) {
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(
+                 stagePath, std::filesystem::directory_options::skip_permission_denied, ec)) {
+            if (ec) {
+                ec.clear();
+                continue;
+            }
+            std::error_code delEc;
+            if (entry.is_regular_file(delEc)) {
+                std::filesystem::remove(entry.path(), delEc);
+            }
+        }
+    }
+
+    outExitCode = 0;
+    return true;
 }

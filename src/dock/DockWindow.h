@@ -209,6 +209,7 @@ private:
     void WakeDockAtEdge(const POINT* queuedOrigin);
     void SetEdgePolling(bool enabled);
     void RefreshEdgePolling();
+    void SyncSnapHoverTimer();
     void SyncPerformanceProfile(bool fullOrGame, bool gameMode);
     struct HotkeyTransitionScope {
         DockWindow& dock;

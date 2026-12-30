@@ -5,6 +5,7 @@
 #include <unordered_map>
 
 #include "core/MathUtil.h"
+#include "core/ThreadPool.h"
 #include "dock/StackPopupWindow.h"
 #include "render/CompositionHost.h"
 #include "render/GraphicsDevice.h"
@@ -83,7 +84,7 @@ void StackPopupWindow::StartAsyncFolderLoad(const std::wstring& folderPath, int 
 
     // P0-9：改用 FindFirstFileExW(FIND_FIRST_EX_LARGE_FETCH) 全目录小顶堆取最新 16 项，彻底消除 64 文件截断、
     // directory_iterator 异常崩溃与 UI 线程同步提取 16 个 Shell 图标导致的 0.5-5s 卡死！
-    std::thread([state, targetHwnd, gen, folderPath, iconPx]() {
+    macdock::threadpool::Submit([state, targetHwnd, gen, folderPath, iconPx]() {
         const HRESULT coHr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
         std::vector<FileItem> loaded;
         try {
@@ -156,7 +157,7 @@ void StackPopupWindow::StartAsyncFolderLoad(const std::wstring& folderPath, int 
                 PostMessageW(targetHwnd, kMsgStackEntriesLoaded, static_cast<WPARAM>(gen), 0);
             }
         }
-    }).detach();
+    });
 }
 
 void StackPopupWindow::LayoutAndResizeForEntries(bool showAndActivate) {

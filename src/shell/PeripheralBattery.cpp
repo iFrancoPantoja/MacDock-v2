@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "core/ThreadPool.h"
 #include "shell/PeripheralBattery.h"
 
 #if defined(MACDOCK_INTERNAL_VERIFY) || defined(MACDOCK_TEST_SOURCE_ROOT)
@@ -515,7 +516,7 @@ void PeripheralBatteryMonitor::RequestRefreshAsync(bool force, std::function<voi
         if (!force && g_lastPollMs != 0 && (now - g_lastPollMs) < 2500ULL) return;
     }
     if (g_polling.exchange(true)) return;
-    std::thread([force, onChanged = std::move(onChanged), onAlert = std::move(onAlert)]() {
+    macdock::threadpool::Submit([force, onChanged = std::move(onChanged), onAlert = std::move(onAlert)]() {
         try {
             bool headsetDefinitelyOffline = false;
             auto found = QueryAll(headsetDefinitelyOffline);
@@ -536,7 +537,7 @@ void PeripheralBatteryMonitor::RequestRefreshAsync(bool force, std::function<voi
         } catch (...) {
         }
         g_polling.store(false);
-    }).detach();
+    });
 }
 
 #endif

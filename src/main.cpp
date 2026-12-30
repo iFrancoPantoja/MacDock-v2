@@ -5,10 +5,12 @@
 #include "app/Config.h"
 #include "core/Log.h"
 #include "core/StringUtil.h"
+#include "shell/AutoStart.h"
 #include "shell/FullscreenDetector.h"
 #include "shell/SessionShutdown.h"
 #include "shell/SystemControl.h"
 #include "shell/TaskbarController.h"
+#include "shell/UpdateChecker.h"
 #include "shell/WatchdogGuard.h"
 #include "core/LogSession.h"
 #ifndef MACDOCK_INTERNAL_VERIFY
@@ -186,6 +188,13 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmdLine, int) {
     // A misplaced test command must fail closed, even without the verify switch.
     if (GetEnvironmentVariableW(L"MACDOCK_ISOLATED_FIXTURE", nullptr, 0)) {
         return ERROR_INVALID_PARAMETER;
+    }
+    int helperExitCode = 0;
+    if (AutoStart::TryHandleHelperCommandLine(cmdLine, helperExitCode)) {
+        return helperExitCode;
+    }
+    if (UpdateChecker::TryHandleApplyUpdateCommandLine(cmdLine, helperExitCode)) {
+        return helperExitCode;
     }
     const WatchdogCommandArgs wdArgs = WatchdogGuard::ParseCommandLine(cmdLine);
     session_shutdown::Configure(wdArgs.isWatchdogMode ? session_shutdown::kWatchdog : session_shutdown::kHost);

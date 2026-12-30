@@ -317,38 +317,43 @@ bool UpsertScheduledTask(const std::wstring& rawExePath, bool highestRunLevel) {
     return SUCCEEDED(hr);
 }
 
-bool DeleteScheduledTask() {
+HRESULT DeleteScheduledTaskDirect() {
     winrt::com_ptr<ITaskService> svc;
     if (FAILED(CoCreateInstance(CLSID_TaskScheduler, nullptr, CLSCTX_INPROC_SERVER,
                                 IID_PPV_ARGS(svc.put()))) ||
         !svc) {
-        return false;
+        return E_FAIL;
     }
     VARIANT empty{};
     VariantInit(&empty);
-    if (FAILED(svc->Connect(empty, empty, empty, empty))) return false;
+    HRESULT hr = svc->Connect(empty, empty, empty, empty);
+    if (FAILED(hr)) return hr;
 
     winrt::com_ptr<ITaskFolder> root;
     BstrGuard rootPath(L"\\");
-    if (FAILED(svc->GetFolder(rootPath.p, root.put())) || !root) return false;
+    hr = svc->GetFolder(rootPath.p, root.put());
+    if (FAILED(hr) || !root) return FAILED(hr) ? hr : E_FAIL;
 
     BstrGuard name(kTaskName);
-    const HRESULT hr = root->DeleteTask(name.p, 0);
+    return root->DeleteTask(name.p, 0);
+}
+
+bool DeleteScheduledTask() {
+    const HRESULT hr = DeleteScheduledTaskDirect();
     if (SUCCEEDED(hr) || hr == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)) {
         return true;
     }
 
-    // 普通权限进程关闭安装器创建的高权限计划任务时可能返回 E_ACCESSDENIED，触发一次性 UAC 删除兜底
+    // 普通权限进程关闭安装器创建的高权限计划任务时可能返回 E_ACCESSDENIED，通过自身提权调用 COM 删除兜底
     if (hr == E_ACCESSDENIED) {
-        wchar_t sysDir[MAX_PATH]{};
-        GetSystemDirectoryW(sysDir, ARRAYSIZE(sysDir));
-        const std::wstring schtasksExe = std::wstring(sysDir) + L"\\schtasks.exe";
+        const std::wstring exePath = CurrentExePath();
+        if (exePath.empty()) return false;
         SHELLEXECUTEINFOW sei{};
         sei.cbSize = sizeof(sei);
         sei.fMask = SEE_MASK_NOCLOSEPROCESS;
         sei.lpVerb = L"runas";
-        sei.lpFile = schtasksExe.c_str();
-        sei.lpParameters = L"/Delete /TN \"\\MacDockAutoStart\" /F";
+        sei.lpFile = exePath.c_str();
+        sei.lpParameters = L"--autostart-task-delete";
         sei.nShow = SW_HIDE;
         if (ShellExecuteExW(&sei) && sei.hProcess) {
             WaitForSingleObject(sei.hProcess, 8000);
@@ -499,7 +504,6 @@ bool AutoStart::SetElevatedEnabled(bool enable) {
     for (wchar_t ch : exePath) {
         if (ch == L'"' || ch < 0x20 || ch == 0x7F) return false;
     }
-    const std::wstring schtasksExe = Str::ExpandEnv(L"%SystemRoot%\\System32\\schtasks.exe");
 
     if (enable) {
         if (UpsertScheduledTask(exePath, true)) {
@@ -509,15 +513,12 @@ bool AutoStart::SetElevatedEnabled(bool enable) {
             return AutoStart::IsElevatedEnabled(true);
         }
         // Si el proceso actual corre con privilegios normales, crear la tarea elevada vía UAC una sola vez.
-        const std::wstring params =
-            L"/Create /TN \"\\MacDockAutoStart\" /SC ONLOGON /RL HIGHEST /DELAY 0000:03 /F /TR \"\\\"" +
-            exePath + L"\\\"\"";
         SHELLEXECUTEINFOW sei{};
         sei.cbSize = sizeof(sei);
         sei.fMask = SEE_MASK_NOCLOSEPROCESS;
         sei.lpVerb = L"runas";
-        sei.lpFile = schtasksExe.c_str();
-        sei.lpParameters = params.c_str();
+        sei.lpFile = exePath.c_str();
+        sei.lpParameters = L"--autostart-task-enable";
         sei.nShow = SW_HIDE;
         if (ShellExecuteExW(&sei) && sei.hProcess) {
             WaitForSingleObject(sei.hProcess, 15000);
@@ -537,4 +538,25 @@ bool AutoStart::SetElevatedEnabled(bool enable) {
     }
     AutoStart::IsEnabled(true);
     return !AutoStart::IsElevatedEnabled(true);
+}
+
+bool AutoStart::TryHandleHelperCommandLine(const wchar_t* cmdLine, int& outExitCode) {
+    outExitCode = 1;
+    if (!cmdLine) return false;
+    const bool isEnable = wcsstr(cmdLine, L"--autostart-task-enable") != nullptr;
+    const bool isDelete = wcsstr(cmdLine, L"--autostart-task-delete") != nullptr;
+    if (!isEnable && !isDelete) return false;
+
+    const HRESULT coHr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    if (isEnable) {
+        const bool ok = UpsertScheduledTask(CurrentExePath(), true);
+        outExitCode = ok ? 0 : 1;
+    } else {
+        const HRESULT hr = DeleteScheduledTaskDirect();
+        outExitCode = (SUCCEEDED(hr) || hr == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND)) ? 0 : 1;
+    }
+    if (SUCCEEDED(coHr)) {
+        CoUninitialize();
+    }
+    return true;
 }

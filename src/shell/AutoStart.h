@@ -14,4 +14,7 @@ bool IsElevatedEnabled(bool forceRefresh = false);
 // Activa o desactiva el inicio automático como Administrador (TASK_RUNLEVEL_HIGHEST).
 bool SetElevatedEnabled(bool enable);
 
+// Handles internal elevated helper switches (--autostart-task-enable / --autostart-task-delete).
+bool TryHandleHelperCommandLine(const wchar_t* cmdLine, int& outExitCode);
+
 }  // namespace AutoStart

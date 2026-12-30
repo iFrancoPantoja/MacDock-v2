@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <vector>
 
-inline constexpr wchar_t kMacDockVersionStr[] = L"4.3.6";
+inline constexpr wchar_t kMacDockVersionStr[] = L"4.3.7";
 
 struct DockItemConfig {
     std::wstring name;

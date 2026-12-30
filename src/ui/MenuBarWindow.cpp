@@ -11,6 +11,7 @@
 #include "core/MathUtil.h"
 #include "core/PerfState.h"
 #include "core/StringUtil.h"
+#include "core/ThreadPool.h"
 #include "render/CompositionHost.h"
 #include "render/FontManager.h"
 #include "render/GraphicsDevice.h"
@@ -301,7 +302,7 @@ void MenuBarWindow::Initialize(HINSTANCE hInst, CompositionHost& host, GraphicsD
 
     m_hwnd = CreateWindowExW(
         WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
-        kMenuBarClass, L"MacDockMenuBar", WS_POPUP, 0, 0, 1280, 28, nullptr, nullptr, hInst, this);
+        kMenuBarClass, L"", WS_POPUP, 0, 0, 1280, 28, nullptr, nullptr, hInst, this);
     if (!m_hwnd) return;
     m_asyncNetwork = {};
     m_asyncDrives = {};
@@ -867,10 +868,9 @@ void MenuBarWindow::RefreshAdaptiveColor(bool forceRedraw) {
     auto busy = m_asyncColorBusy;
     auto genAtom = m_asyncColorGen;
 
-    std::thread([targetHwnd, mu, pending, busy, genAtom, gen, forceRedraw, pureTransRequested, barStyle, barOpacity,
+    macdock::threadpool::Submit([targetHwnd, mu, pending, busy, genAtom, gen, forceRedraw, pureTransRequested, barStyle, barOpacity,
                  customBlur, themeDark, isVertical, foundMaxApp, maxWinSampleY, edgeSampleX, edgeSampleY, monLeftPx,
                  monTopPx, widthPx, heightPx]() {
-        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
         AdaptiveSampleResult res{};
         res.gen = gen;
         res.forceRedraw = forceRedraw;
@@ -939,7 +939,7 @@ void MenuBarWindow::RefreshAdaptiveColor(bool forceRedraw) {
         if (targetHwnd && IsWindow(targetHwnd)) {
             PostMessageW(targetHwnd, kAdaptiveColorReadyMsg, 0, 0);
         }
-    }).detach();
+    }, true);
 }
 
 void MenuBarWindow::SetFullscreenHidden(bool hidden) {
@@ -2661,7 +2661,7 @@ void MenuBarWindow::RefreshExternalDrivesAsync() {
 }
 
 void MenuBarWindow::EjectExternalDriveAsync(wchar_t driveLetter, const std::wstring& label) {
-    std::thread([targetHwnd = m_hwnd, queue = m_asyncDrives, driveLetter, label]() {
+    macdock::threadpool::Submit([targetHwnd = m_hwnd, queue = m_asyncDrives, driveLetter, label]() {
         std::wstring err;
         const bool ok = SystemAudio::EjectExternalDrive(driveLetter, &err);
         RequestDriveSnapshot(queue, targetHwnd);
@@ -2671,7 +2671,7 @@ void MenuBarWindow::EjectExternalDriveAsync(wchar_t driveLetter, const std::wstr
             MessageBoxW(nullptr, msg.c_str(), L"MacDock · Expulsar dispositivo",
                         MB_OK | MB_ICONWARNING | MB_TOPMOST);
         }
-    }).detach();
+    });
 }
 
 void MenuBarWindow::ShowExternalDriveMenu(int screenX, int screenY, bool includeManage) {
@@ -2719,13 +2719,13 @@ void MenuBarWindow::ShowExternalDriveMenu(int screenX, int screenY, bool include
             // 按物理磁盘号去重后串行弹出全部，完成后刷新外接盘图标状态（通过 UI 线程 RefreshExternalDrivesAsync）
             HWND selfHwnd = m_hwnd;
             auto alive = m_trayLifetime;
-            std::thread([selfHwnd, alive]() {
+            macdock::threadpool::Submit([selfHwnd, alive]() {
                 std::wstring err;
                 SystemAudio::EjectAllExternalDrives(&err);
                 if (alive->load() && selfHwnd && IsWindow(selfHwnd)) {
                     PostMessageW(selfHwnd, kExternalDrivesReadyMsg, 1, 0);
                 }
-            }).detach();
+            });
         } else if (id == 301) {
             RefreshExternalDrivesAsync();
         } else if (id == 302) {
@@ -2971,7 +2971,7 @@ void MenuBarWindow::RefreshTrayAsync(bool forceRefresh) {
     if (!busy->compare_exchange_strong(expected, true)) return;
     try {
         const auto notify = TrayBridge::RefreshSignal(m_hwnd, kBgAppsReadyMsg, 0, m_trayLifetime);
-        std::thread([mtx = m_asyncBgMutex, dest = m_asyncBgPending, busy, notify, forceRefresh] {
+        macdock::threadpool::Submit([mtx = m_asyncBgMutex, dest = m_asyncBgPending, busy, notify, forceRefresh] {
             const HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
             bool updated = false;
             try {
@@ -2985,7 +2985,7 @@ void MenuBarWindow::RefreshTrayAsync(bool forceRefresh) {
             if (SUCCEEDED(hr)) CoUninitialize();
             busy->store(false);
             if (updated) notify();
-        }).detach();
+        });
     } catch (...) {
         busy->store(false);
         LOG(L"Tray bar refresh could not start");

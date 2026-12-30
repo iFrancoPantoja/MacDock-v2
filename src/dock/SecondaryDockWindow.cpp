@@ -180,15 +180,16 @@ void SecondaryDockWindow::Initialize(HINSTANCE hInst, CompositionHost& comp, Gra
     m_renderHwnd = CreateWindowExW(
         WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST |
             WS_EX_NOACTIVATE,
-        kSecRenderClass, L"MacDockSecondaryRender", WS_POPUP, 0, 0, 400, 160, nullptr, nullptr, hInst, this);
+        kSecRenderClass, L"", WS_POPUP, 0, 0, 400, 160, nullptr, nullptr, hInst, this);
     if (!m_renderHwnd) return;
     EnableSecondaryHostBackdrop(m_renderHwnd);
 
     m_inputHwnd = CreateWindowExW(
         WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
-        kSecInputClass, L"MacDockSecondaryInput", WS_POPUP, 0, 0, 200, 48, nullptr, nullptr, hInst, this);
+        kSecInputClass, L"", WS_POPUP, 0, 0, 200, 48, nullptr, nullptr, hInst, this);
     if (m_inputHwnd) {
         SetLayeredWindowAttributes(m_inputHwnd, 0, 1, LWA_ALPHA);
+        SetWindowDisplayAffinity(m_inputHwnd, 0x00000011 /*WDA_EXCLUDEFROMCAPTURE*/);
         // 放行 UIPI 跨权限拖放消息并允许从桌面/文件夹/磁盘直接拖入文件到副屏 Dock！
         ChangeWindowMessageFilterEx(m_inputHwnd, WM_DROPFILES, MSGFLT_ALLOW, nullptr);
         ChangeWindowMessageFilterEx(m_inputHwnd, WM_COPYDATA, MSGFLT_ALLOW, nullptr);

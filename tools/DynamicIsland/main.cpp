@@ -21,6 +21,7 @@
 
 #include <windows.h>
 #include "core/FixtureBoundary.h"
+#include "core/ThreadPool.h"
 #include <windowsx.h>
 #include <shellapi.h>
 #include <shlobj.h>
@@ -973,7 +974,7 @@ void ActivateMessagingAppSafely(HWND owner, const std::wstring& appKey, HWND pre
     // 3) 枚举窗口标题一律改用内核直读 InternalGetWindowText，绝不向挂起/最小化 QQ 跨进程同步发 WM_GETTEXT 导致卡死！
     const std::wstring keyCopy = appKey;
     const std::wstring exeCopy = exePathFallback;
-    std::thread([owner, keyCopy, preferredHwnd, exeCopy]() {
+    macdock::threadpool::Submit([owner, keyCopy, preferredHwnd, exeCopy]() {
         AllowSetForegroundWindow(ASFW_ANY);
         const bool isElectronQqFamily = (keyCopy == L"qq" || keyCopy == L"tim");
 
@@ -1254,7 +1255,7 @@ void ActivateMessagingAppSafely(HWND owner, const std::wstring& appKey, HWND pre
                 SetForegroundWindow(finalScan.bestHidden);
             }
         }
-    }).detach();
+    });
 }
 
 void ActivateWeChatWindowSafely(HWND owner, HWND preferredHwnd, const std::wstring& exePathFallback) {
@@ -1396,7 +1397,7 @@ void ActivateWeChatWindowSafely(HWND owner, HWND preferredHwnd, const std::wstri
     if (!ctx.trayTargets.empty()) {
         const auto targets = ctx.trayTargets;
         const auto alivePids = ctx.pids;
-        std::thread([targets, alivePids, grantAndFocusWin]() {
+        macdock::threadpool::Submit([targets, alivePids, grantAndFocusWin]() {
             AllowSetForegroundWindow(ASFW_ANY);
             POINT pt{};
             GetCursorPos(&pt);
@@ -1458,7 +1459,7 @@ void ActivateWeChatWindowSafely(HWND owner, HWND preferredHwnd, const std::wstri
                 Sleep(60);
                 grantAndFocusWin(hf.found);
             }
-        }).detach();
+        });
         return;
     }
 
@@ -3816,7 +3817,7 @@ private:
             // A detached request owns only the bridge. Failed dispatch and
             // exceptions must release the ticket, not poison future retries.
             try {
-                std::thread([bridge,trackKey,fetchRevision,fetchTitle,fetchArtist,fetchSource,fetchDuration]() {
+                macdock::threadpool::Submit([bridge,trackKey,fetchRevision,fetchTitle,fetchArtist,fetchSource,fetchDuration]() {
                     struct Ticket {
                         SharedLyricBridge& state;
                         ~Ticket() { state.fetchingLyrics.store(false); }
@@ -3853,7 +3854,7 @@ private:
                     } catch (...) {
                         // No result committed: the next eligible poll may retry.
                     }
-                }).detach();
+                });
             } catch (...) {
                 bridge->fetchingLyrics.store(false);
             }
@@ -5705,7 +5706,7 @@ private:
         auto stop=m_mediaStop;
         if (stop->IsSet()) return;
         try {
-            std::thread([target100ns,stop] {
+            macdock::threadpool::Submit([target100ns,stop] {
                 if (stop->IsSet()) return;
                 ScopedWinRtApartment apt(winrt::apartment_type::multi_threaded);
                 try {
@@ -5719,7 +5720,7 @@ private:
                 } catch (...) {
                     // The next observed player position supersedes this local preview.
                 }
-            }).detach();
+            });
         } catch (const std::system_error&) {
             m_forceMediaPoll.store(true,std::memory_order_release);
         }
@@ -5734,7 +5735,7 @@ private:
         auto stop=m_mediaStop;
         if (stop->IsSet()) return;
         try {
-            std::thread([cmdId,stop] {
+            macdock::threadpool::Submit([cmdId,stop] {
                 if (stop->IsSet()) return;
                 ScopedWinRtApartment apt(winrt::apartment_type::multi_threaded);
                 bool submitted=false,handled=false;
@@ -5760,7 +5761,7 @@ private:
                 if (!handled && !stop->IsSet())
                     SendMediaKey(cmdId==101 ? VK_MEDIA_PREV_TRACK :
                                  (cmdId==102 ? VK_MEDIA_PLAY_PAUSE : VK_MEDIA_NEXT_TRACK));
-            }).detach();
+            });
         } catch (const std::system_error&) {
             m_forceMediaPoll.store(true,std::memory_order_release);
         }
@@ -6394,7 +6395,11 @@ private:
 
             case WM_TIMER:
                 if (wParam == kTimerLowFreqPoll) {
-                    LoadConfigFromDisk(false);
+                    const uint64_t nowMs = GetTickCount64();
+                    if (nowMs - m_lastConfigPollTickMs >= 1500ULL) {
+                        m_lastConfigPollTickMs = nowMs;
+                        LoadConfigFromDisk(false);
+                    }
                     CheckFullscreenGameOrVideo();
                     EnsureTopmostAboveFinder();
                 }
@@ -6478,7 +6483,7 @@ private:
                 const bool ownsCtrlAltL = m_macdockOwnsCtrlAltL.load(std::memory_order_acquire);
                 auto bridge = m_lyricBridge;
                 if (!bridge) break;
-                std::thread([bridge, curTitle, curArtist, curSource, prevLiked, ownsCtrlAltL]() {
+                macdock::threadpool::Submit([bridge, curTitle, curArtist, curSource, prevLiked, ownsCtrlAltL]() {
                     ScopedWinRtApartment winrtApt(winrt::apartment_type::multi_threaded);
                     const auto res =
                         music_favorite::TriggerMusicFavoriteToggle(curSource, prevLiked, ownsCtrlAltL);
@@ -6511,7 +6516,7 @@ private:
                     if (HWND hw = bridge->hwnd.load(); hw && !bridge->stop.load(std::memory_order_acquire)) {
                         PostMessageW(hw, kMsgLyricUpdated, 0, 0);
                     }
-                }).detach();
+                });
                 break;
             }
             case 501: {
@@ -6733,6 +6738,7 @@ private:
     std::atomic<bool> m_fullscreenHidden{false};
     std::atomic<bool> m_pendingCollapseForAlert{false};
     uint64_t m_lastConfigWriteTime = 0;
+    uint64_t m_lastConfigPollTickMs = 0;
 
     Spring1D m_widthSpr;
     Spring1D m_heightSpr;

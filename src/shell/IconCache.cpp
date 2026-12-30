@@ -2,6 +2,7 @@
 
 #include "core/Log.h"
 #include "core/StringUtil.h"
+#include "core/ThreadPool.h"
 #include "shell/IconCache.h"
 
 namespace {
@@ -109,7 +110,7 @@ void IconCache::Init(const std::wstring& cacheDir) {
         SHCreateDirectoryExW(nullptr, g_cacheDir.c_str(), nullptr);
         // 异步执行轻量级 LRU 缓存上限回收（800 文件 / 120 MB 上限，不阻塞主线程启动 — BUG-10）
         const std::wstring dirCopy = g_cacheDir;
-        std::thread([dirCopy]() { PruneIconCacheIfNeeded(dirCopy); }).detach();
+        macdock::threadpool::Submit([dirCopy]() { PruneIconCacheIfNeeded(dirCopy); }, true);
     }
 }
 

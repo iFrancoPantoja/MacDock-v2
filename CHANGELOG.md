@@ -1,5 +1,14 @@
 # Historial de cambios · MacDock v2
 
+## v4.3.7 (2026-12-30)
+
+### Actualizador nativo, compartir pantalla y rendimiento
+- **Actualizador nativo y elevación controlada:** soporte para el intercambio nativo `--apply-update` en `UpdateChecker`, helper de inicio automático elevado (`--autostart-task-enable` / `--autostart-task-delete`) y manifiesto `asInvoker` para evitar avisos innecesarios de UAC.
+- **Limpieza en el selector de compartir pantalla (Google Meet / Chrome):** títulos vacíos en las ventanas auxiliares del Dock y `MenuBar` (conservando sus clases Win32 y el título de Dynamic Island para IPC) y exclusión de captura (`WDA_EXCLUDEFROMCAPTURE`) en las capas invisibles de entrada.
+- **Mejoras de rendimiento y estabilidad:** nuevo pool de hilos nativo de Windows (`ThreadPool.h`) reemplazando hilos `detached` periódicos y puntuales, detención del timer `kTimerSnapHover` cuando los atajos de ajuste están desactivados y reducción del polling de configuración en disco en Dynamic Island (`1500 ms` frente a `450 ms`).
+
+---
+
 ## v4.3.6 (2026-12-28)
 
 ### Actualizador automático silencioso en segundo plano

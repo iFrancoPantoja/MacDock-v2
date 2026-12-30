@@ -6,6 +6,7 @@
 #include "core/MathUtil.h"
 #include "core/PerfState.h"
 #include "core/StringUtil.h"
+#include "core/ThreadPool.h"
 #include "core/SpotlightCatalog.h"
 #include "dock/DockAppRetention.h"
 #include "dock/DockWindow.h"
@@ -642,15 +643,16 @@ void DockWindow::Create(HINSTANCE hInst, const DockConfig& config, WakeCallback 
     m_renderHwnd = CreateWindowExW(
         WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW |
             WS_EX_TOPMOST | WS_EX_NOACTIVATE,
-        kRenderClass, L"MacDock", WS_POPUP, 0, 0, 100, 100, nullptr, nullptr, hInst, this);
+        kRenderClass, L"", WS_POPUP, 0, 0, 100, 100, nullptr, nullptr, hInst, this);
     if (!m_renderHwnd) winrt::throw_last_error();
 
     // 输入捕获透明窗采用 WS_EX_LAYERED (alpha=1)，绝不使用无 Composition 目标的空 WS_EX_NOREDIRECTIONBITMAP
     m_inputHwnd = CreateWindowExW(
         WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
-        kInputClass, L"MacDockInput", WS_POPUP, 0, 0, 100, 100, nullptr, nullptr, hInst, this);
+        kInputClass, L"", WS_POPUP, 0, 0, 100, 100, nullptr, nullptr, hInst, this);
     if (!m_inputHwnd) winrt::throw_last_error();
     SetLayeredWindowAttributes(m_inputHwnd, 0, 1, LWA_ALPHA);
+    SetWindowDisplayAffinity(m_inputHwnd, 0x00000011 /*WDA_EXCLUDEFROMCAPTURE*/);
 
     // 激活 DWM HostBackdrop 桌面/窗口像素透传，彻底修复深色系统下 Dock 毛玻璃变纯黑问题！
     EnableRenderHwndHostBackdrop(m_renderHwnd);
@@ -1622,17 +1624,17 @@ void DockWindow::Create(HINSTANCE hInst, const DockConfig& config, WakeCallback 
     // UX-09：启动时后台预热显示器硬件亮度能力探测（WMI/DDC），确保首次打开控制中心即有亮度滑块且无高度跳变
     {
         HMONITOR initMon = m_monitor;
-        std::thread([initMon]() {
+        macdock::threadpool::Submit([initMon]() {
             float dummyBri = 0.75f;
             SystemControl::QueryHardwareBrightness(initMon, dummyBri);
-        }).detach();
+        });
     }
 
     m_windowTracker.Start(m_renderHwnd, kWindowEventMessage);
     SyncRunningApps();
 
     SetTimer(m_renderHwnd, kTimerOcclusion, 220, nullptr);
-    SetTimer(m_renderHwnd, kTimerSnapHover, 220, nullptr);
+    SyncSnapHoverTimer();
     // 冷启动 1.4 秒后在后台低优先级预扫描启动台应用列表与首屏图标，实现首次打开启动台 0ms 瞬开零掉帧
     SetTimer(m_renderHwnd, kTimerLpPrewarm, 1400, nullptr);
     // Item 20：新下载或版本升级时在启动 1.2 秒后非阻塞弹出一次性引导弹窗（自动化测试实例自动跳过）
@@ -2223,6 +2225,7 @@ void DockWindow::ApplySuiteModules(uint32_t mask) {
             m_config.enableDoubleCtrlSearch &&
             (m_config.quickSearchHotkey.empty() || m_config.quickSearchHotkey == L"double_ctrl");
         m_doubleCtrl.SetEnabled(m_gameModeActive ? false : useDoubleCtrlMode);
+        SyncSnapHoverTimer();
     }
 }
 
@@ -6129,18 +6132,27 @@ void DockWindow::CheckOcclusion() {
     RefreshEdgePolling();
 }
 
+void DockWindow::SyncSnapHoverTimer() {
+    if (!m_renderHwnd || !IsWindow(m_renderHwnd) || m_closingDisplays) return;
+    if (m_config.enableSnapHotkeys && !m_perfTimersThrottled) {
+        SetTimer(m_renderHwnd, kTimerSnapHover, 220, nullptr);
+    } else {
+        KillTimer(m_renderHwnd, kTimerSnapHover);
+        m_snapPopup.Hide();
+    }
+}
+
 void DockWindow::SyncPerformanceProfile(bool fullOrGame, bool gameMode) {
     m_hotkeys.SetFullscreenMouseSuspended(fullOrGame);
     if (m_renderHwnd && IsWindow(m_renderHwnd) && !m_closingDisplays && fullOrGame != m_perfTimersThrottled) {
         m_perfTimersThrottled = fullOrGame;
         m_occlusionFastWakePending = false;
         if (fullOrGame) {
-            KillTimer(m_renderHwnd, kTimerSnapHover);
             SetTimer(m_renderHwnd, kTimerOcclusion, 750, nullptr);
         } else {
             SetTimer(m_renderHwnd, kTimerOcclusion, 220, nullptr);
-            SetTimer(m_renderHwnd, kTimerSnapHover, 220, nullptr);
         }
+        SyncSnapHoverTimer();
     }
     if (gameMode != m_ecoQosActive) {
         m_ecoQosActive = gameMode;
@@ -8995,7 +9007,7 @@ void DockWindow::ShowItemContextMenu(size_t index, int anchorScreenX, int anchor
                     targets.push_back({w.host, identityCopy.exePathLower});
                 HWND notifyHwnd = m_renderHwnd;
                 const auto notifyProof = Launcher::CurrentWindowKey(notifyHwnd);
-                std::thread([targets = std::move(targets), notifyHwnd, notifyProof]() {
+                macdock::threadpool::Submit([targets = std::move(targets), notifyHwnd, notifyProof]() {
                     struct CoInitGuard {
                         HRESULT hr;
                         CoInitGuard() : hr(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)) {}
@@ -9012,7 +9024,7 @@ void DockWindow::ShowItemContextMenu(size_t index, int anchorScreenX, int anchor
                     if (activation_policy::Same(notifyProof, Launcher::CurrentWindowKey(notifyHwnd))) {
                         PostMessageW(notifyHwnd, kMsgForceQuitDone, 0, 0);
                     }
-                }).detach();
+                });
                 SetTimer(m_renderHwnd, kTimerWindowSync, 140, nullptr);
             } else if (id == 9099) {
                 m_settings.Show(m_config, m_theme, m_dpiScale);

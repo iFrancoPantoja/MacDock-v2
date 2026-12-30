@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "core/Log.h"
-
 #include "core/MathUtil.h"
+#include "core/ThreadPool.h"
 #include <utility>
 #include "dock/DockTrayPopupWindow.h"
 #include "render/CompositionHost.h"
@@ -164,7 +164,7 @@ void DockTrayPopupWindow::RefreshIcons(bool useCacheFirst) {
         auto busy = m_asyncBusy;
         try {
             auto notify = TrayBridge::RefreshSignal(m_hwnd, kMsgTrayAsyncRefreshed, 0, m_trayLifetime);
-            std::thread([busy, forceRefresh, notify]() {
+            macdock::threadpool::Submit([busy, forceRefresh, notify]() {
                 const HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
                 bool fresh = false;
                 try {
@@ -176,7 +176,7 @@ void DockTrayPopupWindow::RefreshIcons(bool useCacheFirst) {
                 if (SUCCEEDED(hr)) CoUninitialize();
                 busy->store(false);
                 if (fresh) notify();
-            }).detach();
+            });
         } catch (...) {
             busy->store(false);
             LOG(L"Tray drawer refresh could not start");

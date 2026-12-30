@@ -86,6 +86,9 @@ public:
     static bool VerifyDownloadedSetup(const std::wstring& filePath, uint64_t expectedBytes,
                                       const std::wstring& expectedSha256, std::wstring& outReason);
 
+    // Handles internal native update swapper (--apply-update <parentPid> <stageDir> <targetDir>).
+    static bool TryHandleApplyUpdateCommandLine(const wchar_t* cmdLine, int& outExitCode);
+
     // Verify downloaded ZIP package integrity (exists + PK header + byte size + SHA-256)
     static bool VerifyDownloadedZip(const std::wstring& filePath, uint64_t expectedBytes,
                                     const std::wstring& expectedSha256, std::wstring& outReason);

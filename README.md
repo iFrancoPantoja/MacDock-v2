@@ -14,7 +14,7 @@
 No necesitas descargar el código fuente ni ejecutar scripts:
 
 1. Ve a **[GitHub Releases](https://github.com/iFrancoPantoja/MacDock-v2/releases/latest)**.
-2. Descarga **`MacDock-v4.3.6-Windows-x64.zip`**.
+2. Descarga **`MacDock-v4.3.7-Windows-x64.zip`**.
 3. Descomprime la carpeta y ejecuta **`MacDock.exe`**.
 
 > Puedes verificar la integridad de tu descarga comparando su hash con `SHA256SUMS.txt` (ver [SECURITY.md](SECURITY.md)).
